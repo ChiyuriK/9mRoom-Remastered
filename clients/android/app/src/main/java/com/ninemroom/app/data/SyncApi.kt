@@ -44,6 +44,21 @@ data class RemoteUsageDailyEntry(
     val updatedAt: String,
 )
 
+data class SyncBlobEnvelope(
+    val namespace: String,
+    val revision: Long,
+    val updatedAt: String,
+    val updatedBy: String,
+    val payload: JSONObject?,
+)
+
+data class SyncBlobPutResult(
+    val conflict: Boolean,
+    val revision: Long,
+    val updatedAt: String,
+    val serverPayload: JSONObject?,
+)
+
 class SyncApi(
     private val client: OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(10, TimeUnit.SECONDS)
@@ -221,6 +236,78 @@ class SyncApi(
                     )
                 }
             }
+        }
+    }
+
+    suspend fun getBlob(
+        serverUrl: String,
+        syncKey: String,
+        namespace: String,
+    ): SyncBlobEnvelope? = withContext(Dispatchers.IO) {
+        val base = ServerAddress.normalize(serverUrl)
+        val request = Request.Builder()
+            .url("$base/api/sync/blobs/$namespace")
+            .header("X-Sync-Key", syncKey.trim())
+            .get()
+            .build()
+        client.newCall(request).execute().use { response ->
+            if (response.code == 404) return@withContext null
+            if (!response.isSuccessful) {
+                throw IllegalStateException("拉取 $namespace 失败（${response.code}）")
+            }
+            val json = JSONObject(response.body?.string().orEmpty())
+            SyncBlobEnvelope(
+                namespace = json.optString("namespace", namespace),
+                revision = json.optLong("revision", 0L),
+                updatedAt = json.optString("updatedAt"),
+                updatedBy = json.optString("updatedBy"),
+                payload = json.optJSONObject("payload"),
+            )
+        }
+    }
+
+    suspend fun putBlob(
+        serverUrl: String,
+        syncKey: String,
+        namespace: String,
+        baseRevision: Long,
+        deviceId: String,
+        payload: JSONObject,
+        force: Boolean = false,
+    ): SyncBlobPutResult = withContext(Dispatchers.IO) {
+        val base = ServerAddress.normalize(serverUrl)
+        val body = JSONObject()
+            .put("baseRevision", baseRevision)
+            .put("force", force)
+            .put("deviceId", deviceId)
+            .put("payload", payload)
+        val request = Request.Builder()
+            .url("$base/api/sync/blobs/$namespace")
+            .header("X-Sync-Key", syncKey.trim())
+            .put(body.toString().toRequestBody(jsonType))
+            .build()
+        client.newCall(request).execute().use { response ->
+            val raw = response.body?.string().orEmpty()
+            if (response.code == 409) {
+                val obj = JSONObject(raw)
+                val current = obj.optJSONObject("current") ?: obj
+                return@withContext SyncBlobPutResult(
+                    conflict = true,
+                    revision = current.optLong("revision", 0L),
+                    updatedAt = current.optString("updatedAt"),
+                    serverPayload = current.optJSONObject("payload"),
+                )
+            }
+            if (!response.isSuccessful) {
+                throw IllegalStateException("同步 $namespace 失败（${response.code}）")
+            }
+            val ok = JSONObject(raw)
+            SyncBlobPutResult(
+                conflict = false,
+                revision = ok.optLong("revision", baseRevision + 1),
+                updatedAt = ok.optString("updatedAt"),
+                serverPayload = null,
+            )
         }
     }
 

@@ -13,6 +13,7 @@ import com.ninemroom.app.data.AppCategoryStore
 import com.ninemroom.app.data.AppRuleStore
 import com.ninemroom.app.data.ChatLine
 import com.ninemroom.app.data.ConnectionStatus
+import com.ninemroom.app.data.DisciplineStore
 import com.ninemroom.app.data.FocusTimerController
 import com.ninemroom.app.data.ForegroundAppReader
 import com.ninemroom.app.data.LogLine
@@ -97,6 +98,7 @@ class RoomController(
     private val appCategories: AppCategoryStore,
     private val statusLayout: StatusLayoutStore,
     private val focusTimer: FocusTimerController,
+    private val disciplineStore: DisciplineStore,
 ) {
     private val appContext = context.applicationContext
     private val settings = AppSettings(appContext)
@@ -157,6 +159,88 @@ class RoomController(
     private var lastPongAt = 0L
     @Volatile
     private var lastUsageSyncAt = 0L
+    @Volatile
+    private var lastRsipEvalAt = 0L
+    @Volatile
+    private var lastDisciplineSyncAt = 0L
+    private var disciplineSyncJob: Job? = null
+
+    init {
+        disciplineStore.onLocalMutation = {
+            scheduleDisciplineAutoSync()
+        }
+        scope.launch {
+            while (isActive) {
+                evaluateDisciplineTick()
+                delay(3_000L)
+            }
+        }
+    }
+
+    private fun scheduleDisciplineAutoSync() {
+        disciplineSyncJob?.cancel()
+        disciplineSyncJob = scope.launch {
+            delay(2_000L)
+            syncDisciplineSilently()
+        }
+    }
+
+    private suspend fun syncDisciplineSilently() {
+        val key = settings.syncKey.trim()
+        val server = _state.value.serverUrl.ifBlank { settings.serverUrl }
+        if (key.isBlank() || server.isBlank()) return
+        runCatching {
+            disciplineStore.syncWithServer(syncApi, server, key, settings.clientId)
+            lastDisciplineSyncAt = SystemClock.elapsedRealtime()
+            sendPresence()
+        }
+    }
+
+    fun evaluateDisciplineNow() {
+        scope.launch {
+            runCatching {
+                val alerts = disciplineStore.evaluateRsipRules(usageTimelineReader)
+                if (!disciplineStore.rsip.value.watertight.active) {
+                    alerts.forEach { a ->
+                        NotificationCenter.disciplineAlert(appContext, "RSIP 国策提醒：${a.nodeTitle}", a.reason)
+                    }
+                }
+            }
+            syncDisciplineSilently()
+        }
+    }
+
+    private fun evaluateDisciplineTick() {
+        runCatching {
+            if (!isScreenLocked() && disciplineStore.ctdp.value.activeSession?.phase == "focus") {
+                val app = foregroundAppReader.current()
+                val ruleCat = app?.let { appRules.ruleFor(it.packageName)?.category }
+                val violation = disciplineStore.evaluateCtdpFocusGuard(app, ruleCat)
+                if (violation != null) {
+                    NotificationCenter.disciplineAlert(
+                        appContext,
+                        "CTDP 专注监考 · 下必为例",
+                        "${violation.chainName}：切入「${violation.appName}」已达 ${violation.exceededSeconds} 秒，请回应用裁决。",
+                    )
+                }
+            }
+
+            val now = SystemClock.elapsedRealtime()
+            if (lastRsipEvalAt == 0L || now - lastRsipEvalAt >= 30_000L) {
+                lastRsipEvalAt = now
+                val alerts = disciplineStore.evaluateRsipRules(usageTimelineReader)
+                if (!disciplineStore.rsip.value.watertight.active) {
+                    alerts.forEach { a ->
+                        NotificationCenter.disciplineAlert(appContext, "RSIP 国策提醒：${a.nodeTitle}", a.reason)
+                    }
+                }
+            }
+            if (lastDisciplineSyncAt == 0L || now - lastDisciplineSyncAt >= 60_000L) {
+                lastDisciplineSyncAt = now
+                scope.launch { syncDisciplineSilently() }
+            }
+        }
+    }
 
     init {
         scope.launch {
@@ -590,6 +674,14 @@ class RoomController(
                     }
                 }
 
+                "ctdp" -> {
+                    disciplineStore.buildCtdpStatusBlock(rule.template)?.let { blocks.put(it) }
+                }
+
+                "rsip" -> {
+                    disciplineStore.buildRsipStatusBlock(rule.template)?.let { blocks.put(it) }
+                }
+
                 "text" -> {
                     if (rule.template.isNotBlank()) {
                         blocks.put(
@@ -602,6 +694,14 @@ class RoomController(
                     }
                 }
             }
+        }
+
+        val allRules = statusLayout.rules.value
+        if (blocks.length() < 8 && allRules.none { it.type == "ctdp" }) {
+            disciplineStore.buildCtdpStatusBlock()?.let { blocks.put(it) }
+        }
+        if (blocks.length() < 8 && allRules.none { it.type == "rsip" }) {
+            disciplineStore.buildRsipStatusBlock()?.let { blocks.put(it) }
         }
 
         return blocks

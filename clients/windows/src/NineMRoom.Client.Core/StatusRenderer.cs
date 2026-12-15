@@ -172,6 +172,41 @@ public static class StatusRenderer
                 values["text"] = text;
                 break;
 
+            case "ctdp":
+            {
+                var chainName = Str(data, "chainName");
+                if (chainName.Length == 0)
+                {
+                    return string.Empty;
+                }
+
+                var started = Long(data, "startedAt");
+                var minutes = Long(data, "durationMinutes");
+                values["chain"] = chainName;
+                values["unit"] = Str(data, "unitType");
+                values["node"] = Long(data, "nodeCount").ToString();
+                values["elapsed"] = started > 0 ? FormatClock(now - started) : string.Empty;
+                values["remaining"] = started > 0 && minutes > 0
+                    ? FormatClock(Math.Max(0, started + minutes * 60000 - now))
+                    : string.Empty;
+                break;
+            }
+
+            case "rsip":
+            {
+                var nodes = Long(data, "activeNodes");
+                if (nodes <= 0)
+                {
+                    return string.Empty;
+                }
+
+                values["nodes"] = nodes.ToString();
+                values["depth"] = Long(data, "maxDepth").ToString();
+                values["days"] = Long(data, "stableDays").ToString();
+                values["top"] = Str(data, "topNode");
+                break;
+            }
+
             default:
                 return string.Empty;
         }

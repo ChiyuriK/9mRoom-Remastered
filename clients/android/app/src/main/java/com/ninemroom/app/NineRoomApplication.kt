@@ -10,6 +10,7 @@ import android.net.Network
 import androidx.core.content.ContextCompat
 import com.ninemroom.app.data.AppCategoryStore
 import com.ninemroom.app.data.AppRuleStore
+import com.ninemroom.app.data.DisciplineStore
 import com.ninemroom.app.data.FocusTimerController
 import com.ninemroom.app.data.StatusLayoutStore
 import com.ninemroom.app.data.TodoStore
@@ -26,6 +27,8 @@ class NineRoomApplication : Application() {
     lateinit var statusLayoutStore: StatusLayoutStore
         private set
     lateinit var focusTimer: FocusTimerController
+        private set
+    lateinit var disciplineStore: DisciplineStore
         private set
 
     private val screenReceiver = object : BroadcastReceiver() {
@@ -52,6 +55,7 @@ class NineRoomApplication : Application() {
         appCategoryStore = AppCategoryStore(this)
         statusLayoutStore = StatusLayoutStore(this)
         focusTimer = FocusTimerController(this)
+        disciplineStore = DisciplineStore(this)
         roomController = RoomController(
             this,
             todoStore,
@@ -59,6 +63,7 @@ class NineRoomApplication : Application() {
             appCategoryStore,
             statusLayoutStore,
             focusTimer,
+            disciplineStore,
         )
         ContextCompat.registerReceiver(
             this,

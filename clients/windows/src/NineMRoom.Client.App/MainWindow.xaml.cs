@@ -512,6 +512,7 @@ public partial class MainWindow : Window
         UIElement? target = destination.Tag switch
         {
             "focus" => FocusPage,
+            "discipline" => DisciplinePage,
             "usage" => UsagePage,
             "todo" => TodoPage,
             "layout" => LayoutPage,
@@ -528,13 +529,17 @@ public partial class MainWindow : Window
         {
             _viewModel?.Usage.Refresh();
         }
+        else if (ReferenceEquals(target, DisciplinePage))
+        {
+            _viewModel?.Discipline.RefreshAll();
+        }
 
         ShowPage(target);
     }
 
     private void ShowPage(UIElement page)
     {
-        if (RoomPage is null || FocusPage is null || UsagePage is null || TodoPage is null ||
+        if (RoomPage is null || FocusPage is null || DisciplinePage is null || UsagePage is null || TodoPage is null ||
             LayoutPage is null || AppPage is null || SettingsPage is null)
         {
             return;
@@ -551,7 +556,7 @@ public partial class MainWindow : Window
         if (previous is null)
         {
             // 首次切换时把其他页面全部收起，避免旧页面残留在窗口里。
-            foreach (var candidate in new UIElement[] { RoomPage, FocusPage, UsagePage, TodoPage, LayoutPage, AppPage, SettingsPage })
+            foreach (var candidate in new UIElement[] { RoomPage, FocusPage, DisciplinePage, UsagePage, TodoPage, LayoutPage, AppPage, SettingsPage })
             {
                 if (!ReferenceEquals(candidate, page))
                 {

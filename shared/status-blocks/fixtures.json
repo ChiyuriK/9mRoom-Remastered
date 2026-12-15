@@ -112,6 +112,50 @@
         { "id": "b1", "type": "app", "template": "🖥 {app} · {idle}", "data": { "appId": "chrome", "category": "browsing", "idleSeconds": 65 } }
       ],
       "expected": "🖥 Chrome · 空闲1分"
+    },
+    {
+      "name": "ctdp-focus-chain",
+      "now": 1730003600000,
+      "layout": "inline",
+      "separator": " | ",
+      "catalog": {},
+      "blocks": [
+        {
+          "id": "b1",
+          "type": "ctdp",
+          "template": "⛓️ {chain} #{node} ({unit}) {remaining}",
+          "data": {
+            "chainName": "深度编程",
+            "unitType": "突击",
+            "nodeCount": 14,
+            "phase": "focus",
+            "startedAt": 1730001800000,
+            "durationMinutes": 60
+          }
+        }
+      ],
+      "expected": "⛓️ 深度编程 #14 (突击) 30:00"
+    },
+    {
+      "name": "rsip-steady-state",
+      "now": 1730003600000,
+      "layout": "inline",
+      "separator": " | ",
+      "catalog": {},
+      "blocks": [
+        {
+          "id": "b1",
+          "type": "rsip",
+          "template": "🌳 国策 {nodes} 节点 · 深{depth} · 稳态 {days} 天",
+          "data": {
+            "activeNodes": 12,
+            "maxDepth": 4,
+            "stableDays": 9,
+            "topNode": "电子宵禁"
+          }
+        }
+      ],
+      "expected": "🌳 国策 12 节点 · 深4 · 稳态 9 天"
     }
   ]
 }

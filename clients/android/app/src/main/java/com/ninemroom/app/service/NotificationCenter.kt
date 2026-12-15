@@ -20,6 +20,7 @@ object NotificationCenter {
     const val CHANNEL_FOCUS = "focus"
     const val CHANNEL_POKES = "pokes"
     const val CHANNEL_MESSAGES = "messages"
+    const val CHANNEL_DISCIPLINE = "discipline"
     const val PRESENCE_ID = 1001
 
     fun ensureChannels(context: Context) {
@@ -72,6 +73,17 @@ object NotificationCenter {
             ).apply {
                 description = "房间内收到新的聊天消息"
                 enableVibration(true)
+            },
+        )
+        manager.createNotificationChannel(
+            NotificationChannel(
+                CHANNEL_DISCIPLINE,
+                "自律与国策提醒",
+                NotificationManager.IMPORTANCE_HIGH,
+            ).apply {
+                description = "CTDP 专注监考触发与 RSIP 国策规则提醒"
+                enableVibration(true)
+                enableLights(true)
             },
         )
     }
@@ -216,5 +228,29 @@ object NotificationCenter {
             .build()
         NotificationManagerCompat.from(context)
             .notify(4000 + (body.hashCode() and 0x7fffffff) % 1000, notification)
+    }
+
+    fun disciplineAlert(context: Context, title: String, text: String) {
+        if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) return
+        ensureChannels(context)
+        val openIntent = PendingIntent.getActivity(
+            context,
+            6,
+            Intent(context, MainActivity::class.java),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+        )
+        val notification = NotificationCompat.Builder(context, CHANNEL_DISCIPLINE)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentTitle(title.ifBlank { "自律提醒" })
+            .setContentText(text)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            .setContentIntent(openIntent)
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setDefaults(NotificationCompat.DEFAULT_ALL)
+            .setAutoCancel(true)
+            .setCategory(NotificationCompat.CATEGORY_REMINDER)
+            .build()
+        NotificationManagerCompat.from(context)
+            .notify(5000 + ((title + text).hashCode() and 0x7fffffff) % 1000, notification)
     }
 }

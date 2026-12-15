@@ -20,6 +20,8 @@ val statusBlockTypes = linkedMapOf(
     "media" to "音乐",
     "todo" to "待办",
     "timer" to "计时",
+    "ctdp" to "任务链",
+    "rsip" to "国策树",
     "text" to "自定义",
 )
 
@@ -28,6 +30,8 @@ fun defaultStatusTemplate(type: String): String = when (type) {
     "media" -> "🎶 {title} - {artist} {progress}"
     "todo" -> "📚 {todo}"
     "timer" -> "⏱ {remaining}"
+    "ctdp" -> "⛓️ {chain} #{node} {remaining}"
+    "rsip" -> "🌳 国策 {nodes} 节点 · 稳态 {days} 天"
     else -> "✏️ 自定义"
 }
 
@@ -45,6 +49,8 @@ class StatusLayoutStore(context: Context) {
                 StatusBlockRule("media", "media", defaultStatusTemplate("media")),
                 StatusBlockRule("timer", "timer", defaultStatusTemplate("timer")),
                 StatusBlockRule("todo", "todo", defaultStatusTemplate("todo")),
+                StatusBlockRule("ctdp", "ctdp", defaultStatusTemplate("ctdp")),
+                StatusBlockRule("rsip", "rsip", defaultStatusTemplate("rsip")),
             )
             persist()
         }

@@ -1,11 +1,10 @@
 {
   "platform": "server",
-  "version": "1.2.0",
-  "tag": "server-v1.2.0",
-  "release": "https://github.com/Miyu3710/9mRoom/releases/tag/server-v1.2.0",
+  "version": "1.3.0",
+  "tag": "v1.3.0",
+  "release": "https://github.com/ChiyuriK/9mRoom/releases/tag/v1.3.0",
   "linux": {
-    "asset": "9mRoom-Server-1.2.0-linux-x64.tar.gz",
-    "sha256": "24226E4D682D8D1C0EBEE1A912DBB203DD5BA0855F3C328172BC699B46D89B87",
+    "asset": "9mRoom-Remastered-Server-1.3.0-linux-x64.tar.gz",
     "entry": "run-server.sh"
   }
 }

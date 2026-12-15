@@ -187,6 +187,7 @@
             <x:Array Type="{x:Type controls:NavDestination}">
               <controls:NavDestination Label="自习" Tag="room" Glyph="HomeOutline" AutomationName="自习" />
               <controls:NavDestination Label="专注" Tag="focus" Glyph="TimerOutline" AutomationName="专注" />
+              <controls:NavDestination Label="自律" Tag="discipline" Glyph="ShieldCheckOutline" AutomationName="自律" />
               <controls:NavDestination Label="统计" Tag="usage" Glyph="ChartBoxOutline" AutomationName="统计" />
               <controls:NavDestination Label="待办" Tag="todo" Glyph="FormatListChecks" AutomationName="待办" />
               <controls:NavDestination Label="状态" Tag="layout" Glyph="ViewDashboardOutline" AutomationName="状态" />
@@ -658,6 +659,7 @@
         </Grid>
 
         <local:FocusView x:Name="FocusPage" Visibility="Collapsed" />
+        <local:DisciplineView x:Name="DisciplinePage" DataContext="{Binding Discipline}" Visibility="Collapsed" />
         <local:UsageView x:Name="UsagePage" DataContext="{Binding Usage}" Visibility="Collapsed" />
         <local:TodoView x:Name="TodoPage" Visibility="Collapsed" />
         <local:LayoutView x:Name="LayoutPage" Visibility="Collapsed" />

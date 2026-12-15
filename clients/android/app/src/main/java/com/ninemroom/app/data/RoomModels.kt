@@ -179,13 +179,23 @@ private fun renderBlock(block: JSONObject): String {
     val artist = data.optString("artist")
     val progress = mediaProgress(data)
     val remaining = timerRemaining(data)
+    val elapsed = timerElapsed(data)
     val todo = data.optString("text")
+    val chainName = data.optString("chainName")
+    val unitType = data.optString("unitType")
+    val nodeCount = data.optInt("nodeCount", 0)
+    val activeNodes = data.optInt("activeNodes", 0)
+    val maxDepth = data.optInt("maxDepth", 0)
+    val stableDays = data.optInt("stableDays", 0)
+    val topNode = data.optString("topNode")
     val value = when (type) {
         "app" -> customAppName
         "media" -> listOf(title, artist).filter { it.isNotBlank() }.joinToString(" - ")
         "timer" -> remaining
         "todo" -> todo
         "text" -> data.optString("text")
+        "ctdp" -> chainName
+        "rsip" -> if (activeNodes > 0) "$activeNodes" else ""
         else -> ""
     }
     if (value.isBlank()) return ""
@@ -196,9 +206,28 @@ private fun renderBlock(block: JSONObject): String {
         .replace("{artist}", artist)
         .replace("{progress}", progress)
         .replace("{remaining}", remaining)
+        .replace("{elapsed}", elapsed)
         .replace("{todo}", todo)
         .replace("{text}", data.optString("text"))
+        .replace("{chain}", chainName)
+        .replace("{unit}", unitType)
+        .replace("{node}", nodeCount.toString())
+        .replace("{nodes}", activeNodes.toString())
+        .replace("{depth}", maxDepth.toString())
+        .replace("{days}", stableDays.toString())
+        .replace("{top}", topNode)
+        .replace(Regex("\\s+"), " ")
         .trim()
+}
+
+private fun timerElapsed(data: JSONObject): String {
+    val startedAt = data.optLong("startedAt", 0)
+    if (startedAt <= 0) return ""
+    val elapsed = max(0, (System.currentTimeMillis() - startedAt) / 1000)
+    val h = elapsed / 3600
+    val m = (elapsed % 3600) / 60
+    val s = elapsed % 60
+    return if (h > 0) "%d:%02d:%02d".format(h, m, s) else "%d:%02d".format(m, s)
 }
 
 private fun appName(appId: String): String = when (appId.lowercase()) {

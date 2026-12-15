@@ -186,6 +186,15 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             CategoryName,
             ReclassifyApp);
 
+        Discipline = new DisciplineViewModel(
+            settings,
+            Usage.Database,
+            SampleCurrentUsage,
+            () => _settings.ServerBase);
+        Discipline.SystemNotificationRequested += (title, body) => NotifySystem(title, body);
+        Discipline.ToastRequested += (title, body, kind) => NotifyToast(title, body, kind);
+        Discipline.StatusChanged += () => Refresh();
+
         _commandTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(30) };
         _commandTimer.Tick += async (_, _) => await RunCommandAsync();
         _commandTimer.Start();
@@ -193,6 +202,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     }
 
     public UsageViewModel Usage { get; }
+
+    public DisciplineViewModel Discipline { get; }
 
     private UsageSample? SampleCurrentUsage()
     {
@@ -1505,6 +1516,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         "media" => StatusComposer.MediaTemplate,
         "timer" => StatusComposer.TimerTemplate,
         "todo" => StatusComposer.TodoTemplate,
+        "ctdp" => StatusComposer.CtdpTemplate,
+        "rsip" => StatusComposer.RsipTemplate,
         _ => string.Empty
     };
 
@@ -2598,7 +2611,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             try
             {
                 using var manifestResponse = await http.GetAsync(
-                    "https://raw.githubusercontent.com/Miyu3710/9mRoom/main/update-windows.json");
+                    "https://raw.githubusercontent.com/ChiyuriK/9mRoom/main/update-windows.json");
                 if (manifestResponse.IsSuccessStatusCode)
                 {
                     using var manifest = JsonDocument.Parse(
@@ -2621,7 +2634,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                         !string.IsNullOrWhiteSpace(manifestAsset))
                     {
                         _updateDownloadUrl =
-                            $"https://github.com/Miyu3710/9mRoom/releases/download/{manifestTag}/{manifestAsset}";
+                            $"https://github.com/ChiyuriK/9mRoom/releases/download/{manifestTag}/{manifestAsset}";
                         if (manifestLatest > manifestCurrent)
                         {
                             _isUpdateAvailable = true;
@@ -2643,7 +2656,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
             using var request = new HttpRequestMessage(
                 HttpMethod.Get,
-                "https://github.com/Miyu3710/9mRoom/releases.atom");
+                "https://github.com/ChiyuriK/9mRoom/releases.atom");
             request.Headers.UserAgent.ParseAdd("9mRoom/" + VersionText);
 
             using var response = await http.SendAsync(request);
@@ -2689,7 +2702,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             try
             {
                 var manifestUrl =
-                    $"https://github.com/Miyu3710/9mRoom/releases/download/{releaseTag}/update.json";
+                    $"https://github.com/ChiyuriK/9mRoom/releases/download/{releaseTag}/update.json";
                 using var manifest = JsonDocument.Parse(await http.GetStringAsync(manifestUrl));
                 if (manifest.RootElement.TryGetProperty("windows", out var windows) &&
                     windows.TryGetProperty("asset", out var assetElement))
@@ -2698,7 +2711,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                     if (!string.IsNullOrWhiteSpace(assetName))
                     {
                         _updateDownloadUrl =
-                            $"https://github.com/Miyu3710/9mRoom/releases/download/{releaseTag}/{assetName}";
+                            $"https://github.com/ChiyuriK/9mRoom/releases/download/{releaseTag}/{assetName}";
                     }
                 }
             }
@@ -3744,7 +3757,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                 _commandOutput,
                 CurrentLayout(match.Id, match.Category),
                 ResolveAppName(match.Id),
-                sharedWindowTitle);
+                sharedWindowTitle,
+                Discipline.GetCtdpStatusSnapshot(),
+                Discipline.GetRsipStatusSnapshot());
             MyStatusText = RenderStatus(status, now);
         }
 
@@ -3929,7 +3944,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                 _commandOutput,
                 CurrentLayout(match.Id, match.Category),
                 ResolveAppName(match.Id),
-                sharedWindowTitle);
+                sharedWindowTitle,
+                Discipline.GetCtdpStatusSnapshot(),
+                Discipline.GetRsipStatusSnapshot());
 
             if (sharedWindowTitle is not null)
             {
@@ -4061,6 +4078,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         _wantsConnection = false;
         _timer?.Stop();
         _reconnectTimer?.Stop();
+        Discipline.Dispose();
         Usage.Dispose();
         _foreground.Dispose();
 

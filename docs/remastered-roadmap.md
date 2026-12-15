@@ -20,17 +20,17 @@
 - **Android**：`UsageTimelineReader`（基于 `UsageStatsManager.queryEvents` 精确重放，含首次解锁时间 `firstUnlockAtMs`）+ 底部一级「统计」页 `UsageScreen`（四档色阶热力图 + 多色堆叠条 + 多设备合并）。
 - **四层智能分类**：共享 170+ 应用 `catalog.json`（含社交、生活等 10 类）→ Android `ApplicationInfo.category` → 路径/包名/名称关键词启发式 → 用户手动覆写。
 
-### Phase 2：CTDP + RSIP 与自动国策引擎（规划中）
+### Phase 2：CTDP + RSIP 与自动国策引擎（已完成）
 - **CTDP（链式时延协议）**：
-  - 主链（神圣座位 + `#1..#N` 工作量节点）、预约辅助链（线性时延）、储君继承制、5 分钟侦查任务。
-  - 专注期间结合 Phase 1 屏幕采集实时监考：切出到黑名单/非白名单应用超宽限时自动弹出「下必为例」二选一裁决窗（链断裂归零 vs 永久写入本链判例）。
-  - 新增 `ctdp` 状态块，同步给房间室友（接收端本地走秒）。
+  - 高度可定制任务链（兵种、图标、精英/普通/储君角色、神圣座位仪式、单次与侦查时长、线性时延预约辅助链、3×3 层级计数）。
+  - 专注期间结合 Phase 1 屏幕采集实时监考（关闭 / 黑名单 / 白名单 + 自定义分类与关键词 + 宽限秒数）：超宽限时触发「下必为例」二选一裁决（永久写入本链判例法典 vs 判链断裂/储君继位）。
+  - 新增 `ctdp` / `rsip` 状态块与自定义模板，同步给房间室友（接收端本地走秒）。
 - **RSIP（递归稳态迭代协议）**：
-  - 多叉国策树（支持被动/半被动/主动节点、国策组容错额度、水密隔舱冻结机制、Roguelike 内化进度条）。
-  - 每日限增 1 节点；违约时展示栈式连坐剪枝预览并执行回溯。
-- **自动国策规则引擎**：
-  - 规则 DSL：`time_window_ban`（电子宵禁）、`post_unlock_ban`（醒后禁令）、`daily_category_cap`（单日娱乐/游戏限额）、`ctdp_focus_guard`。
-  - 通过 `/api/sync/blobs/ctdp`、`/api/sync/blobs/rsip`、`/api/sync/blobs/discipline_rules` 实现 PC 与手机实时同步。
+  - **HoI4 / Vic3 风格二维交互国策树画布**（战术网格底纹、直角折线箭头连线、选中高亮连坐分支、缩放与双向滚动，可与列表视图互切）。
+  - 支持被动/半被动锚定/主动/容错国策组/水密隔舱、每日限增 1 节点可开关铁律、Roguelike 局外内化等级与栈式连坐剪枝预览。
+- **自动国策规则引擎与跨端同步**：
+  - 规则引擎：`time_window_ban`（跨午夜电子宵禁）、`post_unlock_ban`（醒后/开机禁令）、`daily_category_cap`（单日分类/关键词上限）、`ctdp_focus_guard`。
+  - 通过 `/api/sync/blobs/ctdp` 与 `/api/sync/blobs/rsip` 实现 Windows 与 Android 双向同步，并将双端内置更新源指向 `ChiyuriK/9mRoom`。
 
 ### Phase 3：自习室一起听（背景音乐）（规划中）
 - 服务端管理房间音频库（上传白噪音 / Lofi / 轻音乐或配置公开流直链），HTTP `Range` 分片流式下发。

@@ -224,6 +224,8 @@ private fun StatusBlockCard(
                                     "media" -> "占位符：{title} {artist} {progress}"
                                     "todo" -> "占位符：{todo}"
                                     "timer" -> "占位符：{remaining}"
+                                    "ctdp" -> "占位符：{chain} {unit} {node} {remaining} {elapsed}"
+                                    "rsip" -> "占位符：{nodes} {depth} {days} {top}"
                                     else -> "自定义文本会原样显示"
                                 },
                             )

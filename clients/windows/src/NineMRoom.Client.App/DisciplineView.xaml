@@ -1,0 +1,873 @@
+<UserControl x:Class="NineMRoom.Client.App.DisciplineView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:NineMRoom.Client.App"
+             xmlns:controls="clr-namespace:NineMRoom.Client.App.Controls"
+             FontFamily="{StaticResource FontUi}"
+             TextElement.Foreground="{DynamicResource BrushOnSurface}">
+
+  <UserControl.Resources>
+    <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+    <local:StringEqualsConverter x:Key="SectionEquals" />
+
+    <!-- HoI4 / Vic3 战术蓝图底纹网格 -->
+    <DrawingBrush x:Key="FocusTreeGridBrush" TileMode="Tile" Viewport="0,0,28,28" ViewportUnits="Absolute">
+      <DrawingBrush.Drawing>
+        <GeometryDrawing>
+          <GeometryDrawing.Geometry>
+            <GeometryGroup>
+              <LineGeometry StartPoint="0,0" EndPoint="28,0" />
+              <LineGeometry StartPoint="0,0" EndPoint="0,28" />
+            </GeometryGroup>
+          </GeometryDrawing.Geometry>
+          <GeometryDrawing.Pen>
+            <Pen Brush="#168899AA" Thickness="1" />
+          </GeometryDrawing.Pen>
+        </GeometryDrawing>
+      </DrawingBrush.Drawing>
+    </DrawingBrush>
+  </UserControl.Resources>
+
+  <Grid>
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+    </Grid.RowDefinitions>
+
+    <!-- 极简单行顶栏：标题 + 2 分段 + 自动同步微状态 -->
+    <Grid Grid.Row="0" Margin="0,0,28,14">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+
+      <TextBlock Grid.Column="0" Text="自律" Style="{StaticResource PageTitle}" VerticalAlignment="Center" Margin="0,0,20,0" />
+
+      <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+        <controls:M3SegmentedButton Content="⛓️ 任务链" Tag="ctdp" GroupName="DisciplineSection" Position="First"
+                                    Checked="Section_Checked"
+                                    IsChecked="{Binding SelectedSection, Converter={StaticResource SectionEquals}, ConverterParameter=ctdp, Mode=OneWay}" />
+        <controls:M3SegmentedButton Content="🌳 国策树" Tag="rsip" GroupName="DisciplineSection" Position="Last"
+                                    Checked="Section_Checked"
+                                    IsChecked="{Binding SelectedSection, Converter={StaticResource SectionEquals}, ConverterParameter=rsip, Mode=OneWay}" />
+      </StackPanel>
+
+      <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
+        <Ellipse Width="7" Height="7" Fill="#34D399" VerticalAlignment="Center" Margin="0,0,6,0"
+                 Visibility="{Binding HasSyncKey, Converter={StaticResource BoolToVisibility}}" />
+        <TextBlock Text="{Binding SyncStatusText}" Style="{StaticResource ItemSupporting}" VerticalAlignment="Center" />
+      </StackPanel>
+    </Grid>
+
+    <!-- 主内容滚动区 -->
+    <ScrollViewer Grid.Row="1" Style="{StaticResource M3PageScroll}">
+      <StackPanel Margin="0,0,0,24">
+
+        <!-- ============================================================ -->
+        <!-- TAB 1: CTDP 任务链                                            -->
+        <!-- ============================================================ -->
+        <StackPanel Visibility="{Binding IsCtdpSection, Converter={StaticResource BoolToVisibility}}">
+
+          <!-- 活跃会话横幅 -->
+          <Border Style="{StaticResource M3CardFilled}" Margin="0,0,0,14"
+                  Visibility="{Binding HasActiveSession, Converter={StaticResource BoolToVisibility}}">
+            <StackPanel>
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel>
+                  <TextBlock Text="{Binding ActivePhaseBadge}" Style="{StaticResource ItemSupporting}" />
+                  <TextBlock Text="{Binding ActiveTitle}" Style="{StaticResource SectionTitle}" Margin="0,2,0,2" />
+                  <TextBlock Text="{Binding ActiveSacredSeat}" Style="{StaticResource ItemSupporting}" TextWrapping="Wrap" />
+                </StackPanel>
+                <TextBlock Grid.Column="1" Text="{Binding ActiveCountdownText}" Style="{StaticResource TimerDisplay}"
+                           VerticalAlignment="Center" Margin="16,0,0,0" />
+              </Grid>
+
+              <ProgressBar Value="{Binding ActiveProgressPercent, Mode=OneWay}" Maximum="100" Height="5" Margin="0,10,0,12" />
+
+              <WrapPanel>
+                <controls:M3Button Style="{StaticResource M3FilledButton}" Content="立即落座进入主链"
+                                   Margin="0,0,8,6" Click="CompleteActive_Click"
+                                   Visibility="{Binding IsActiveBooking, Converter={StaticResource BoolToVisibility}}" />
+                <controls:M3Button Style="{StaticResource M3FilledButton}" Content="✓ 完成节点"
+                                   Margin="0,0,8,6" Click="CompleteActive_Click"
+                                   Visibility="{Binding IsActiveFocus, Converter={StaticResource BoolToVisibility}}" />
+                <controls:M3Button Style="{StaticResource M3FilledButton}" Content="转正为主链"
+                                   Margin="0,0,8,6" Click="PromoteProbe_Click"
+                                   Visibility="{Binding IsActiveProbe, Converter={StaticResource BoolToVisibility}}" />
+                <controls:M3Button Style="{StaticResource M3FilledTonalButton}" Content="无罪退出"
+                                   Margin="0,0,8,6" Click="ExitProbe_Click"
+                                   Visibility="{Binding IsActiveProbe, Converter={StaticResource BoolToVisibility}}" />
+                <controls:M3Button Style="{StaticResource M3OutlinedButton}" Content="⚖️ 下必为例"
+                                   Margin="0,0,8,6" Click="ManualVerdict_Click"
+                                   Visibility="{Binding IsActiveFocus, Converter={StaticResource BoolToVisibility}}" />
+                <controls:M3Button Style="{StaticResource M3TextButtonNeutral}" Content="停止"
+                                   Margin="0,0,8,6" Click="CancelActive_Click" />
+              </WrapPanel>
+            </StackPanel>
+          </Border>
+
+          <!-- 「下必为例」二元裁决卡片 -->
+          <Border Style="{StaticResource M3BannerError}" Margin="0,0,0,14" Padding="14" CornerRadius="14"
+                  Visibility="{Binding HasPendingVerdict, Converter={StaticResource BoolToVisibility}}">
+            <StackPanel>
+              <TextBlock Text="⚖️ 下必为例 · 二元裁决" Style="{StaticResource SectionTitle}" />
+              <TextBlock Text="{Binding VerdictTriggerDetail}" Style="{StaticResource ValueText}" TextWrapping="Wrap" Margin="0,4,0,10" />
+
+              <Grid Margin="0,0,0,10">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="2*" />
+                  <ColumnDefinition Width="10" />
+                  <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <TextBox Grid.Column="0" Style="{StaticResource M3TextBox}"
+                         controls:M3Field.Label="判例规则描述（若允许则永久写入本链法典）"
+                         Text="{Binding VerdictRuleText, UpdateSourceTrigger=PropertyChanged}" />
+                <TextBox Grid.Column="2" Style="{StaticResource M3TextBox}"
+                         controls:M3Field.Label="放行 AppId（选填）"
+                         Text="{Binding VerdictAllowedAppId, UpdateSourceTrigger=PropertyChanged}" />
+              </Grid>
+
+              <Grid Margin="0,0,0,10">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="若判断裂，储君继承：" Style="{StaticResource ItemSupporting}" VerticalAlignment="Center" Margin="0,0,10,0" />
+                <ComboBox Grid.Column="1" ItemsSource="{Binding HeirChainOptions}"
+                          DisplayMemberPath="Label" SelectedValuePath="Key"
+                          SelectedValue="{Binding SelectedHeirChainId, Mode=TwoWay}" />
+              </Grid>
+
+              <WrapPanel>
+                <controls:M3Button Style="{StaticResource M3FilledButton}" Content="① 写入判例（永久允许）"
+                                   Margin="0,0,8,4" Click="VerdictAllow_Click" />
+                <controls:M3Button Style="{StaticResource M3FilledTonalButton}" Content="② 判链断裂（重置/储君继位）"
+                                   Margin="0,0,8,4" Click="VerdictBreak_Click" />
+                <controls:M3Button Style="{StaticResource M3TextButtonNeutral}" Content="暂缓"
+                                   Margin="0,0,8,4" Click="VerdictDismiss_Click" />
+              </WrapPanel>
+            </StackPanel>
+          </Border>
+
+          <!-- 精简头部 -->
+          <Grid Margin="0,0,0,12">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Text="任务链" Style="{StaticResource SectionTitle}" VerticalAlignment="Center" />
+            <controls:M3Button Grid.Column="1" Style="{StaticResource M3FilledButton}" Content="+ 新建任务链"
+                               Click="NewChain_Click" />
+          </Grid>
+
+          <!-- 任务链自定义编辑器（仅打开时显示，预设收在内部） -->
+          <Border Style="{StaticResource M3CardFilled}" Margin="0,0,0,14"
+                  Visibility="{Binding IsChainEditorOpen, Converter={StaticResource BoolToVisibility}}">
+            <StackPanel>
+              <Grid Margin="0,0,0,10">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="{Binding ChainEditorTitle}" Style="{StaticResource SectionTitle}" VerticalAlignment="Center" />
+                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                  <TextBlock Text="套用模板：" Style="{StaticResource ItemSupporting}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                  <ItemsControl ItemsSource="{Binding CtdpPresetItems}">
+                    <ItemsControl.ItemsPanel>
+                      <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate>
+                        <controls:M3Button Style="{StaticResource M3TextButtonNeutral}" Content="{Binding Label}"
+                                           Tag="{Binding}" Margin="4,0,0,0" Click="ApplyCtdpPreset_Click" />
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+              </Grid>
+
+              <Grid Margin="0,0,0,10">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="68" />
+                  <ColumnDefinition Width="10" />
+                  <ColumnDefinition Width="2*" />
+                  <ColumnDefinition Width="10" />
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="10" />
+                  <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <TextBox Grid.Column="0" Style="{StaticResource M3TextBox}" controls:M3Field.Label="图标"
+                         Text="{Binding EditChainIcon, UpdateSourceTrigger=PropertyChanged}" />
+                <TextBox Grid.Column="2" Style="{StaticResource M3TextBox}" controls:M3Field.Label="名称"
+                         Text="{Binding EditChainName, UpdateSourceTrigger=PropertyChanged}" />
+                <ComboBox Grid.Column="4" IsEditable="True" ItemsSource="{Binding UnitTypeOptions}"
+                          Text="{Binding EditChainUnitType, UpdateSourceTrigger=PropertyChanged}"
+                          ToolTip="兵种（支持自定义输入）" />
+                <ComboBox Grid.Column="6" ItemsSource="{Binding ChainRoleOptions}"
+                          DisplayMemberPath="Label" SelectedValuePath="Key"
+                          SelectedValue="{Binding EditChainRole, Mode=TwoWay}" />
+              </Grid>
+
+              <TextBox Style="{StaticResource M3TextBox}" Margin="0,0,0,10"
+                       controls:M3Field.Label="神圣座位仪式"
+                       Text="{Binding EditChainSacredSeat, UpdateSourceTrigger=PropertyChanged}" />
+
+              <Grid Margin="0,0,0,10">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="10" />
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="10" />
+                  <ColumnDefinition Width="1.5*" />
+                  <ColumnDefinition Width="10" />
+                  <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <TextBox Grid.Column="0" Style="{StaticResource M3TextBox}" controls:M3Field.Label="主链(分)"
+                         Text="{Binding EditChainDuration, UpdateSourceTrigger=PropertyChanged}" />
+                <TextBox Grid.Column="2" Style="{StaticResource M3TextBox}" controls:M3Field.Label="侦查(分)"
+                         Text="{Binding EditChainProbeMinutes, UpdateSourceTrigger=PropertyChanged}" />
+                <TextBox Grid.Column="4" Style="{StaticResource M3TextBox}" controls:M3Field.Label="预约信号"
+                         Text="{Binding EditChainBookingSignal, UpdateSourceTrigger=PropertyChanged}" />
+                <TextBox Grid.Column="6" Style="{StaticResource M3TextBox}" controls:M3Field.Label="延时(分)"
+                         Text="{Binding EditChainBookingDelay, UpdateSourceTrigger=PropertyChanged}" />
+              </Grid>
+
+              <WrapPanel Margin="0,0,0,10">
+                <StackPanel Orientation="Horizontal" Margin="0,0,18,4">
+                  <TextBlock Text="侦查模式" Style="{StaticResource ValueText}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                  <CheckBox Style="{StaticResource M3Switch}" IsChecked="{Binding EditChainAllowProbe}" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,0,18,4">
+                  <TextBlock Text="预约辅助链" Style="{StaticResource ValueText}" VerticalAlignment="Center" Margin="0,0,8,0" />
+                  <CheckBox Style="{StaticResource M3Switch}" IsChecked="{Binding EditChainBookingEnabled}" />
+                </StackPanel>
+              </WrapPanel>
+
+              <Border Style="{StaticResource M3Divider}" Margin="0,2,0,10" />
+
+              <Grid Margin="0,0,0,8">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="2*" />
+                  <ColumnDefinition Width="10" />
+                  <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <ComboBox Grid.Column="0" ItemsSource="{Binding GuardModeOptions}"
+                          DisplayMemberPath="Label" SelectedValuePath="Key"
+                          SelectedValue="{Binding EditGuardMode, Mode=TwoWay}" />
+                <TextBox Grid.Column="2" Style="{StaticResource M3TextBox}" controls:M3Field.Label="宽限(秒)"
+                         Text="{Binding EditGuardGraceSeconds, UpdateSourceTrigger=PropertyChanged}" />
+              </Grid>
+
+              <ItemsControl ItemsSource="{Binding GuardCategories}" Margin="0,0,0,8">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <CheckBox Content="{Binding Label}" IsChecked="{Binding IsSelected, Mode=TwoWay}" Margin="0,0,12,4" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+
+              <TextBox Style="{StaticResource M3TextBox}" Margin="0,0,0,12"
+                       controls:M3Field.Label="附加应用关键词（逗号分隔，选填）"
+                       Text="{Binding EditGuardKeywords, UpdateSourceTrigger=PropertyChanged}" />
+
+              <StackPanel Orientation="Horizontal">
+                <controls:M3Button Style="{StaticResource M3FilledButton}" Content="保存" Click="SaveChain_Click" />
+                <controls:M3Button Style="{StaticResource M3TextButtonNeutral}" Content="取消" Margin="8,0,0,0" Click="CancelChainEdit_Click" />
+              </StackPanel>
+            </StackPanel>
+          </Border>
+
+          <!-- 任务链卡片列表 -->
+          <ItemsControl ItemsSource="{Binding Chains}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <Border Style="{StaticResource M3CardFilled}" Margin="0,0,0,10">
+                  <Grid>
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="4" />
+                      <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Border Grid.Column="0" Background="{Binding AccentBrush}" CornerRadius="2" Margin="0,2" />
+                    <StackPanel Grid.Column="1" Margin="14,0,0,0">
+                      <Grid>
+                        <Grid.ColumnDefinitions>
+                          <ColumnDefinition Width="*" />
+                          <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Orientation="Horizontal">
+                          <TextBlock Text="{Binding Icon}" FontSize="17" VerticalAlignment="Center" Margin="0,0,8,0" />
+                          <TextBlock Text="{Binding Name}" Style="{StaticResource SectionTitle}" VerticalAlignment="Center" />
+                          <Border Background="#224F8CFF" CornerRadius="6" Padding="6,2" Margin="8,0,0,0" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding UnitType}" FontSize="11" />
+                          </Border>
+                          <Border Background="#228899AA" CornerRadius="6" Padding="6,2" Margin="6,0,0,0" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding RoleLabel}" FontSize="11" />
+                          </Border>
+                        </StackPanel>
+                        <TextBlock Grid.Column="1" Text="{Binding HierarchyText}" Style="{StaticResource ValueText}"
+                                   FontWeight="SemiBold" VerticalAlignment="Center" />
+                      </Grid>
+
+                      <TextBlock Text="{Binding SacredSeat}" Style="{StaticResource ItemSupporting}" Margin="0,5,0,2" TextWrapping="Wrap" />
+                      <TextBlock Style="{StaticResource ItemSupporting}" Margin="0,0,0,8" TextWrapping="Wrap">
+                        <Run Text="{Binding StatsText, Mode=OneWay}" />
+                        <Run Text=" · " />
+                        <Run Text="{Binding GuardSummary, Mode=OneWay}" />
+                      </TextBlock>
+
+                      <WrapPanel>
+                        <controls:M3Button Style="{StaticResource M3FilledButton}" Content="▶ 开始"
+                                           Tag="{Binding Id}" Margin="0,0,8,4" Click="StartFocus_Click" />
+                        <controls:M3Button Style="{StaticResource M3FilledTonalButton}" Content="⏳ 预约"
+                                           Tag="{Binding Id}" Margin="0,0,8,4" Click="StartBooking_Click"
+                                           Visibility="{Binding BookingEnabled, Converter={StaticResource BoolToVisibility}}" />
+                        <controls:M3Button Style="{StaticResource M3OutlinedButton}" Content="🔍 侦查"
+                                           Tag="{Binding Id}" Margin="0,0,8,4" Click="StartProbe_Click"
+                                           Visibility="{Binding AllowProbeMode, Converter={StaticResource BoolToVisibility}}" />
+                        <controls:M3Button Style="{StaticResource M3OutlinedButton}" Content="⚖️ 裁决"
+                                           Tag="{Binding Id}" Margin="0,0,8,4" Click="ChainVerdict_Click" />
+                        <controls:M3Button Style="{StaticResource M3TextButtonNeutral}" Content="编辑"
+                                           Tag="{Binding Id}" Margin="0,0,4,4" Click="EditChain_Click" />
+                        <controls:M3Button Style="{StaticResource M3TextButtonNeutral}" Content="删除"
+                                           Tag="{Binding Id}" Margin="0,0,4,4" Click="DeleteChain_Click" />
+                      </WrapPanel>
+                    </StackPanel>
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+
+          <!-- 判例法典 -->
+          <StackPanel Margin="0,10,0,0" Visibility="{Binding HasPrecedents, Converter={StaticResource BoolToVisibility}}">
+            <Border Style="{StaticResource M3Divider}" Margin="0,0,0,12" />
+            <TextBlock Text="📜 判例法典" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
+            <ItemsControl ItemsSource="{Binding Precedents}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Border Style="{StaticResource M3CardFilled}" Margin="0,0,0,6" Padding="10">
+                    <Grid>
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                      </Grid.ColumnDefinitions>
+                      <StackPanel>
+                        <TextBlock Text="{Binding RuleText}" Style="{StaticResource ValueText}" TextWrapping="Wrap" />
+                        <TextBlock Style="{StaticResource ItemSupporting}" Margin="0,2,0,0">
+                          <Run Text="{Binding ChainName, Mode=OneWay}" />
+                          <Run Text=" · " />
+                          <Run Text="{Binding AppBadge, Mode=OneWay}" />
+                        </TextBlock>
+                      </StackPanel>
+                      <controls:M3Button Grid.Column="1" Style="{StaticResource M3TextButtonNeutral}" Content="撤销"
+                                         Tag="{Binding}" VerticalAlignment="Center" Click="RemovePrecedent_Click" />
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </StackPanel>
+
+        <!-- ============================================================ -->
+        <!-- TAB 2: RSIP 国策树（极简工具栏 + HoI4/Vic3 树图为主角）        -->
+        <!-- ============================================================ -->
+        <StackPanel Visibility="{Binding IsRsipSection, Converter={StaticResource BoolToVisibility}}">
+
+          <!-- 单行紧凑状态与操作栏 -->
+          <Border Style="{StaticResource M3CardFilled}" Padding="14,10" Margin="0,0,0,12">
+            <StackPanel>
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+
+                <WrapPanel Grid.Column="0" VerticalAlignment="Center">
+                  <TextBlock Style="{StaticResource ValueText}" VerticalAlignment="Center" Margin="0,0,14,0">
+                    <Run Text="国策 " Foreground="{DynamicResource BrushOnSurfaceVariant}" />
+                    <Run Text="{Binding RsipActiveCount, Mode=OneWay}" FontWeight="Bold" />
+                    <Run Text="  ·  深度 " Foreground="{DynamicResource BrushOnSurfaceVariant}" />
+                    <Run Text="{Binding RsipMaxDepth, Mode=OneWay}" FontWeight="Bold" />
+                    <Run Text="  ·  稳态 " Foreground="{DynamicResource BrushOnSurfaceVariant}" />
+                    <Run Text="{Binding RsipStableDays, Mode=OneWay}" FontWeight="Bold" />
+                    <Run Text=" 天" Foreground="{DynamicResource BrushOnSurfaceVariant}" />
+                  </TextBlock>
+
+                  <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,14,0" ToolTip="铁律：每日限增 1 条国策节点（建树期可临时关闭）">
+                    <TextBlock Text="限增1/日" Style="{StaticResource ItemSupporting}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                    <CheckBox Style="{StaticResource M3Switch}" IsChecked="{Binding RsipStrictDailyOne}" VerticalAlignment="Center" />
+                  </StackPanel>
+
+                  <StackPanel Orientation="Horizontal" VerticalAlignment="Center" ToolTip="水密隔舱：生病/出差等不可抗力时冻结剪枝结算">
+                    <TextBlock Text="🛡️ 隔舱" Style="{StaticResource ItemSupporting}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                    <CheckBox Style="{StaticResource M3Switch}" IsChecked="{Binding WatertightActive}" VerticalAlignment="Center" />
+                  </StackPanel>
+                </WrapPanel>
+
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="10,0,0,0">
+                  <controls:M3Button Style="{StaticResource M3FilledTonalButton}" Content="今日结算" Margin="0,0,8,0" Click="SettleToday_Click" />
+                  <controls:M3Button Style="{StaticResource M3FilledButton}" Content="+ 新增国策" Click="NewNode_Click" />
+                </StackPanel>
+              </Grid>
+
+              <!-- 仅在开启水密隔舱时展开事由输入框 -->
+              <TextBox Style="{StaticResource M3TextBox}" Margin="0,10,0,0"
+                       Visibility="{Binding WatertightActive, Converter={StaticResource BoolToVisibility}}"
+                       controls:M3Field.Label="水密隔舱事由（例如生病、出差、通宵赶 DDL）"
+                       Text="{Binding WatertightReason, UpdateSourceTrigger=LostFocus}" />
+            </StackPanel>
+          </Border>
+
+          <!-- 自动监控违规告警条 -->
+          <ItemsControl ItemsSource="{Binding PendingAlerts}" Margin="0,0,0,10"
+                        Visibility="{Binding HasPendingAlerts, Converter={StaticResource BoolToVisibility}}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <Border Style="{StaticResource M3BannerError}" Margin="0,0,0,8" Padding="12" CornerRadius="12">
+                  <Grid>
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="*" />
+                      <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel>
+                      <TextBlock Text="{Binding NodeTitle, StringFormat=⚠️ 规则触线：{0}}" Style="{StaticResource ValueText}" FontWeight="SemiBold" />
+                      <TextBlock Text="{Binding Reason}" Style="{StaticResource ItemSupporting}" TextWrapping="Wrap" Margin="0,2,0,0" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
+                      <controls:M3Button Style="{StaticResource M3FilledButton}" Content="剪枝裁决" Tag="{Binding}" Click="AlertPrune_Click" />
+                      <controls:M3Button Style="{StaticResource M3TextButtonNeutral}" Content="忽略" Tag="{Binding}" Margin="6,0,0,0" Click="AlertDismiss_Click" />
+                    </StackPanel>
+                  </Grid>
+                </Border>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+
+          <!-- 栈式连坐剪枝确认卡片 -->
+          <Border Style="{StaticResource M3BannerError}" Margin="0,0,0,12" Padding="14" CornerRadius="14"
+                  Visibility="{Binding HasPendingPrune, Converter={StaticResource BoolToVisibility}}">
+            <StackPanel>
+              <TextBlock Text="✂️ 确认栈式连坐剪枝" Style="{StaticResource SectionTitle}" />
+              <TextBlock Text="{Binding PruneSummaryText}" Style="{StaticResource ValueText}" TextWrapping="Wrap" Margin="0,4,0,6" />
+              <ItemsControl ItemsSource="{Binding PruneAffectedTitles}" Margin="4,0,0,8">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <TextBlock Text="{Binding}" Style="{StaticResource ItemSupporting}" Margin="0,1" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <TextBox Style="{StaticResource M3TextBox}" Margin="0,0,0,10"
+                       controls:M3Field.Label="复盘备注"
+                       Text="{Binding PruneReasonInput, UpdateSourceTrigger=PropertyChanged}" />
+              <StackPanel Orientation="Horizontal">
+                <controls:M3Button Style="{StaticResource M3FilledButton}" Content="确认剪枝（保留内化）" Click="ConfirmPrune_Click" />
+                <controls:M3Button Style="{StaticResource M3TextButtonNeutral}" Content="取消" Margin="8,0,0,0" Click="CancelPrune_Click" />
+              </StackPanel>
+            </StackPanel>
+          </Border>
+
+          <!-- 国策自定义编辑器（仅点击新增/编辑时展开，2 个精选预设收在内部） -->
+          <Border Style="{StaticResource M3CardFilled}" Margin="0,0,0,14"
+                  Visibility="{Binding IsNodeEditorOpen, Converter={StaticResource BoolToVisibility}}">
+            <StackPanel>
+              <Grid Margin="0,0,0,10">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="{Binding NodeEditorTitle}" Style="{StaticResource SectionTitle}" VerticalAlignment="Center" />
+                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                  <TextBlock Text="模板：" Style="{StaticResource ItemSupporting}" VerticalAlignment="Center" Margin="0,0,4,0" />
+                  <ItemsControl ItemsSource="{Binding RsipPresetItems}">
+                    <ItemsControl.ItemsPanel>
+                      <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                      <DataTemplate>
+                        <controls:M3Button Style="{StaticResource M3TextButtonNeutral}" Content="{Binding Label}"
+                                           Tag="{Binding}" Margin="4,0,0,0" Click="ApplyRsipPreset_Click" />
+                      </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                  </ItemsControl>
+                </StackPanel>
+              </Grid>
+
+              <Grid Margin="0,0,0,8">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="10" />
+                  <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <ComboBox Grid.Column="0" ItemsSource="{Binding ParentNodeOptions}"
+                          DisplayMemberPath="Label" SelectedValuePath="Key"
+                          SelectedValue="{Binding EditNodeParentId, Mode=TwoWay}" />
+                <ComboBox Grid.Column="2" ItemsSource="{Binding NodeTypeOptions}"
+                          DisplayMemberPath="Label" SelectedValuePath="Key"
+                          SelectedValue="{Binding EditNodeType, Mode=TwoWay}" />
+              </Grid>
+
+              <Grid Margin="0,0,0,8">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="2*" />
+                  <ColumnDefinition Width="10" />
+                  <ColumnDefinition Width="3*" />
+                </Grid.ColumnDefinitions>
+                <TextBox Grid.Column="0" Style="{StaticResource M3TextBox}" controls:M3Field.Label="国策名称"
+                         Text="{Binding EditNodeTitle, UpdateSourceTrigger=PropertyChanged}" />
+                <TextBox Grid.Column="2" Style="{StaticResource M3TextBox}" controls:M3Field.Label="细则说明"
+                         Text="{Binding EditNodeDesc, UpdateSourceTrigger=PropertyChanged}" />
+              </Grid>
+
+              <Grid Margin="0,0,0,8">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="2*" />
+                  <ColumnDefinition Width="10" />
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="10" />
+                  <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBox Grid.Column="0" Style="{StaticResource M3TextBox}" controls:M3Field.Label="锚定触发（选填）"
+                         Text="{Binding EditNodeAnchor, UpdateSourceTrigger=PropertyChanged}" />
+                <TextBox Grid.Column="2" Style="{StaticResource M3TextBox}" controls:M3Field.Label="容错次数"
+                         Text="{Binding EditNodeFaultTolerance, UpdateSourceTrigger=PropertyChanged}" />
+                <ItemsControl Grid.Column="4" ItemsSource="{Binding ColorSwatches}" VerticalAlignment="Center">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <Button Width="20" Height="20" Margin="4,0,0,0" Tag="{Binding}" Click="PickColorSwatch_Click"
+                              Background="{Binding}" BorderThickness="0" Cursor="Hand" />
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+              </Grid>
+
+              <Border Style="{StaticResource M3Divider}" Margin="0,4,0,8" />
+
+              <Grid Margin="0,0,0,8">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <ComboBox Grid.Column="0" ItemsSource="{Binding RuleKindOptions}"
+                          DisplayMemberPath="Label" SelectedValuePath="Key"
+                          SelectedValue="{Binding EditRuleKind, Mode=TwoWay}" />
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0"
+                            Visibility="{Binding HasEditRule, Converter={StaticResource BoolToVisibility}}">
+                  <TextBlock Text="启用自动监控" Style="{StaticResource ItemSupporting}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                  <CheckBox Style="{StaticResource M3Switch}" IsChecked="{Binding EditRuleEnabled}" />
+                </StackPanel>
+              </Grid>
+
+              <StackPanel Visibility="{Binding HasEditRule, Converter={StaticResource BoolToVisibility}}">
+                <Grid Margin="0,0,0,8" Visibility="{Binding IsEditRuleTimeWindow, Converter={StaticResource BoolToVisibility}}">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="10" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="10" />
+                    <ColumnDefinition Width="*" />
+                  </Grid.ColumnDefinitions>
+                  <TextBox Grid.Column="0" Style="{StaticResource M3TextBox}" controls:M3Field.Label="开始 HH:mm"
+                           Text="{Binding EditRuleStartText, UpdateSourceTrigger=PropertyChanged}" />
+                  <TextBox Grid.Column="2" Style="{StaticResource M3TextBox}" controls:M3Field.Label="结束 HH:mm"
+                           Text="{Binding EditRuleEndText, UpdateSourceTrigger=PropertyChanged}" />
+                  <TextBox Grid.Column="4" Style="{StaticResource M3TextBox}" controls:M3Field.Label="宽限(秒)"
+                           Text="{Binding EditRuleGraceSeconds, UpdateSourceTrigger=PropertyChanged}" />
+                </Grid>
+
+                <Grid Margin="0,0,0,8" Visibility="{Binding IsEditRulePostUnlock, Converter={StaticResource BoolToVisibility}}">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="10" />
+                    <ColumnDefinition Width="*" />
+                  </Grid.ColumnDefinitions>
+                  <TextBox Grid.Column="0" Style="{StaticResource M3TextBox}" controls:M3Field.Label="醒后禁令(分)"
+                           Text="{Binding EditRulePostUnlockMinutes, UpdateSourceTrigger=PropertyChanged}" />
+                  <TextBox Grid.Column="2" Style="{StaticResource M3TextBox}" controls:M3Field.Label="宽限(秒)"
+                           Text="{Binding EditRuleGraceSeconds, UpdateSourceTrigger=PropertyChanged}" />
+                </Grid>
+
+                <Grid Margin="0,0,0,8" Visibility="{Binding IsEditRuleDailyCap, Converter={StaticResource BoolToVisibility}}">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="10" />
+                    <ColumnDefinition Width="*" />
+                  </Grid.ColumnDefinitions>
+                  <TextBox Grid.Column="0" Style="{StaticResource M3TextBox}" controls:M3Field.Label="每日上限(分)"
+                           Text="{Binding EditRuleDailyCapMinutes, UpdateSourceTrigger=PropertyChanged}" />
+                  <TextBox Grid.Column="2" Style="{StaticResource M3TextBox}" controls:M3Field.Label="宽限(秒)"
+                           Text="{Binding EditRuleGraceSeconds, UpdateSourceTrigger=PropertyChanged}" />
+                </Grid>
+
+                <ItemsControl ItemsSource="{Binding RuleCategories}" Margin="0,0,0,8">
+                  <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate><WrapPanel /></ItemsPanelTemplate>
+                  </ItemsControl.ItemsPanel>
+                  <ItemsControl.ItemTemplate>
+                    <DataTemplate>
+                      <CheckBox Content="{Binding Label}" IsChecked="{Binding IsSelected, Mode=TwoWay}" Margin="0,0,12,4" />
+                    </DataTemplate>
+                  </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <TextBox Style="{StaticResource M3TextBox}" Margin="0,0,0,10"
+                         controls:M3Field.Label="附加应用关键词（逗号分隔，选填）"
+                         Text="{Binding EditRuleKeywords, UpdateSourceTrigger=PropertyChanged}" />
+              </StackPanel>
+
+              <StackPanel Orientation="Horizontal">
+                <controls:M3Button Style="{StaticResource M3FilledButton}" Content="保存国策" Click="SaveNode_Click" />
+                <controls:M3Button Style="{StaticResource M3TextButtonNeutral}" Content="取消" Margin="8,0,0,0" Click="CancelNodeEdit_Click" />
+              </StackPanel>
+            </StackPanel>
+          </Border>
+
+          <!-- 空树引导 -->
+          <Border Style="{StaticResource M3CardFilled}" Margin="0,0,0,12"
+                  Visibility="{Binding IsTreeEmpty, Converter={StaticResource BoolToVisibility}}">
+            <StackPanel>
+              <TextBlock Text="国策树尚未建立" Style="{StaticResource SectionTitle}" />
+              <TextBlock Text="点击右上角「+ 新增国策」在战术画布上种下你的第一条核心根国策。"
+                         Style="{StaticResource ItemSupporting}" TextWrapping="Wrap" Margin="0,6,0,0" />
+            </StackPanel>
+          </Border>
+
+          <!-- 树图 / 列表区域 -->
+          <StackPanel Visibility="{Binding HasTreeRows, Converter={StaticResource BoolToVisibility}}">
+            <Grid Margin="0,0,0,10">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+
+              <StackPanel Grid.Column="0" Orientation="Horizontal">
+                <controls:M3SegmentedButton Content="🌲 树图" Tag="tree" GroupName="RsipViewMode" Position="First"
+                                            Checked="RsipViewMode_Checked"
+                                            IsChecked="{Binding RsipViewMode, Converter={StaticResource SectionEquals}, ConverterParameter=tree, Mode=OneWay}" />
+                <controls:M3SegmentedButton Content="📋 列表" Tag="list" GroupName="RsipViewMode" Position="Last"
+                                            Checked="RsipViewMode_Checked"
+                                            IsChecked="{Binding RsipViewMode, Converter={StaticResource SectionEquals}, ConverterParameter=list, Mode=OneWay}" />
+              </StackPanel>
+
+              <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center"
+                          Visibility="{Binding IsRsipTreeMode, Converter={StaticResource BoolToVisibility}}">
+                <Ellipse Width="7" Height="7" Fill="#34D399" Margin="0,0,4,0" VerticalAlignment="Center" />
+                <TextBlock Text="合规" Style="{StaticResource ItemSupporting}" Margin="0,0,10,0" VerticalAlignment="Center" />
+                <Ellipse Width="7" Height="7" Fill="#FFB340" Margin="0,0,4,0" VerticalAlignment="Center" />
+                <TextBlock Text="预警" Style="{StaticResource ItemSupporting}" Margin="0,0,10,0" VerticalAlignment="Center" />
+                <Ellipse Width="7" Height="7" Fill="#FF5A65" Margin="0,0,4,0" VerticalAlignment="Center" />
+                <TextBlock Text="触线" Style="{StaticResource ItemSupporting}" Margin="0,0,12,0" VerticalAlignment="Center" />
+
+                <controls:M3Button Style="{StaticResource M3OutlinedButton}" Content="－" Padding="8,2" Click="TreeZoomOut_Click" />
+                <TextBlock Text="{Binding TreeZoomText}" Style="{StaticResource ItemSupporting}" VerticalAlignment="Center" Margin="6,0" />
+                <controls:M3Button Style="{StaticResource M3OutlinedButton}" Content="＋" Padding="8,2" Click="TreeZoomIn_Click" />
+              </StackPanel>
+            </Grid>
+
+            <!-- ==================== HoI4 / Vic3 国策树图画布 ==================== -->
+            <StackPanel Visibility="{Binding IsRsipTreeMode, Converter={StaticResource BoolToVisibility}}">
+              <Border CornerRadius="16"
+                      BorderBrush="{DynamicResource BrushOutlineVariant}"
+                      BorderThickness="1"
+                      Background="{StaticResource FocusTreeGridBrush}"
+                      ClipToBounds="True"
+                      MinHeight="400"
+                      MaxHeight="580"
+                      Margin="0,0,0,12">
+                <ScrollViewer HorizontalScrollBarVisibility="Auto"
+                              VerticalScrollBarVisibility="Auto"
+                              PanningMode="Both">
+                  <Grid Width="{Binding TreeCanvasWidth}" Height="{Binding TreeCanvasHeight}">
+                    <Grid.LayoutTransform>
+                      <ScaleTransform ScaleX="{Binding TreeZoom}" ScaleY="{Binding TreeZoom}" />
+                    </Grid.LayoutTransform>
+
+                    <!-- 层 1：HoI4 / Vic3 直角折线与箭头连线 -->
+                    <ItemsControl ItemsSource="{Binding GraphEdges}" IsHitTestVisible="False">
+                      <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><Canvas /></ItemsPanelTemplate>
+                      </ItemsControl.ItemsPanel>
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                          <Canvas>
+                            <Path Data="{Binding LineGeometry}"
+                                  Stroke="{Binding StrokeBrush}"
+                                  StrokeThickness="{Binding StrokeThickness}"
+                                  StrokeLineJoin="Round"
+                                  StrokeStartLineCap="Round"
+                                  StrokeEndLineCap="Round" />
+                            <Path Data="{Binding ArrowGeometry}" Fill="{Binding StrokeBrush}" />
+                            <Ellipse Width="7" Height="7" Fill="{Binding StrokeBrush}"
+                                     Canvas.Left="{Binding StartDotX}" Canvas.Top="{Binding StartDotY}" />
+                          </Canvas>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+
+                    <!-- 层 2：国策勋章卡片 -->
+                    <ItemsControl ItemsSource="{Binding GraphNodes}">
+                      <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate><Canvas /></ItemsPanelTemplate>
+                      </ItemsControl.ItemsPanel>
+                      <ItemsControl.ItemContainerStyle>
+                        <Style TargetType="ContentPresenter">
+                          <Setter Property="Canvas.Left" Value="{Binding X}" />
+                          <Setter Property="Canvas.Top" Value="{Binding Y}" />
+                        </Style>
+                      </ItemsControl.ItemContainerStyle>
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                          <Border Width="{Binding Width}" Height="{Binding Height}"
+                                  CornerRadius="12"
+                                  Background="{DynamicResource BrushSurfaceContainerHigh}"
+                                  BorderBrush="{Binding CardBorderBrush}"
+                                  BorderThickness="{Binding CardBorderThickness}"
+                                  Cursor="Hand"
+                                  Tag="{Binding Id}"
+                                  MouseLeftButtonDown="GraphNode_Click">
+                            <Grid>
+                              <Grid.RowDefinitions>
+                                <RowDefinition Height="28" />
+                                <RowDefinition Height="*" />
+                                <RowDefinition Height="Auto" />
+                              </Grid.RowDefinitions>
+
+                              <Border Grid.Row="0" Background="{Binding HeaderTintBrush}" CornerRadius="10,10,0,0" Padding="10,0,6,0">
+                                <Grid>
+                                  <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                  </Grid.ColumnDefinitions>
+                                  <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <Ellipse Width="7" Height="7" Fill="{Binding StatusDotBrush}" VerticalAlignment="Center" Margin="0,0,6,0"
+                                             ToolTip="{Binding StatusShortText}" />
+                                    <TextBlock Text="{Binding TypeBadge}" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                  </StackPanel>
+                                  <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock Text="{Binding DaysBadge}" FontSize="11" Foreground="{DynamicResource BrushOnSurfaceVariant}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                    <Button Content="＋" Width="20" Height="20" Padding="0" FontSize="12" FontWeight="Bold"
+                                            Tag="{Binding Id}" Click="AddChildNode_Click"
+                                            ToolTip="在此国策下方扩展子节点"
+                                            Background="#248899AA" Foreground="{DynamicResource BrushOnSurface}" BorderThickness="0" Cursor="Hand" />
+                                  </StackPanel>
+                                </Grid>
+                              </Border>
+
+                              <StackPanel Grid.Row="1" Margin="10,6,10,4">
+                                <TextBlock Text="{Binding Title}" FontSize="13.5" FontWeight="Bold" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Text="{Binding ShortDescription}" FontSize="11"
+                                           Foreground="{DynamicResource BrushOnSurfaceVariant}"
+                                           TextTrimming="CharacterEllipsis" TextWrapping="Wrap" MaxHeight="30" Margin="0,2,0,0" />
+                              </StackPanel>
+
+                              <StackPanel Grid.Row="2" Margin="10,0,10,7">
+                                <Grid Margin="0,0,0,3">
+                                  <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                  </Grid.ColumnDefinitions>
+                                  <TextBlock Text="{Binding InternalizationLabel}" FontSize="10.5" Foreground="{DynamicResource BrushOnSurfaceVariant}" />
+                                  <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                    <TextBlock Text="{Binding FaultBadge}" FontSize="10.5" Foreground="#E68A00" Margin="0,0,6,0"
+                                               Visibility="{Binding HasFault, Converter={StaticResource BoolToVisibility}}" />
+                                    <TextBlock Text="{Binding SubtreeBadge}" FontSize="10.5" Foreground="#FF6B75"
+                                               Visibility="{Binding HasSubtree, Converter={StaticResource BoolToVisibility}}" />
+                                  </StackPanel>
+                                </Grid>
+                                <ProgressBar Value="{Binding InternalizationPercent, Mode=OneWay}" Maximum="100" Height="4"
+                                             Foreground="{Binding AccentBrush}" Background="#248899AA" BorderThickness="0" />
+                              </StackPanel>
+                            </Grid>
+                          </Border>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                  </Grid>
+                </ScrollViewer>
+              </Border>
+
+              <!-- 选中节点紧凑指令条 -->
+              <Border Style="{StaticResource M3CardFilled}" Padding="14,12" Margin="0,0,0,8"
+                      DataContext="{Binding SelectedRsipNode}"
+                      Visibility="{Binding DataContext.HasSelectedRsipNode, RelativeSource={RelativeSource AncestorType=UserControl}, Converter={StaticResource BoolToVisibility}}">
+                <Grid>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="4" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <Border Grid.Column="0" Background="{Binding ColorBrush}" CornerRadius="2" />
+                  <StackPanel Grid.Column="1" Margin="12,0,12,0">
+                    <WrapPanel>
+                      <TextBlock Text="{Binding Title}" Style="{StaticResource SectionTitle}" VerticalAlignment="Center" />
+                      <Border Background="{Binding RuleBadgeBackground}" CornerRadius="6" Padding="7,2" Margin="10,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding RuleSummary}" Foreground="{Binding RuleBadgeForeground}" FontSize="11.5" />
+                      </Border>
+                    </WrapPanel>
+                    <TextBlock Text="{Binding Description}" Style="{StaticResource ItemSupporting}" Margin="0,4,0,0" TextWrapping="Wrap" />
+                  </StackPanel>
+                  <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                    <controls:M3Button Style="{StaticResource M3FilledButton}" Content="+ 子国策" Tag="{Binding Id}" Margin="0,0,6,0" Click="AddChildNode_Click" />
+                    <controls:M3Button Style="{StaticResource M3FilledTonalButton}" Content="编辑" Tag="{Binding Id}" Margin="0,0,6,0" Click="EditNode_Click" />
+                    <controls:M3Button Style="{StaticResource M3OutlinedButton}" Content="✂️ 剪枝" Tag="{Binding Id}" Click="PruneNode_Click" />
+                  </StackPanel>
+                </Grid>
+              </Border>
+            </StackPanel>
+
+            <!-- 经典列表视图 -->
+            <ItemsControl ItemsSource="{Binding TreeRows}"
+                          Visibility="{Binding IsRsipListMode, Converter={StaticResource BoolToVisibility}}">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Border Style="{StaticResource M3CardFilled}" Margin="{Binding IndentMargin}" Padding="12">
+                    <Grid>
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="4" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                      </Grid.ColumnDefinitions>
+                      <Border Grid.Column="0" Background="{Binding ColorBrush}" CornerRadius="2" />
+                      <StackPanel Grid.Column="1" Margin="12,0,12,0">
+                        <WrapPanel>
+                          <TextBlock Text="{Binding Title}" Style="{StaticResource SectionTitle}" VerticalAlignment="Center" />
+                          <Border Background="#224F8CFF" CornerRadius="6" Padding="6,2" Margin="8,0,0,0" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding DaysText}" FontSize="11" />
+                          </Border>
+                          <Border Background="{Binding RuleBadgeBackground}" CornerRadius="6" Padding="6,2" Margin="6,0,0,0" VerticalAlignment="Center">
+                            <TextBlock Text="{Binding RuleSummary}" Foreground="{Binding RuleBadgeForeground}" FontSize="11" />
+                          </Border>
+                        </WrapPanel>
+                        <TextBlock Text="{Binding Description}" Style="{StaticResource ItemSupporting}" Margin="0,4,0,0" TextWrapping="Wrap" />
+                      </StackPanel>
+                      <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                        <controls:M3Button Style="{StaticResource M3FilledTonalButton}" Content="+ 子国策" Tag="{Binding Id}" Margin="0,0,6,0" Click="AddChildNode_Click" />
+                        <controls:M3Button Style="{StaticResource M3OutlinedButton}" Content="编辑" Tag="{Binding Id}" Margin="0,0,6,0" Click="EditNode_Click" />
+                        <controls:M3Button Style="{StaticResource M3TextButtonNeutral}" Content="剪枝" Tag="{Binding Id}" Click="PruneNode_Click" />
+                      </StackPanel>
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </StackPanel>
+
+      </StackPanel>
+    </ScrollViewer>
+  </Grid>
+</UserControl>

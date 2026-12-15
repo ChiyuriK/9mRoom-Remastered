@@ -32,6 +32,7 @@ import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -77,6 +78,7 @@ import com.ninemroom.app.data.UpdateInfo
 import com.ninemroom.app.feature.apps.AppRulesScreen
 import com.ninemroom.app.feature.apps.CategoryManagerScreen
 import com.ninemroom.app.feature.connect.ConnectScreen
+import com.ninemroom.app.feature.discipline.DisciplineScreen
 import com.ninemroom.app.feature.focus.FocusScreen
 import com.ninemroom.app.feature.home.HomeScreen
 import com.ninemroom.app.feature.room.RoomScreen
@@ -371,7 +373,35 @@ fun NineRoomApp(
                         )
                     }
                     composable(Destination.Focus.route) {
-                        FocusScreen(onTimerChanged = roomViewModel::refreshPresence)
+                        var focusSubTab by rememberSaveable { mutableStateOf("pomodoro") }
+                        Column(modifier = Modifier.fillMaxSize()) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                                horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(8.dp),
+                            ) {
+                                FilterChip(
+                                    selected = focusSubTab == "pomodoro",
+                                    onClick = { focusSubTab = "pomodoro" },
+                                    label = { Text("⏱ 番茄计时") },
+                                )
+                                FilterChip(
+                                    selected = focusSubTab == "discipline",
+                                    onClick = { focusSubTab = "discipline" },
+                                    label = { Text("🛡️ 自律引擎（CTDP / RSIP）") },
+                                )
+                            }
+                            if (focusSubTab == "pomodoro") {
+                                FocusScreen(onTimerChanged = roomViewModel::refreshPresence)
+                            } else {
+                                DisciplineScreen(
+                                    serverUrl = state.serverUrl,
+                                    onStatusChanged = roomViewModel::refreshPresence,
+                                    onMessage = { msg ->
+                                        scope.launch { snackbar.showSnackbar(msg) }
+                                    },
+                                )
+                            }
+                        }
                     }
                     composable(Destination.Todo.route) { TodoScreen() }
                     composable(Destination.Room.route) {

@@ -27,6 +27,19 @@ public sealed record RemoteUsageDailyEntry(
     IReadOnlyList<UsageAppSummary> TopApps,
     string UpdatedAt);
 
+public sealed record SyncBlobEnvelope<T>(
+    string Namespace,
+    long Revision,
+    string UpdatedAt,
+    string UpdatedBy,
+    T? Payload);
+
+public sealed record SyncBlobPutResponse<T>(
+    bool Conflict,
+    long Revision,
+    string UpdatedAt,
+    T? ServerPayload);
+
 public sealed class SyncClient
 {
     private const string SyncKeyHeader = "X-Sync-Key";
@@ -177,6 +190,89 @@ public sealed class SyncClient
         }
 
         return result;
+    }
+
+    public static async Task<SyncBlobEnvelope<T>?> GetBlobAsync<T>(
+        string serverBase,
+        string syncKey,
+        string ns,
+        CancellationToken cancellationToken = default)
+    {
+        var url = $"{NormalizeBase(serverBase)}/api/sync/blobs/{Uri.EscapeDataString(ns)}";
+        using var request = new HttpRequestMessage(HttpMethod.Get, url);
+        request.Headers.Add(SyncKeyHeader, syncKey.Trim());
+        using var response = await Http.SendAsync(request, cancellationToken);
+        if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
+        {
+            return null;
+        }
+
+        response.EnsureSuccessStatusCode();
+        var text = await response.Content.ReadAsStringAsync(cancellationToken);
+        using var doc = JsonDocument.Parse(text);
+        var root = doc.RootElement;
+        var payload = root.TryGetProperty("payload", out var payloadEl)
+            ? payloadEl.Deserialize<T>(Json)
+            : default;
+
+        return new SyncBlobEnvelope<T>(
+            Str(root, "namespace"),
+            Long(root, "revision"),
+            Str(root, "updatedAt"),
+            Str(root, "updatedBy"),
+            payload);
+    }
+
+    public static async Task<SyncBlobPutResponse<T>> PutBlobAsync<T>(
+        string serverBase,
+        string syncKey,
+        string ns,
+        long baseRevision,
+        string deviceId,
+        T payload,
+        bool force = false,
+        CancellationToken cancellationToken = default)
+    {
+        var url = $"{NormalizeBase(serverBase)}/api/sync/blobs/{Uri.EscapeDataString(ns)}";
+        var body = JsonSerializer.Serialize(new
+        {
+            baseRevision,
+            force,
+            deviceId,
+            payload
+        }, Json);
+
+        using var request = new HttpRequestMessage(HttpMethod.Put, url)
+        {
+            Content = new StringContent(body, Encoding.UTF8, "application/json")
+        };
+        request.Headers.Add(SyncKeyHeader, syncKey.Trim());
+        using var response = await Http.SendAsync(request, cancellationToken);
+        var text = await response.Content.ReadAsStringAsync(cancellationToken);
+
+        if (response.StatusCode == System.Net.HttpStatusCode.Conflict)
+        {
+            using var conflictDoc = JsonDocument.Parse(text);
+            var currentEl = conflictDoc.RootElement.TryGetProperty("current", out var c)
+                ? c
+                : conflictDoc.RootElement;
+            var serverPayload = currentEl.TryGetProperty("payload", out var pEl)
+                ? pEl.Deserialize<T>(Json)
+                : default;
+            return new SyncBlobPutResponse<T>(
+                true,
+                Long(currentEl, "revision"),
+                Str(currentEl, "updatedAt"),
+                serverPayload);
+        }
+
+        response.EnsureSuccessStatusCode();
+        using var okDoc = JsonDocument.Parse(text);
+        return new SyncBlobPutResponse<T>(
+            false,
+            Long(okDoc.RootElement, "revision"),
+            Str(okDoc.RootElement, "updatedAt"),
+            default);
     }
 
     private static string NormalizeBase(string serverBase)
