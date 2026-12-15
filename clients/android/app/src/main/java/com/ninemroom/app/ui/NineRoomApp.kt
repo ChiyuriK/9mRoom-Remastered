@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.Apps
 import androidx.compose.material.icons.outlined.Checklist
 import androidx.compose.material.icons.outlined.Home
@@ -82,6 +83,7 @@ import com.ninemroom.app.feature.room.RoomScreen
 import com.ninemroom.app.feature.settings.SettingsScreen
 import com.ninemroom.app.feature.sync.SyncListScreen
 import com.ninemroom.app.feature.todo.TodoScreen
+import com.ninemroom.app.feature.usage.UsageScreen
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -91,8 +93,9 @@ enum class Destination(
     val label: String,
     val icon: ImageVector,
 ) {
-    Home("home", "自习室", Icons.Outlined.Home),
+    Home("home", "自习", Icons.Outlined.Home),
     Focus("focus", "专注", Icons.Outlined.Timer),
+    Usage("usage", "统计", Icons.Outlined.BarChart),
     Todo("todo", "待办", Icons.Outlined.Checklist),
     Room("room", "房间", Icons.Outlined.People),
     Settings("settings", "设置", Icons.Outlined.Settings),
@@ -279,7 +282,7 @@ fun NineRoomApp(
                                 selected = current == destination,
                                 onClick = { navigate(destination) },
                                 icon = { Icon(destination.icon, contentDescription = destination.label) },
-                                label = { Text(destination.label) },
+                                label = { Text(destination.label, maxLines = 1, softWrap = false) },
                             )
                         }
                     }
@@ -390,6 +393,7 @@ fun NineRoomApp(
                             onThemeModeChange = onThemeModeChange,
                             onDynamicColorChange = onDynamicColorChange,
                             onOpenAppRules = { navController.navigate(Destination.Apps.route) },
+                            onOpenUsageStats = { navController.navigate(Destination.Usage.route) },
                             serverUrl = state.serverUrl,
                             roomName = state.roomName,
                             displayName = state.displayName,
@@ -484,6 +488,15 @@ fun NineRoomApp(
                                 openBackgroundSettings(context)
                             },
                             onDisconnect = roomViewModel::disconnect,
+                        )
+                    }
+                    composable(Destination.Usage.route) {
+                        UsageScreen(
+                            serverUrl = state.serverUrl,
+                            onRequestUsageAccess = {
+                                usageAccessLauncher.launch(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
+                            },
+                            onOpenAppRules = { navController.navigate(Destination.Apps.route) },
                         )
                     }
                     composable(Destination.Apps.route) {

@@ -62,6 +62,7 @@ import com.ninemroom.app.NineRoomApplication
 import com.ninemroom.app.data.AppCategory
 import com.ninemroom.app.data.AppCategoryStore
 import com.ninemroom.app.data.AppRuleStore
+import com.ninemroom.app.data.ForegroundAppReader
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -111,6 +112,7 @@ fun AppRulesScreen(
     val app = context.applicationContext as NineRoomApplication
     val store = app.appRuleStore
     val categoryStore = app.appCategoryStore
+    val foregroundReader = remember { ForegroundAppReader(context) }
     val rules by store.rules.collectAsStateWithLifecycle()
     val categories by categoryStore.categories.collectAsStateWithLifecycle()
     val layoutRules by app.statusLayoutStore.rules.collectAsStateWithLifecycle()
@@ -209,10 +211,14 @@ fun AppRulesScreen(
         ) {
             items(filtered, key = { it.packageName }) { app ->
                 val rule = rules[app.packageName]
+                val autoCategory = remember(app.packageName) {
+                    foregroundReader.resolvePackage(app.packageName).category
+                }
+                val effectiveCategory = rule?.category?.takeIf { it.isNotBlank() } ?: autoCategory
                 AppRow(
                     app = app,
                     displayName = rule?.displayName ?: app.label,
-                    categoryName = categories.firstOrNull { it.id == (rule?.category ?: "other") }?.name
+                    categoryName = categories.firstOrNull { it.id == effectiveCategory }?.name
                         ?: "其他",
                     hidden = rule?.hidden == true,
                     onClick = { selected = app },
@@ -231,6 +237,7 @@ fun AppRulesScreen(
                 store = store,
                 categoryStore = categoryStore,
                 categories = categories,
+                autoCategory = foregroundReader.resolvePackage(app.packageName).category,
                 globalAppTemplate = globalAppTemplate,
                 onDismiss = { selected = null },
             )
@@ -317,12 +324,14 @@ private fun AppDetail(
     store: AppRuleStore,
     categoryStore: AppCategoryStore,
     categories: List<AppCategory>,
+    autoCategory: String,
     globalAppTemplate: String,
     onDismiss: () -> Unit,
 ) {
     val rules by store.rules.collectAsStateWithLifecycle()
     val rule = rules[app.packageName]
-    val categoryTemplate = categoryStore.find(rule?.category ?: "other")?.template
+    val effectiveCategory = rule?.category?.takeIf { it.isNotBlank() } ?: autoCategory
+    val categoryTemplate = categoryStore.find(effectiveCategory)?.template
         ?.takeIf { it.isNotBlank() }
     val effectiveTemplate = categoryTemplate ?: globalAppTemplate
     var name by remember(app.packageName) {
@@ -380,7 +389,7 @@ private fun AppDetail(
         ) {
             categories.forEach { category ->
                 FilterChip(
-                    selected = (rule?.category ?: "other") == category.id,
+                    selected = effectiveCategory == category.id,
                     onClick = { store.setCategory(app.packageName, category.id) },
                     label = { Text(category.name) },
                 )

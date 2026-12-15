@@ -70,6 +70,7 @@ fun SettingsScreen(
     onThemeModeChange: (ThemeMode) -> Unit,
     onDynamicColorChange: (Boolean) -> Unit,
     onOpenAppRules: () -> Unit,
+    onOpenUsageStats: () -> Unit,
     serverUrl: String,
     roomName: String,
     displayName: String,
@@ -197,6 +198,12 @@ fun SettingsScreen(
 
         item {
             SettingsCard("应用与分类", Icons.Outlined.Apps) {
+                SettingAction(
+                    title = "屏幕使用统计与同步码",
+                    description = "查看今日与近 7 天应用时长，绑定 Sync Key 跨设备合并统计",
+                    onClick = onOpenUsageStats,
+                )
+                HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
                 SettingAction(
                     title = "管理应用分类",
                     description = "为应用设置分类、隐藏应用的状态共享",

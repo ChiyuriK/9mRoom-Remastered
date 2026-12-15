@@ -12,18 +12,27 @@ $env:TMP = Join-Path $tools 'temp'
 $env:TEMP = $env:TMP
 $env:DOTNET_CLI_TELEMETRY_OPTOUT = '1'
 $env:DOTNET_NOLOGO = '1'
-$env:ASPNETCORE_URLS = 'http://127.0.0.1:5080'
+if (-not $env:DOTNET_ROLL_FORWARD) {
+    $env:DOTNET_ROLL_FORWARD = 'Major'
+}
+if (-not $env:ASPNETCORE_URLS) {
+    $env:ASPNETCORE_URLS = 'http://127.0.0.1:5080'
+}
 
 New-Item -ItemType Directory -Force -Path $env:DOTNET_CLI_HOME, $env:NUGET_PACKAGES, $env:APPDATA, $env:LOCALAPPDATA, $env:TMP | Out-Null
 
 $dotnet = Join-Path $tools 'dotnet\dotnet.exe'
 if (-not (Test-Path $dotnet)) {
-    throw "找不到本地 .NET SDK：$dotnet。见 README 的「构建环境」一节。"
+    $globalDotnet = Get-Command dotnet -ErrorAction SilentlyContinue
+    if ($null -eq $globalDotnet) {
+        throw "找不到本地或全局 .NET SDK：$dotnet"
+    }
+    $dotnet = $globalDotnet.Source
 }
 
 Push-Location $PSScriptRoot
 try {
-    & $dotnet run -c Debug @args
+    & $dotnet run --no-build -c Debug @args
 }
 finally {
     Pop-Location

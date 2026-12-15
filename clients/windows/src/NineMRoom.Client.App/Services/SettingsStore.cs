@@ -34,6 +34,10 @@ public sealed class AppSettings
     public bool StatsEnabled { get; set; } = true;
     public string StatsHistoryJson { get; set; } = string.Empty;
     public int DailyGoalMinutes { get; set; } = 120;
+    public bool UsageTrackingEnabled { get; set; } = true;
+    public string SyncKey { get; set; } = string.Empty;
+    public bool SyncUsageEnabled { get; set; } = true;
+    public bool UsageShowMerged { get; set; } = true;
     public int TimerFocusMinutes { get; set; } = 25;
     public int TimerBreakMinutes { get; set; } = 5;
     public bool TimerCycleEnabled { get; set; }
@@ -142,6 +146,29 @@ public static class SettingsStore
             WritableDirectories[directory] = false;
             return false;
         }
+    }
+
+    public static string GetDataDirectory()
+    {
+        if (!string.IsNullOrEmpty(CurrentPath))
+        {
+            var dir = Path.GetDirectoryName(CurrentPath);
+            if (!string.IsNullOrEmpty(dir))
+            {
+                return dir;
+            }
+        }
+
+        foreach (var path in Candidates())
+        {
+            var directory = Path.GetDirectoryName(path);
+            if (!string.IsNullOrEmpty(directory) && CanWriteDirectory(directory))
+            {
+                return directory;
+            }
+        }
+
+        return AppContext.BaseDirectory;
     }
 
     private static IEnumerable<string> Candidates()

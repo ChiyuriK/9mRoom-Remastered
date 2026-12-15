@@ -17,7 +17,11 @@ New-Item -ItemType Directory -Force -Path $env:DOTNET_CLI_HOME, $env:NUGET_PACKA
 
 $dotnet = Join-Path $tools 'dotnet\dotnet.exe'
 if (-not (Test-Path $dotnet)) {
-    throw "Local .NET SDK not found: $dotnet"
+    $globalDotnet = Get-Command dotnet -ErrorAction SilentlyContinue
+    if ($null -eq $globalDotnet) {
+        throw "Local or global .NET SDK not found: $dotnet"
+    }
+    $dotnet = $globalDotnet.Source
 }
 
 Push-Location $PSScriptRoot

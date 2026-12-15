@@ -109,6 +109,18 @@ class AppSettings(context: Context) {
         get() = preferences.getString("home_room_name", "").orEmpty()
         set(value) = preferences.edit().putString("home_room_name", value.trim()).apply()
 
+    var syncKey: String
+        get() = preferences.getString("sync_key", "").orEmpty()
+        set(value) = preferences.edit().putString("sync_key", value.trim()).apply()
+
+    var syncUsageEnabled: Boolean
+        get() = preferences.getBoolean("sync_usage_enabled", true)
+        set(value) = preferences.edit().putBoolean("sync_usage_enabled", value).apply()
+
+    var usageShowMerged: Boolean
+        get() = preferences.getBoolean("usage_show_merged", true)
+        set(value) = preferences.edit().putBoolean("usage_show_merged", value).apply()
+
     var overlayOpacity: Float
         get() = preferences.getFloat("overlay_opacity", 0.9f).coerceIn(0.3f, 1f)
         set(value) = preferences.edit().putFloat("overlay_opacity", value.coerceIn(0.3f, 1f)).apply()

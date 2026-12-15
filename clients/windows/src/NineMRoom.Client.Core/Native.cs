@@ -44,27 +44,33 @@ internal static class Native
     [DllImport("kernel32.dll")]
     private static extern ulong GetTickCount64();
 
-    internal static string ProcessName(uint processId)
+    internal static (string Name, string FullPath) ProcessIdentity(uint processId)
     {
         var handle = OpenProcess(ProcessQueryLimitedInformation, false, processId);
         if (handle == IntPtr.Zero)
         {
-            return "protected";
+            return ("protected", string.Empty);
         }
 
         try
         {
             var buffer = new StringBuilder(MaxPath);
             uint size = MaxPath;
-            return QueryFullProcessImageName(handle, 0, buffer, ref size)
-                ? Path.GetFileNameWithoutExtension(buffer.ToString())
-                : "unknown";
+            if (!QueryFullProcessImageName(handle, 0, buffer, ref size))
+            {
+                return ("unknown", string.Empty);
+            }
+
+            var fullPath = buffer.ToString();
+            return (Path.GetFileNameWithoutExtension(fullPath), fullPath);
         }
         finally
         {
             CloseHandle(handle);
         }
     }
+
+    internal static string ProcessName(uint processId) => ProcessIdentity(processId).Name;
 
     internal static ForegroundInfo? GetForeground()
     {
@@ -75,7 +81,7 @@ internal static class Native
         }
 
         GetWindowThreadProcessId(hwnd, out var processId);
-        var name = ProcessName(processId);
+        var (name, fullPath) = ProcessIdentity(processId);
 
         if (name.Equals("ApplicationFrameHost", StringComparison.OrdinalIgnoreCase))
         {
@@ -83,13 +89,13 @@ internal static class Native
             if (childProcess != 0)
             {
                 processId = childProcess;
-                name = ProcessName(processId);
+                (name, fullPath) = ProcessIdentity(processId);
             }
         }
 
         var title = new StringBuilder(512);
         GetWindowText(hwnd, title, title.Capacity);
-        return new ForegroundInfo(name, title.ToString(), hwnd, processId);
+        return new ForegroundInfo(name, title.ToString(), hwnd, processId, fullPath);
     }
 
     private static uint FindChildProcess(IntPtr parent, uint exclude)

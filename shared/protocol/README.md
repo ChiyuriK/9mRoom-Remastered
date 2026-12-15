@@ -56,6 +56,7 @@
 
 - `GET /healthz`：服务器存活与房间 / 成员计数
 - `GET /api/rooms/{code}`：`{ code, exists, kind, online }`，`kind=server` 的房间可设为“家”
+- `/api/sync/*`：轻量 Sync Key 个人同步空间、多端屏幕时间摘要与通用状态块同步，详见 [`sync-and-usage.md`](sync-and-usage.md)
 - 客户端先连接服务器，加入房间时才建立 WebSocket；加入前通过房间信息判断是否允许设为家
 
 ## 消息清单（草案）

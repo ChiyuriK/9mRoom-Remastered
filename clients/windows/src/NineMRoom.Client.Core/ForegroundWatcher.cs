@@ -1,6 +1,11 @@
 namespace NineMRoom.Client.Core;
 
-public sealed record ForegroundInfo(string ProcessName, string WindowTitle, IntPtr Handle, uint ProcessId);
+public sealed record ForegroundInfo(
+    string ProcessName,
+    string WindowTitle,
+    IntPtr Handle,
+    uint ProcessId,
+    string ExecutablePath = "");
 
 public sealed class ForegroundWatcher : IDisposable
 {

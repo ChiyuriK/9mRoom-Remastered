@@ -22,6 +22,7 @@ if (string.IsNullOrWhiteSpace(databasePath))
 }
 
 var database = new ServerDatabase(databasePath);
+var syncStore = new SyncStore(databasePath);
 var reconnectGraceMs = 120_000L;
 if (long.TryParse(
         Environment.GetEnvironmentVariable("NINEMROOM_RECONNECT_GRACE_MS"),
@@ -119,6 +120,8 @@ app.MapGet("/api/rooms/{code}", (string code) =>
         online = registry.OnlineCount(normalized)
     });
 });
+
+app.MapSyncEndpoints(syncStore);
 
 app.MapGet("/admin", (HttpContext context) =>
 {

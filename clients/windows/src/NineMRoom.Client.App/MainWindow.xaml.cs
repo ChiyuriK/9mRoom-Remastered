@@ -509,20 +509,32 @@ public partial class MainWindow : Window
             return;
         }
 
-        ShowPage(destination.Tag switch
+        UIElement? target = destination.Tag switch
         {
             "focus" => FocusPage,
+            "usage" => UsagePage,
             "todo" => TodoPage,
             "layout" => LayoutPage,
             "apps" => AppPage,
             "settings" => SettingsPage,
             _ => RoomPage
-        });
+        };
+        if (target is null)
+        {
+            return;
+        }
+
+        if (ReferenceEquals(target, UsagePage))
+        {
+            _viewModel?.Usage.Refresh();
+        }
+
+        ShowPage(target);
     }
 
     private void ShowPage(UIElement page)
     {
-        if (RoomPage is null || FocusPage is null || TodoPage is null ||
+        if (RoomPage is null || FocusPage is null || UsagePage is null || TodoPage is null ||
             LayoutPage is null || AppPage is null || SettingsPage is null)
         {
             return;
@@ -539,7 +551,7 @@ public partial class MainWindow : Window
         if (previous is null)
         {
             // 首次切换时把其他页面全部收起，避免旧页面残留在窗口里。
-            foreach (var candidate in new UIElement[] { RoomPage, FocusPage, TodoPage, LayoutPage, AppPage, SettingsPage })
+            foreach (var candidate in new UIElement[] { RoomPage, FocusPage, UsagePage, TodoPage, LayoutPage, AppPage, SettingsPage })
             {
                 if (!ReferenceEquals(candidate, page))
                 {

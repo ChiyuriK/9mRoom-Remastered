@@ -8,6 +8,12 @@ if (-not (Test-Path $exe)) {
     throw "Not built yet. Run .\build.ps1 first."
 }
 
-$env:DOTNET_ROOT = Join-Path $root '.tools\dotnet'
+$localDotnet = Join-Path $root '.tools\dotnet'
+if (Test-Path (Join-Path $localDotnet 'dotnet.exe')) {
+    $env:DOTNET_ROOT = $localDotnet
+}
+if (-not $env:DOTNET_ROLL_FORWARD) {
+    $env:DOTNET_ROLL_FORWARD = 'Major'
+}
 
 & $exe @args

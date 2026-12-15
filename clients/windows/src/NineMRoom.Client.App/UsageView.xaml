@@ -1,0 +1,368 @@
+<UserControl x:Class="NineMRoom.Client.App.UsageView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:NineMRoom.Client.App"
+             xmlns:controls="clr-namespace:NineMRoom.Client.App.Controls"
+             FontFamily="{StaticResource FontUi}"
+             TextElement.Foreground="{DynamicResource BrushOnSurface}">
+
+  <UserControl.Resources>
+    <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+    <local:StringEqualsConverter x:Key="RangeEquals" />
+  </UserControl.Resources>
+
+  <Grid>
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />
+      <RowDefinition Height="*" />
+    </Grid.RowDefinitions>
+
+    <Grid Grid.Row="0" Margin="0,0,28,16">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+      <StackPanel>
+        <TextBlock Text="屏幕统计" Style="{StaticResource PageTitle}" />
+        <TextBlock Text="记录应用与分类使用时长。明细仅保存在本机 SQLite；绑定同步码后可跨设备汇总每日时长。"
+                   Style="{StaticResource PageSupporting}" TextWrapping="Wrap" />
+      </StackPanel>
+      <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
+        <controls:M3Button Style="{StaticResource M3OutlinedButton}" Content="刷新"
+                           Click="Refresh_Click" />
+        <controls:M3Button Style="{StaticResource M3FilledTonalButton}" Content="立即同步"
+                           Margin="8,0,0,0"
+                           IsBusy="{Binding IsSyncing}"
+                           Visibility="{Binding HasSyncKey, Converter={StaticResource BoolToVisibility}}"
+                           Click="SyncNow_Click" />
+      </StackPanel>
+    </Grid>
+
+    <ScrollViewer Grid.Row="1" Style="{StaticResource M3PageScroll}">
+      <StackPanel Margin="0,0,0,24">
+
+        <!-- 范围切换 + 合并开关 -->
+        <Grid Margin="0,0,0,16">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto" />
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+
+          <StackPanel Orientation="Horizontal">
+            <controls:M3SegmentedButton Content="今天" Tag="today" GroupName="UsageRange" Position="First"
+                                        Checked="Range_Checked"
+                                        IsChecked="{Binding SelectedRange, Converter={StaticResource RangeEquals}, ConverterParameter=today, Mode=OneWay}" />
+            <controls:M3SegmentedButton Content="近 7 天" Tag="week" GroupName="UsageRange" Position="Last"
+                                        Checked="Range_Checked"
+                                        IsChecked="{Binding SelectedRange, Converter={StaticResource RangeEquals}, ConverterParameter=week, Mode=OneWay}" />
+          </StackPanel>
+
+          <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center"
+                      Visibility="{Binding HasSyncKey, Converter={StaticResource BoolToVisibility}}">
+            <TextBlock Text="合并多设备" Style="{StaticResource ItemSupporting}"
+                       VerticalAlignment="Center" Margin="0,0,10,0" />
+            <CheckBox Style="{StaticResource M3Switch}" IsChecked="{Binding ShowMergedDevices}"
+                      AutomationProperties.Name="合并多设备统计" />
+          </StackPanel>
+        </Grid>
+
+        <!-- 核心总览卡 + 分类色带 -->
+        <Border Style="{StaticResource M3CardFilled}" Margin="0,0,0,16">
+          <StackPanel>
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <TextBlock Text="屏幕使用时长" Style="{StaticResource ItemSupporting}" />
+              <TextBlock Grid.Column="1" Text="{Binding TrackingStatusText}"
+                         Style="{StaticResource ItemSupporting}" />
+            </Grid>
+
+            <TextBlock Text="{Binding TotalDurationText}"
+                       Style="{DynamicResource M3DisplaySmall}" Margin="0,8,0,4" />
+
+            <TextBlock Text="{Binding LocalVsMergedHint}"
+                       Style="{StaticResource ItemSupporting}" TextWrapping="Wrap" />
+
+            <!-- 多色分类堆叠占比条 -->
+            <Border Margin="0,14,0,0" Height="10" CornerRadius="5" ClipToBounds="True"
+                    Background="#228899AA"
+                    Visibility="{Binding HasCategorySegments, Converter={StaticResource BoolToVisibility}}">
+              <ItemsControl ItemsSource="{Binding CategorySegments}">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <StackPanel Orientation="Horizontal" />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <Border Width="{Binding WidthWeight}" Height="10"
+                            Background="{Binding Fill}"
+                            ToolTip="{Binding ToolTipText}"
+                            Margin="0,0,1.5,0" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </Border>
+          </StackPanel>
+        </Border>
+
+        <Grid Margin="0,0,0,20">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="16" />
+            <ColumnDefinition Width="*" />
+          </Grid.ColumnDefinitions>
+          <Border Grid.Column="0" Style="{StaticResource M3CardFilled}">
+            <StackPanel>
+              <TextBlock Text="主要分类" Style="{StaticResource ItemSupporting}" />
+              <TextBlock Text="{Binding TopCategoryText}" Style="{StaticResource ValueText}"
+                         Margin="0,6,0,0" TextWrapping="Wrap" />
+            </StackPanel>
+          </Border>
+          <Border Grid.Column="2" Style="{StaticResource M3CardFilled}">
+            <StackPanel>
+              <TextBlock Text="活跃应用" Style="{StaticResource ItemSupporting}" />
+              <TextBlock Text="{Binding ActiveAppsText}" Style="{StaticResource ValueText}"
+                         Margin="0,6,0,0" />
+            </StackPanel>
+          </Border>
+        </Grid>
+
+        <!-- 24 小时分布（四档热力色阶） -->
+        <StackPanel Visibility="{Binding IsTodayRange, Converter={StaticResource BoolToVisibility}}"
+                    Margin="0,0,0,24">
+          <Grid Margin="0,0,0,10">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Text="今日 24 小时活跃色阶（本机）" Style="{StaticResource SectionTitle}" />
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+              <TextBlock Text="低" Style="{StaticResource ItemSupporting}" FontSize="11" Margin="0,0,6,0" />
+              <Border Width="10" Height="10" CornerRadius="2" Background="#60A5FA" Margin="0,0,3,0" ToolTip="轻度活跃（&lt;15分钟）" />
+              <Border Width="10" Height="10" CornerRadius="2" Background="#4F8CFF" Margin="0,0,3,0" ToolTip="中度活跃（15–35分钟）" />
+              <Border Width="10" Height="10" CornerRadius="2" Background="#8B5CF6" Margin="0,0,3,0" ToolTip="高度活跃（35–50分钟）" />
+              <Border Width="10" Height="10" CornerRadius="2" Background="#FF785A" Margin="0,0,6,0" ToolTip="满载专注（≥50分钟）" />
+              <TextBlock Text="高" Style="{StaticResource ItemSupporting}" FontSize="11" />
+            </StackPanel>
+          </Grid>
+          <Border Style="{StaticResource M3CardFilled}">
+            <StackPanel>
+              <!-- 柱体区与底部刻度分离，确保 24 根柱子底部严格齐平 -->
+              <ItemsControl ItemsSource="{Binding HourlyBars}" Height="82">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <UniformGrid Columns="24" />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <Grid Margin="1.5,0" Height="82" ToolTip="{Binding ToolTipText}">
+                      <Border Height="{Binding BarHeight}"
+                              VerticalAlignment="Bottom"
+                              CornerRadius="3,3,0,0"
+                              Background="{Binding FillBrush}" />
+                    </Grid>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+              <Border Height="1" Background="{StaticResource BrushOutlineVariant}" />
+              <ItemsControl ItemsSource="{Binding HourlyBars}" Margin="0,5,0,0">
+                <ItemsControl.ItemsPanel>
+                  <ItemsPanelTemplate>
+                    <UniformGrid Columns="24" />
+                  </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <TextBlock Text="{Binding HourLabel}"
+                               Style="{StaticResource ItemSupporting}"
+                               FontSize="10"
+                               HorizontalAlignment="Center" />
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+
+        <!-- 分类占比（专属色点 + 彩色进度条） -->
+        <TextBlock Text="分类占比" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
+        <ItemsControl ItemsSource="{Binding CategoryItems}" Margin="0,0,0,24">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <StackPanel Margin="0,0,0,12">
+                <Grid Margin="0,0,0,5">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <Ellipse Width="9" Height="9" Fill="{Binding AccentBrush}"
+                           VerticalAlignment="Center" Margin="0,0,8,0" />
+                  <TextBlock Grid.Column="1" Text="{Binding Name}" Style="{StaticResource ValueText}" />
+                  <TextBlock Grid.Column="2" Style="{StaticResource ItemSupporting}">
+                    <Run Text="{Binding DurationText, Mode=OneWay}" />
+                    <Run Text=" · " />
+                    <Run Text="{Binding PercentText, Mode=OneWay}" />
+                  </TextBlock>
+                </Grid>
+                <ProgressBar Value="{Binding Percent, Mode=OneWay}" Maximum="100" Height="6"
+                             Foreground="{Binding AccentBrush}" />
+              </StackPanel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <Border Style="{StaticResource M3Divider}" Margin="0,0,0,20" />
+
+        <!-- 应用使用排行 -->
+        <TextBlock Text="应用排行（Top 15）" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
+        <ItemsControl ItemsSource="{Binding AppItems}" Margin="0,0,0,24">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <StackPanel Margin="0,0,0,12">
+                <Grid Margin="0,0,0,5">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <Ellipse Width="8" Height="8" Fill="{Binding AccentBrush}"
+                           VerticalAlignment="Center" Margin="0,0,8,0" />
+                  <StackPanel Grid.Column="1" Orientation="Horizontal">
+                    <TextBlock Text="{Binding Name}" Style="{StaticResource ValueText}" />
+                    <TextBlock Text="{Binding CategoryName}" Style="{StaticResource ItemSupporting}"
+                               Margin="8,0,0,0" VerticalAlignment="Center" />
+                  </StackPanel>
+                  <TextBlock Grid.Column="2" Text="{Binding DurationText}" Style="{StaticResource ItemSupporting}" />
+                </Grid>
+                <ProgressBar Value="{Binding Percent, Mode=OneWay}" Maximum="100" Height="5"
+                             Foreground="{Binding AccentBrush}" />
+              </StackPanel>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <Border Style="{StaticResource M3Divider}" Margin="0,0,0,20" />
+
+        <!-- 近 7 天趋势（色阶进度条） -->
+        <TextBlock Text="近 7 天趋势" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
+        <ItemsControl ItemsSource="{Binding WeekDays}" Margin="0,0,0,24">
+          <ItemsControl.ItemTemplate>
+            <DataTemplate>
+              <Grid Margin="0,0,0,10">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="64" />
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="96" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Grid.Column="0" Text="{Binding Label}" Style="{StaticResource ValueText}"
+                           VerticalAlignment="Center" />
+                <ProgressBar Grid.Column="1" Value="{Binding Percent, Mode=OneWay}" Maximum="100"
+                             Height="8" VerticalAlignment="Center" Margin="8,0,12,0"
+                             Foreground="{Binding BarBrush}" />
+                <TextBlock Grid.Column="2" Text="{Binding DurationText}" Style="{StaticResource ItemSupporting}"
+                           HorizontalAlignment="Right" VerticalAlignment="Center" />
+              </Grid>
+            </DataTemplate>
+          </ItemsControl.ItemTemplate>
+        </ItemsControl>
+
+        <!-- 多设备明细 -->
+        <StackPanel Visibility="{Binding HasRemoteDevices, Converter={StaticResource BoolToVisibility}}"
+                    Margin="0,0,0,24">
+          <Border Style="{StaticResource M3Divider}" Margin="0,0,0,20" />
+          <TextBlock Text="多设备明细" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
+          <ItemsControl ItemsSource="{Binding DeviceItems}">
+            <ItemsControl.ItemTemplate>
+              <DataTemplate>
+                <Grid MinHeight="44">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="{Binding DeviceName}" Style="{StaticResource ValueText}" />
+                    <TextBlock Style="{StaticResource ItemSupporting}">
+                      <Run Text="{Binding DeviceTypeLabel, Mode=OneWay}" />
+                      <Run Text=" · " />
+                      <Run Text="{Binding UpdatedText, Mode=OneWay}" />
+                    </TextBlock>
+                  </StackPanel>
+                  <TextBlock Grid.Column="1" Text="{Binding DurationText}" Style="{StaticResource ValueText}"
+                             VerticalAlignment="Center" />
+                </Grid>
+              </DataTemplate>
+            </ItemsControl.ItemTemplate>
+          </ItemsControl>
+        </StackPanel>
+
+        <Border Style="{StaticResource M3Divider}" Margin="0,0,0,20" />
+
+        <!-- 跨设备个人同步码（Sync Key）与记录设置 -->
+        <TextBlock Text="个人同步码（Sync Key）与记录设置" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
+        <Border Style="{StaticResource M3CardFilled}">
+          <StackPanel>
+            <Grid MinHeight="44">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                <TextBlock Text="记录本机屏幕使用时间" Style="{StaticResource ValueText}" />
+                <TextBlock Text="空闲满 5 分钟或锁屏时自动暂停；仅保存在本机 usage.db"
+                           Style="{StaticResource ItemSupporting}" TextWrapping="Wrap" />
+              </StackPanel>
+              <CheckBox Grid.Column="1" Style="{StaticResource M3Switch}"
+                        IsChecked="{Binding UsageTrackingEnabled}" VerticalAlignment="Center" />
+            </Grid>
+
+            <Grid MinHeight="44" Margin="0,8,0,0">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <StackPanel VerticalAlignment="Center" Margin="0,0,16,0">
+                <TextBlock Text="同步每日分类摘要到服务端" Style="{StaticResource ValueText}" />
+                <TextBlock Text="用于 PC 与手机端合并统计；不上传窗口标题或详细时间轴"
+                           Style="{StaticResource ItemSupporting}" TextWrapping="Wrap" />
+              </StackPanel>
+              <CheckBox Grid.Column="1" Style="{StaticResource M3Switch}"
+                        IsChecked="{Binding SyncUsageEnabled}" VerticalAlignment="Center" />
+            </Grid>
+
+            <TextBox Text="{Binding SyncKeyInput, UpdateSourceTrigger=PropertyChanged}"
+                     Style="{StaticResource M3TextBox}"
+                     controls:M3Field.Label="个人同步码（9mr_...）"
+                     controls:M3Field.HelperText="在另一台设备粘贴同一个同步码即可绑定；服务端仅存哈希，请妥善保存。"
+                     Margin="0,16,0,12" />
+
+            <WrapPanel Orientation="Horizontal" Margin="0,0,0,8">
+              <controls:M3Button Style="{StaticResource M3FilledButton}" Content="生成同步码"
+                                 IsBusy="{Binding IsSyncing}"
+                                 Margin="0,0,8,8" Click="GenerateKey_Click" />
+              <controls:M3Button Style="{StaticResource M3FilledTonalButton}" Content="校验并绑定"
+                                 IsBusy="{Binding IsSyncing}"
+                                 Margin="0,0,8,8" Click="BindKey_Click" />
+              <controls:M3Button Style="{StaticResource M3OutlinedButton}" Content="复制同步码"
+                                 Margin="0,0,8,8"
+                                 Visibility="{Binding HasSyncKey, Converter={StaticResource BoolToVisibility}}"
+                                 Click="CopyKey_Click" />
+              <controls:M3Button Style="{StaticResource M3TextButtonNeutral}" Content="解绑"
+                                 Margin="0,0,8,8"
+                                 Visibility="{Binding HasSyncKey, Converter={StaticResource BoolToVisibility}}"
+                                 Click="UnbindKey_Click" />
+            </WrapPanel>
+
+            <TextBlock Text="{Binding SyncStatusText}" Style="{StaticResource ItemSupporting}"
+                       TextWrapping="Wrap" />
+          </StackPanel>
+        </Border>
+      </StackPanel>
+    </ScrollViewer>
+  </Grid>
+</UserControl>

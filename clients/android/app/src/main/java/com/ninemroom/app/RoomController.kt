@@ -24,7 +24,9 @@ import com.ninemroom.app.data.RoomMember
 import com.ninemroom.app.data.ServerAddress
 import com.ninemroom.app.data.StatusBlockRule
 import com.ninemroom.app.data.StatusLayoutStore
+import com.ninemroom.app.data.SyncApi
 import com.ninemroom.app.data.TodoStore
+import com.ninemroom.app.data.UsageTimelineReader
 import com.ninemroom.app.data.defaultStatusTemplate
 import com.ninemroom.app.data.nowTime
 import com.ninemroom.app.data.parseMember
@@ -99,7 +101,9 @@ class RoomController(
     private val appContext = context.applicationContext
     private val settings = AppSettings(appContext)
     private val api = RoomApi()
+    private val syncApi = SyncApi()
     private val foregroundAppReader = ForegroundAppReader(appContext)
+    private val usageTimelineReader = UsageTimelineReader(appContext, foregroundAppReader, appRules)
     private val mediaReader = MediaReader(appContext)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val initialRoom = if (settings.autoConnect && settings.homeRoomCode.isNotBlank()) {
@@ -151,6 +155,8 @@ class RoomController(
     private var reconnectAttempts = 0
     @Volatile
     private var lastPongAt = 0L
+    @Volatile
+    private var lastUsageSyncAt = 0L
 
     init {
         scope.launch {
@@ -428,7 +434,29 @@ class RoomController(
                 }
                 socket?.sendPing()
                 sendPresence()
+                maybeSyncDailyUsage(now)
                 delay(10_000)
+            }
+        }
+    }
+
+    private fun maybeSyncDailyUsage(nowElapsedMs: Long) {
+        val key = settings.syncKey.trim()
+        val server = _state.value.serverUrl
+        if (key.isBlank() || server.isBlank() || !settings.syncUsageEnabled) return
+        if (!usageTimelineReader.hasPermission()) return
+        if (lastUsageSyncAt > 0L && nowElapsedMs - lastUsageSyncAt < 10 * 60_000L) return
+        lastUsageSyncAt = nowElapsedMs
+        scope.launch {
+            runCatching {
+                val summary = usageTimelineReader.readDay(0)
+                syncApi.putUsageDaily(
+                    serverUrl = server,
+                    syncKey = key,
+                    date = usageTimelineReader.todayKey(),
+                    deviceId = settings.clientId,
+                    summary = summary,
+                )
             }
         }
     }

@@ -179,10 +179,70 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         LoadTitleWhitelist(settings.TitleWhitelistJson);
         LoadStats(settings.StatsHistoryJson);
 
+        Usage = new UsageViewModel(
+            settings,
+            SampleCurrentUsage,
+            () => _settings.ServerBase,
+            CategoryName,
+            ReclassifyApp);
+
         _commandTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(30) };
         _commandTimer.Tick += async (_, _) => await RunCommandAsync();
         _commandTimer.Start();
         _ = RunCommandAsync();
+    }
+
+    public UsageViewModel Usage { get; }
+
+    private UsageSample? SampleCurrentUsage()
+    {
+        var foreground = _foreground.Current;
+        if (foreground is null || string.IsNullOrWhiteSpace(foreground.ProcessName))
+        {
+            return null;
+        }
+
+        var match = _catalog.Match(foreground.ProcessName, foreground.ExecutablePath);
+        if (HiddenAppIds.Contains(match.Id))
+        {
+            return null;
+        }
+
+        var displayName = match.Name;
+        var category = match.Category;
+        if (_appRuleMap.TryGetValue(match.Id, out var rule))
+        {
+            if (rule.Ignored)
+            {
+                return null;
+            }
+
+            if (!string.IsNullOrWhiteSpace(rule.DisplayName))
+            {
+                displayName = rule.DisplayName;
+            }
+
+            if (!string.IsNullOrWhiteSpace(rule.CategoryOverride))
+            {
+                category = rule.CategoryOverride;
+            }
+        }
+
+        return new UsageSample(match.Id, displayName, category);
+    }
+
+    private (string AppName, string Category) ReclassifyApp(string appId, string appName)
+    {
+        var execPath = _appRuleMap.TryGetValue(appId, out var rule) ? rule.ExecutablePath : string.Empty;
+        var proc = rule is not null && !string.IsNullOrWhiteSpace(rule.ProcessName) ? rule.ProcessName : appId;
+        var match = _catalog.Match(proc, execPath);
+        var resolvedCategory = rule is not null && !string.IsNullOrWhiteSpace(rule.CategoryOverride)
+            ? rule.CategoryOverride
+            : match.Category;
+        var resolvedName = rule is not null && !string.IsNullOrWhiteSpace(rule.DisplayName)
+            ? rule.DisplayName
+            : (string.IsNullOrWhiteSpace(match.Name) ? appName : match.Name);
+        return (resolvedName, resolvedCategory);
     }
 
     public ObservableCollection<StatusBlockItem> LayoutBlocks { get; } = new();
@@ -1861,11 +1921,27 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             display = id;
         }
 
+        var defaultCategory = string.IsNullOrWhiteSpace(data.DefaultCategory) ? "other" : data.DefaultCategory;
+        if (string.Equals(defaultCategory, "other", StringComparison.OrdinalIgnoreCase))
+        {
+            var probe = string.IsNullOrWhiteSpace(data.ProcessName) ? id : data.ProcessName;
+            var rematched = _catalog.Match(probe, data.ExecutablePath);
+            if (!string.Equals(rematched.Category, "other", StringComparison.OrdinalIgnoreCase))
+            {
+                defaultCategory = rematched.Category;
+                if (string.IsNullOrWhiteSpace(data.DisplayName) ||
+                    string.Equals(data.DisplayName, id, StringComparison.OrdinalIgnoreCase))
+                {
+                    display = rematched.Name;
+                }
+            }
+        }
+
         var item = new AppRuleItem(
             id,
             display,
             data.ProcessName,
-            string.IsNullOrWhiteSpace(data.DefaultCategory) ? "other" : data.DefaultCategory,
+            defaultCategory,
             data.Template,
             data.CategoryOverride,
             data.Ignored,
@@ -1917,6 +1993,28 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                 AddLoadedCategory(id, name, string.Empty, true);
             }
         }
+        else
+        {
+            foreach (var (id, name) in new[] { ("social", "社交"), ("life", "生活") })
+            {
+                if (_appCategoryMap.ContainsKey(id))
+                {
+                    continue;
+                }
+
+                var added = new AppCategoryItem(id, name, string.Empty, true, OnAppCategoryChanged);
+                _appCategoryMap[id] = added;
+                var otherIndex = AppCategories.ToList().FindIndex(c => string.Equals(c.Id, "other", StringComparison.OrdinalIgnoreCase));
+                if (otherIndex >= 0)
+                {
+                    AppCategories.Insert(otherIndex, added);
+                }
+                else
+                {
+                    AppCategories.Add(added);
+                }
+            }
+        }
 
         UpdateAppCategoryDisplayNames();
     }
@@ -1945,9 +2043,11 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         ("writing", "写作"),
         ("reading", "阅读"),
         ("meeting", "会议"),
-        ("media", "媒体"),
+        ("media", "影音"),
         ("game", "游戏"),
         ("browsing", "浏览"),
+        ("social", "社交"),
+        ("life", "生活"),
         ("other", "其他")
     };
 
@@ -3588,7 +3688,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         var foreground = _foreground.Current;
         var match = foreground is null
             ? new AppMatch("unknown", "unknown", "other")
-            : _catalog.Match(foreground.ProcessName);
+            : _catalog.Match(foreground.ProcessName, foreground.ExecutablePath);
 
         var appRule = foreground is null ? null : EnsureAppRule(match, foreground);
         if (appRule is not null && !string.IsNullOrWhiteSpace(appRule.CategoryOverride))
@@ -3798,7 +3898,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         var foreground = _foreground.Current;
         var match = foreground is null
             ? new AppMatch("unknown", "unknown", "other")
-            : _catalog.Match(foreground.ProcessName);
+            : _catalog.Match(foreground.ProcessName, foreground.ExecutablePath);
 
         var appRule = FindAppRule(match.Id);
         if (appRule is not null && !string.IsNullOrWhiteSpace(appRule.CategoryOverride))
@@ -3961,6 +4061,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         _wantsConnection = false;
         _timer?.Stop();
         _reconnectTimer?.Stop();
+        Usage.Dispose();
         _foreground.Dispose();
 
         if (_client is not null)
