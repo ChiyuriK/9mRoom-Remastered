@@ -2611,7 +2611,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             try
             {
                 using var manifestResponse = await http.GetAsync(
-                    "https://raw.githubusercontent.com/ChiyuriK/9mRoom/main/update-windows.json");
+                    "https://raw.githubusercontent.com/ChiyuriK/9mRoom-Remastered/main/update-windows.json");
                 if (manifestResponse.IsSuccessStatusCode)
                 {
                     using var manifest = JsonDocument.Parse(
@@ -2634,7 +2634,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                         !string.IsNullOrWhiteSpace(manifestAsset))
                     {
                         _updateDownloadUrl =
-                            $"https://github.com/ChiyuriK/9mRoom/releases/download/{manifestTag}/{manifestAsset}";
+                            $"https://github.com/ChiyuriK/9mRoom-Remastered/releases/download/{manifestTag}/{manifestAsset}";
                         if (manifestLatest > manifestCurrent)
                         {
                             _isUpdateAvailable = true;
@@ -2656,7 +2656,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
             using var request = new HttpRequestMessage(
                 HttpMethod.Get,
-                "https://github.com/ChiyuriK/9mRoom/releases.atom");
+                "https://github.com/ChiyuriK/9mRoom-Remastered/releases.atom");
             request.Headers.UserAgent.ParseAdd("9mRoom/" + VersionText);
 
             using var response = await http.SendAsync(request);
@@ -2702,7 +2702,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             try
             {
                 var manifestUrl =
-                    $"https://github.com/ChiyuriK/9mRoom/releases/download/{releaseTag}/update.json";
+                    $"https://github.com/ChiyuriK/9mRoom-Remastered/releases/download/{releaseTag}/update.json";
                 using var manifest = JsonDocument.Parse(await http.GetStringAsync(manifestUrl));
                 if (manifest.RootElement.TryGetProperty("windows", out var windows) &&
                     windows.TryGetProperty("asset", out var assetElement))
@@ -2711,7 +2711,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                     if (!string.IsNullOrWhiteSpace(assetName))
                     {
                         _updateDownloadUrl =
-                            $"https://github.com/ChiyuriK/9mRoom/releases/download/{releaseTag}/{assetName}";
+                            $"https://github.com/ChiyuriK/9mRoom-Remastered/releases/download/{releaseTag}/{assetName}";
                     }
                 }
             }

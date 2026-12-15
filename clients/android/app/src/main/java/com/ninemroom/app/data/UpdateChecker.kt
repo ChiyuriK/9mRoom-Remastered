@@ -13,8 +13,8 @@ data class UpdateInfo(
 
 object UpdateChecker {
     private const val MANIFEST_URL =
-        "https://raw.githubusercontent.com/ChiyuriK/9mRoom/main/update-android.json"
-    private const val ATOM_URL = "https://github.com/ChiyuriK/9mRoom/releases.atom"
+        "https://raw.githubusercontent.com/ChiyuriK/9mRoom-Remastered/main/update-android.json"
+    private const val ATOM_URL = "https://github.com/ChiyuriK/9mRoom-Remastered/releases.atom"
 
     suspend fun check(currentVersion: String): UpdateInfo? = withContext(Dispatchers.IO) {
         fetchManifest()?.let { manifest ->

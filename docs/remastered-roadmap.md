@@ -30,7 +30,7 @@
   - 支持被动/半被动锚定/主动/容错国策组/水密隔舱、每日限增 1 节点可开关铁律、Roguelike 局外内化等级与栈式连坐剪枝预览。
 - **自动国策规则引擎与跨端同步**：
   - 规则引擎：`time_window_ban`（跨午夜电子宵禁）、`post_unlock_ban`（醒后/开机禁令）、`daily_category_cap`（单日分类/关键词上限）、`ctdp_focus_guard`。
-  - 通过 `/api/sync/blobs/ctdp` 与 `/api/sync/blobs/rsip` 实现 Windows 与 Android 双向同步，并将双端内置更新源指向 `ChiyuriK/9mRoom`。
+  - 通过 `/api/sync/blobs/ctdp` 与 `/api/sync/blobs/rsip` 实现 Windows 与 Android 双向同步，并将双端内置更新源指向 `ChiyuriK/9mRoom-Remastered`。
 
 ### Phase 3：自习室一起听（背景音乐）（规划中）
 - 服务端管理房间音频库（上传白噪音 / Lofi / 轻音乐或配置公开流直链），HTTP `Range` 分片流式下发。
