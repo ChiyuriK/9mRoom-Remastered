@@ -35,8 +35,12 @@ public sealed class AppSettings
     public string StatsHistoryJson { get; set; } = string.Empty;
     public int DailyGoalMinutes { get; set; } = 120;
     public bool UsageTrackingEnabled { get; set; } = true;
+    public string SyncServerBase { get; set; } = string.Empty;
     public string SyncKey { get; set; } = string.Empty;
     public bool SyncUsageEnabled { get; set; } = true;
+
+    public string GetEffectiveSyncServerBase() =>
+        string.IsNullOrWhiteSpace(SyncServerBase) ? ServerBase : SyncServerBase.Trim();
     public bool UsageShowMerged { get; set; } = true;
     public int TimerFocusMinutes { get; set; } = 25;
     public int TimerBreakMinutes { get; set; } = 5;

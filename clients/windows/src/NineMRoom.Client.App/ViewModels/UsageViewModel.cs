@@ -222,6 +222,23 @@ public sealed class UsageViewModel : ObservableObject, IDisposable
 
     public bool HasCategorySegments => CategorySegments.Count > 0;
 
+    public string SyncServerInput
+    {
+        get => _settings.SyncServerBase;
+        set
+        {
+            var next = (value ?? string.Empty).Trim();
+            if (string.Equals(_settings.SyncServerBase, next, StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            _settings.SyncServerBase = next;
+            SettingsStore.Save(_settings);
+            OnPropertyChanged();
+        }
+    }
+
     public string SyncKeyInput
     {
         get => _syncKeyInput;

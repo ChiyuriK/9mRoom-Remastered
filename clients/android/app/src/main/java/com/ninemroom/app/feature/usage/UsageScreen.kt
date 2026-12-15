@@ -156,8 +156,10 @@ fun UsageScreen(
     var localDayTotals by remember { mutableStateOf<List<LocalUsageDayTotal>>(emptyList()) }
     var remoteEntries by remember { mutableStateOf<List<RemoteUsageDailyEntry>>(emptyList()) }
 
+    var syncServerInput by remember { mutableStateOf(settings.syncServerUrl) }
     var syncKeyInput by remember { mutableStateOf(settings.syncKey) }
     var boundSyncKey by remember { mutableStateOf(settings.syncKey) }
+    val effectiveSyncServer = syncServerInput.trim().ifBlank { serverUrl.trim() }
     var syncUsageEnabled by remember { mutableStateOf(settings.syncUsageEnabled) }
     var showMerged by remember { mutableStateOf(settings.usageShowMerged) }
     var isSyncing by remember { mutableStateOf(false) }
@@ -199,7 +201,8 @@ fun UsageScreen(
 
     suspend fun syncWithServer(silent: Boolean = false) {
         val key = boundSyncKey.trim()
-        if (key.isBlank() || serverUrl.isBlank() || isSyncing) return
+        val targetServer = syncServerInput.trim().ifBlank { serverUrl.trim() }
+        if (key.isBlank() || targetServer.isBlank() || isSyncing) return
         isSyncing = true
         if (!silent) syncStatus = "正在同步多端屏幕时间…"
         try {
@@ -208,15 +211,15 @@ fun UsageScreen(
             val todayKey = reader.todayKey()
             if (syncUsageEnabled && today != null) {
                 syncApi.putUsageDaily(
-                    serverUrl = serverUrl,
+                    serverUrl = targetServer,
                     syncKey = key,
                     date = todayKey,
                     deviceId = settings.clientId,
                     summary = today,
                 )
             }
-            val entries = syncApi.getUsageDaily(serverUrl, key, days = 7)
-            val overview = syncApi.getOverview(serverUrl, key)
+            val entries = syncApi.getUsageDaily(targetServer, key, days = 7)
+            val overview = syncApi.getOverview(targetServer, key)
             remoteEntries = entries
             val count = overview?.devices?.size ?: 1
             val timeText = SimpleDateFormat("HH:mm:ss", Locale.US).format(Calendar.getInstance().time)
@@ -949,6 +952,17 @@ fun UsageScreen(
                         )
                     }
                     OutlinedTextField(
+                        value = syncServerInput,
+                        onValueChange = {
+                            syncServerInput = it
+                            settings.syncServerUrl = it
+                        },
+                        label = { Text("独立同步服务器（选填）") },
+                        placeholder = { Text("留空复用自习室，如 http://192.168.1.10:8080") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    OutlinedTextField(
                         value = syncKeyInput,
                         onValueChange = { syncKeyInput = it },
                         label = { Text("同步码（9mr_...）") },
@@ -957,13 +971,13 @@ fun UsageScreen(
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(
-                            enabled = !isSyncing && serverUrl.isNotBlank(),
+                            enabled = !isSyncing && effectiveSyncServer.isNotBlank(),
                             onClick = {
                                 scope.launch {
                                     isSyncing = true
                                     syncStatus = "正在生成同步码…"
                                     try {
-                                        val key = syncApi.createSpace(serverUrl, settings.clientId)
+                                        val key = syncApi.createSpace(effectiveSyncServer, settings.clientId)
                                         settings.syncKey = key
                                         syncKeyInput = key
                                         boundSyncKey = key
@@ -981,14 +995,14 @@ fun UsageScreen(
                             Text("生成同步码")
                         }
                         FilledTonalButton(
-                            enabled = !isSyncing && syncKeyInput.isNotBlank() && serverUrl.isNotBlank(),
+                            enabled = !isSyncing && syncKeyInput.isNotBlank() && effectiveSyncServer.isNotBlank(),
                             onClick = {
                                 scope.launch {
                                     isSyncing = true
                                     syncStatus = "正在校验同步码…"
                                     try {
                                         val candidate = syncKeyInput.trim()
-                                        val overview = syncApi.getOverview(serverUrl, candidate)
+                                        val overview = syncApi.getOverview(effectiveSyncServer, candidate)
                                         if (overview == null || !overview.valid) {
                                             syncStatus = "同步码无效或不属于当前服务器"
                                             isSyncing = false

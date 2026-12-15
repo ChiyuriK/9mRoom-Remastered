@@ -187,7 +187,7 @@ class RoomController(
 
     private suspend fun syncDisciplineSilently() {
         val key = settings.syncKey.trim()
-        val server = _state.value.serverUrl.ifBlank { settings.serverUrl }
+        val server = settings.effectiveSyncServerUrl(_state.value.serverUrl)
         if (key.isBlank() || server.isBlank()) return
         runCatching {
             disciplineStore.syncWithServer(syncApi, server, key, settings.clientId)
@@ -526,7 +526,7 @@ class RoomController(
 
     private fun maybeSyncDailyUsage(nowElapsedMs: Long) {
         val key = settings.syncKey.trim()
-        val server = _state.value.serverUrl
+        val server = settings.effectiveSyncServerUrl(_state.value.serverUrl)
         if (key.isBlank() || server.isBlank() || !settings.syncUsageEnabled) return
         if (!usageTimelineReader.hasPermission()) return
         if (lastUsageSyncAt > 0L && nowElapsedMs - lastUsageSyncAt < 10 * 60_000L) return

@@ -182,7 +182,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         Usage = new UsageViewModel(
             settings,
             SampleCurrentUsage,
-            () => _settings.ServerBase,
+            () => _settings.GetEffectiveSyncServerBase(),
             CategoryName,
             ReclassifyApp);
 
@@ -190,7 +190,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             settings,
             Usage.Database,
             SampleCurrentUsage,
-            () => _settings.ServerBase);
+            () => _settings.GetEffectiveSyncServerBase());
         Discipline.SystemNotificationRequested += (title, body) => NotifySystem(title, body);
         Discipline.ToastRequested += (title, body, kind) => NotifyToast(title, body, kind);
         Discipline.StatusChanged += () => Refresh();

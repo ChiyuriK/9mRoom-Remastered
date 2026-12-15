@@ -335,11 +335,17 @@
                         IsChecked="{Binding SyncUsageEnabled}" VerticalAlignment="Center" />
             </Grid>
 
+            <TextBox Text="{Binding SyncServerInput, UpdateSourceTrigger=LostFocus}"
+                     Style="{StaticResource M3TextBox}"
+                     controls:M3Field.Label="独立同步服务器地址（选填，例如 http://192.168.1.10:8080）"
+                     controls:M3Field.HelperText="留空时默认复用当前自习室服务器；连接公共自习室时可指向你自己的新版 9mRoom 服务端。"
+                     Margin="0,16,0,4" />
+
             <TextBox Text="{Binding SyncKeyInput, UpdateSourceTrigger=PropertyChanged}"
                      Style="{StaticResource M3TextBox}"
                      controls:M3Field.Label="个人同步码（9mr_...）"
                      controls:M3Field.HelperText="在另一台设备粘贴同一个同步码即可绑定；服务端仅存哈希，请妥善保存。"
-                     Margin="0,16,0,12" />
+                     Margin="0,10,0,12" />
 
             <WrapPanel Orientation="Horizontal" Margin="0,0,0,8">
               <controls:M3Button Style="{StaticResource M3FilledButton}" Content="生成同步码"

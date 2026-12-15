@@ -109,6 +109,13 @@ class AppSettings(context: Context) {
         get() = preferences.getString("home_room_name", "").orEmpty()
         set(value) = preferences.edit().putString("home_room_name", value.trim()).apply()
 
+    var syncServerUrl: String
+        get() = preferences.getString("sync_server_url", "").orEmpty()
+        set(value) = preferences.edit().putString("sync_server_url", value.trim()).apply()
+
+    fun effectiveSyncServerUrl(fallbackRoomUrl: String): String =
+        syncServerUrl.trim().ifBlank { fallbackRoomUrl.trim().ifBlank { serverUrl.trim() } }
+
     var syncKey: String
         get() = preferences.getString("sync_key", "").orEmpty()
         set(value) = preferences.edit().putString("sync_key", value.trim()).apply()
