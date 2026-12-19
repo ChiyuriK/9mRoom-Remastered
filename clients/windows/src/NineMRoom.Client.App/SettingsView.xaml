@@ -449,7 +449,9 @@
 
         <TextBlock Text="预设样式" Style="{StaticResource ItemSupporting}" Margin="0,16,0,6" />
         <WrapPanel x:Name="PresetPanel" Orientation="Horizontal" Margin="0,0,0,4">
-          <controls:M3SegmentedButton Content="极简单行" Tag="minimal" GroupName="Preset" Position="First"
+          <controls:M3SegmentedButton Content="跟随主题" Tag="theme" GroupName="Preset" Position="First"
+                                      Checked="Preset_Checked" />
+          <controls:M3SegmentedButton Content="极简单行" Tag="minimal" GroupName="Preset" Position="Middle"
                                       Checked="Preset_Checked" />
           <controls:M3SegmentedButton Content="紧凑双行" Tag="compact" GroupName="Preset" Position="Middle"
                                       Checked="Preset_Checked" />

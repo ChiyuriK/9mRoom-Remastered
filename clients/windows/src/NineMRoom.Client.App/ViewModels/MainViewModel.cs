@@ -561,6 +561,10 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             OnPropertyChanged(nameof(IsLightTheme));
             OnPropertyChanged(nameof(IsDarkTheme));
             OnPropertyChanged(nameof(ThemeRestartHint));
+            if (string.Equals(_settings.OverlayPreset, "theme", StringComparison.Ordinal))
+            {
+                OverlayColorsRefreshed?.Invoke();
+            }
         }
     }
 
@@ -607,6 +611,10 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             OnPropertyChanged(nameof(IsStarryPreset));
             OnPropertyChanged(nameof(IsMatchaPreset));
             OnPropertyChanged(nameof(IsStrategyPreset));
+            if (string.Equals(_settings.OverlayPreset, "theme", StringComparison.Ordinal))
+            {
+                OverlayColorsRefreshed?.Invoke();
+            }
         }
     }
 
@@ -2791,6 +2799,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
     public static IReadOnlyList<OverlayPresetOption> OverlayPresetOptions { get; } = new[]
     {
+        new OverlayPresetOption("theme", "跟随主题"),
         new OverlayPresetOption("minimal", "极简单行"),
         new OverlayPresetOption("compact", "紧凑双行"),
         new OverlayPresetOption("card", "卡片"),
@@ -3216,6 +3225,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     public event Action? OverlayClickThroughChanged;
 
     public event Action? OverlayThemeChanged;
+
+    public event Action? OverlayColorsRefreshed;
 
     public event Action? OverlayPositionResetRequested;
 

@@ -103,12 +103,18 @@
         <Grid>
             <StackPanel x:Name="MainPanel">
                 <Grid Margin="0,0,0,7">
-                    <TextBlock x:Name="HeaderText"
-                               Text="{Binding OverlayHeader}"
-                               Foreground="{DynamicResource OverlayMutedBrush}"
-                               FontFamily="{DynamicResource OverlayFontFamily}"
-                               FontSize="{StaticResource TypeLabelSmallSize}"
-                               VerticalAlignment="Center" />
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <Border Width="4" Height="12" CornerRadius="2"
+                                Background="{DynamicResource BrushPrimary}"
+                                Margin="0,0,7,0" VerticalAlignment="Center"
+                                Visibility="{Binding Visibility, ElementName=HeaderText}" />
+                        <TextBlock x:Name="HeaderText"
+                                   Text="{Binding OverlayHeader}"
+                                   Foreground="{DynamicResource OverlayMutedBrush}"
+                                   FontFamily="{DynamicResource OverlayFontFamily}"
+                                   FontSize="{StaticResource TypeLabelSmallSize}"
+                                   VerticalAlignment="Center" />
+                    </StackPanel>
                     <Ellipse x:Name="ConnectionLight"
                              Width="7" Height="7"
                              HorizontalAlignment="Right"

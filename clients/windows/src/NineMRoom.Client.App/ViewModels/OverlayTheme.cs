@@ -24,6 +24,7 @@ public static class OverlayThemes
 {
     public static OverlayTheme GetPreset(string id) => id switch
     {
+        "theme" => ThemeService.BuildCurrentOverlayTheme(),
         "minimal" => new OverlayTheme
         {
             Name = "极简单行",
@@ -86,5 +87,5 @@ public static class OverlayThemes
     public static OverlayTheme DefaultCustom => GetPreset("card");
 
     public static bool IsPreset(string id) =>
-        id is "minimal" or "compact" or "card" or "subtitle";
+        id is "theme" or "minimal" or "compact" or "card" or "subtitle";
 }

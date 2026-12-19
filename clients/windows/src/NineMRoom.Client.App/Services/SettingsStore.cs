@@ -54,7 +54,7 @@ public sealed class AppSettings
     public string CommandExpression { get; set; } = string.Empty;
     public bool OverlayEnabled { get; set; } = true;
     public bool OverlayClickThrough { get; set; }
-    public string OverlayPreset { get; set; } = "card";
+    public string OverlayPreset { get; set; } = "theme";
     public string OverlayThemeJson { get; set; } = string.Empty;
     public double? OverlayLeft { get; set; }
     public double? OverlayTop { get; set; }

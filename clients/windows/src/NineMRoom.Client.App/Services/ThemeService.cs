@@ -22,6 +22,7 @@ public static class ThemeService
     private static ResourceDictionary? _tokenDictionary;
 
     public static bool IsCurrentLight { get; private set; }
+    public static string CurrentPreset { get; private set; } = PresetSakura;
 
     public static string NormalizeMode(string? mode) => mode?.Trim().ToLowerInvariant() switch
     {
@@ -99,6 +100,7 @@ public static class ThemeService
         var light = IsLight(themeMode);
         IsCurrentLight = light;
         var preset = NormalizePreset(presetId);
+        CurrentPreset = preset;
         var tokens = GetPalette(preset, light);
 
         NativeTheme.SetDarkMenus(!light);
@@ -150,6 +152,34 @@ public static class ThemeService
 
     private static MediaColor ParseColor(string hex) =>
         (MediaColor)MediaColorConverter.ConvertFromString(hex);
+
+    public static OverlayTheme BuildCurrentOverlayTheme()
+    {
+        var tokens = GetPalette(CurrentPreset, IsCurrentLight);
+        var surfaceHex = tokens["SurfaceContainerLow"].TrimStart('#');
+        var primaryHex = tokens["Primary"].TrimStart('#');
+        var bgAlpha = IsCurrentLight ? "E8" : "E2";
+        var borderAlpha = IsCurrentLight ? "55" : "4D";
+
+        return new OverlayTheme
+        {
+            Name = "跟随主题",
+            Layout = "twoLine",
+            Width = 420,
+            Background = $"#{bgAlpha}{surfaceHex}",
+            Border = $"#{borderAlpha}{primaryHex}",
+            Text = tokens["OnSurface"],
+            Muted = tokens["OnSurfaceVariant"],
+            FontSize = 12,
+            FontWeight = "SemiBold",
+            FontFamily = "Segoe UI",
+            CornerRadius = 14,
+            Padding = 12,
+            BorderThickness = 1,
+            ShowHeader = true,
+            Position = "bottomRight",
+        };
+    }
 
     private static Dictionary<string, string> GetPalette(string preset, bool light) => (preset, light) switch
     {

@@ -47,12 +47,22 @@ public partial class SettingsView : UserControl
             SyncPreset();
             LoadThemeControls();
         };
-        DataContextChanged += (_, _) =>
+        DataContextChanged += (_, args) =>
         {
+            if (args.OldValue is MainViewModel oldVm)
+            {
+                oldVm.OverlayColorsRefreshed -= OnOverlayColorsRefreshed;
+            }
+            if (args.NewValue is MainViewModel newVm)
+            {
+                newVm.OverlayColorsRefreshed += OnOverlayColorsRefreshed;
+            }
             SyncPreset();
             LoadThemeControls();
         };
     }
+
+    private void OnOverlayColorsRefreshed() => Dispatcher.BeginInvoke(LoadThemeControls);
 
     private MainViewModel? ViewModel => DataContext as MainViewModel;
 

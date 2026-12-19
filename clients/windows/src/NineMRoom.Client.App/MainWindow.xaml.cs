@@ -130,6 +130,7 @@ public partial class MainWindow : Window
         _viewModel.OverlayClickThroughChanged += () => _overlay.ClickThrough = _viewModel.OverlayClickThrough;
         _viewModel.OverlayPositionResetRequested += () => _overlay.ResetPosition();
         _viewModel.OverlayThemeChanged += () => _overlay.ApplyTheme(_viewModel.GetEffectiveTheme());
+        _viewModel.OverlayColorsRefreshed += () => _overlay.ApplyTheme(_viewModel.GetEffectiveTheme(), reposition: false);
 
         Loaded += (_, _) => TryShowUpdateToast();
         IsVisibleChanged += (_, _) => TryShowUpdateToast();
