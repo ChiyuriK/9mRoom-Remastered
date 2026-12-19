@@ -169,7 +169,7 @@
                   </DataTemplate>
                 </ItemsControl.ItemTemplate>
               </ItemsControl>
-              <Border Height="1" Background="{StaticResource BrushOutlineVariant}" />
+              <Border Height="1" Background="{DynamicResource BrushOutlineVariant}" />
               <ItemsControl ItemsSource="{Binding HourlyBars}" Margin="0,5,0,0">
                 <ItemsControl.ItemsPanel>
                   <ItemsPanelTemplate>
