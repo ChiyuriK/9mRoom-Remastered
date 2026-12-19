@@ -3,4 +3,5 @@
     <color name="ic_launcher_background">#F886AE</color>
     <color name="ic_launcher_miyu_background">#F4FCD4</color>
     <color name="splash_background">#FFF7FA</color>
+    <color name="splash_miyu_background">#F4FCD4</color>
 </resources>

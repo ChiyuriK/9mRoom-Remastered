@@ -13,4 +13,11 @@
         <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_logo</item>
         <item name="android:windowSplashScreenIconBackgroundColor">@android:color/transparent</item>
     </style>
+
+    <style name="Theme.NineMRoom.Miyu" parent="Theme.NineMRoom">
+        <item name="android:windowBackground">@color/splash_miyu_background</item>
+        <item name="android:windowSplashScreenBackground">@color/splash_miyu_background</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/splash_logo_miyu</item>
+        <item name="android:windowSplashScreenIconBackgroundColor">@android:color/transparent</item>
+    </style>
 </resources>

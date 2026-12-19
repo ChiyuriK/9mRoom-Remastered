@@ -16,7 +16,7 @@ import com.ninemroom.app.data.ThemePreset
 import com.ninemroom.app.ui.NineRoomApp
 import com.ninemroom.app.ui.theme.NineRoomTheme
 
-class MainActivity : ComponentActivity() {
+open class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()

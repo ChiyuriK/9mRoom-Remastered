@@ -10,4 +10,8 @@
         <item name="android:windowLightNavigationBar">false</item>
         <item name="android:windowNoTitle">true</item>
     </style>
+
+    <style name="Theme.NineMRoom.Miyu" parent="Theme.NineMRoom">
+        <item name="android:windowBackground">@color/splash_miyu_background</item>
+    </style>
 </resources>
