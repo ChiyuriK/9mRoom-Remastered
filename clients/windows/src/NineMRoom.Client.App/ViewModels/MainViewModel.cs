@@ -561,6 +561,55 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
     public string ThemeRestartHint => "主题在下次启动时生效";
 
+    public event Action<string>? AppIconChanged;
+
+    public string AppIconMode
+    {
+        get => AppIconService.Normalize(_settings.AppIcon);
+        set
+        {
+            var normalized = AppIconService.Normalize(value);
+            if (string.Equals(_settings.AppIcon, normalized, StringComparison.OrdinalIgnoreCase))
+            {
+                return;
+            }
+
+            _settings.AppIcon = normalized;
+            SettingsStore.Save(_settings);
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(IsStandardIcon));
+            OnPropertyChanged(nameof(IsMiyuIcon));
+            OnPropertyChanged(nameof(AppIconImage));
+            AppIconChanged?.Invoke(normalized);
+        }
+    }
+
+    public bool IsStandardIcon
+    {
+        get => AppIconMode == AppIconService.StandardId;
+        set
+        {
+            if (value)
+            {
+                AppIconMode = AppIconService.StandardId;
+            }
+        }
+    }
+
+    public bool IsMiyuIcon
+    {
+        get => AppIconMode == AppIconService.MiyuId;
+        set
+        {
+            if (value)
+            {
+                AppIconMode = AppIconService.MiyuId;
+            }
+        }
+    }
+
+    public System.Windows.Media.ImageSource AppIconImage => AppIconService.GetMarkImage(AppIconMode);
+
     public bool ShareMusic
     {
         get => _settings.ShareMusic;

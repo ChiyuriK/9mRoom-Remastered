@@ -64,7 +64,13 @@ public partial class MainWindow : Window
         DataContext = _viewModel;
         _viewModel.PropertyChanged += ViewModel_PropertyChanged;
 
-        _tray = new TrayIcon();
+        _tray = new TrayIcon(_settings.AppIcon);
+        Icon = _viewModel.AppIconImage;
+        _viewModel.AppIconChanged += iconId =>
+        {
+            Icon = _viewModel.AppIconImage;
+            _tray.SetIcon(iconId);
+        };
         _tray.ShowRequested += ShowFromTray;
         _tray.ExitRequested += ExitApplication;
         _tray.OverlayToggled += enabled => _viewModel.OverlayEnabled = enabled;

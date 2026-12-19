@@ -56,6 +56,10 @@ class AppSettings(context: Context) {
         }.getOrDefault(ThemeMode.SYSTEM)
         set(value) = preferences.edit().putString("theme_mode", value.name).apply()
 
+    var appIcon: AppIconVariant
+        get() = AppIconVariant.fromId(preferences.getString("app_icon", AppIconVariant.STANDARD.id))
+        set(value) = preferences.edit().putString("app_icon", value.id).apply()
+
     var ignoredUpdateVersion: String
         get() = preferences.getString("ignored_update_version", "").orEmpty()
         set(value) = preferences.edit().putString("ignored_update_version", value).apply()

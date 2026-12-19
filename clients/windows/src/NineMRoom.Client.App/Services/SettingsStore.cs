@@ -13,6 +13,7 @@ public sealed class AppSettings
     public string ClientId { get; set; } = string.Empty;
     public bool AutoStart { get; set; }
     public string Theme { get; set; } = "dark";
+    public string AppIcon { get; set; } = "standard";
     public bool CloseToTray { get; set; } = true;
     public bool NavRailCollapsed { get; set; }
     public bool CloseToTrayHintShown { get; set; }

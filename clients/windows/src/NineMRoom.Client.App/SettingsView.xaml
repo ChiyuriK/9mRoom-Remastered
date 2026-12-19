@@ -48,6 +48,78 @@
   </StackPanel>
   <CheckBox Grid.Column="1" Style="{StaticResource M3Switch}" IsChecked="{Binding UseLightTheme}" HorizontalAlignment="Right" VerticalAlignment="Center" AutomationProperties.Name="使用浅色主题" />
 </Grid>
+
+        <StackPanel Margin="0,12,0,4">
+          <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+            <TextBlock Text="程序图标" Style="{StaticResource ValueText}" VerticalAlignment="Center" />
+            <controls:InfoHint Text="即时切换窗口、任务栏、托盘与顶栏图标，无需重启。" Margin="4,0,0,0" VerticalAlignment="Center" />
+          </StackPanel>
+          <WrapPanel Margin="0,10,0,0">
+            <RadioButton GroupName="AppIconPicker" IsChecked="{Binding IsStandardIcon, Mode=TwoWay}"
+                         Cursor="Hand" Margin="0,0,12,8" AutomationProperties.Name="普通版图标：琉璃樱粉">
+              <RadioButton.Template>
+                <ControlTemplate TargetType="RadioButton">
+                  <Border x:Name="Card" CornerRadius="14" Padding="12,10" Width="196"
+                          Background="{DynamicResource BrushSurfaceContainerLow}"
+                          BorderBrush="{DynamicResource BrushOutlineVariant}" BorderThickness="1.5">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                      <Image Source="pack://application:,,,/Assets/icon-standard.png"
+                             Width="42" Height="42" Stretch="Uniform"
+                             RenderOptions.BitmapScalingMode="HighQuality" Margin="0,0,12,0" />
+                      <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="琉璃樱粉" FontSize="13" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource BrushOnSurface}" />
+                        <TextBlock Text="标准版图标" FontSize="11" Margin="0,2,0,0"
+                                   Foreground="{DynamicResource BrushOnSurfaceVariant}" />
+                      </StackPanel>
+                    </StackPanel>
+                  </Border>
+                  <ControlTemplate.Triggers>
+                    <Trigger Property="IsChecked" Value="True">
+                      <Setter TargetName="Card" Property="Background" Value="{DynamicResource BrushPrimaryContainer}" />
+                      <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource BrushPrimary}" />
+                    </Trigger>
+                    <Trigger Property="IsMouseOver" Value="True">
+                      <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource BrushPrimary}" />
+                    </Trigger>
+                  </ControlTemplate.Triggers>
+                </ControlTemplate>
+              </RadioButton.Template>
+            </RadioButton>
+
+            <RadioButton GroupName="AppIconPicker" IsChecked="{Binding IsMiyuIcon, Mode=TwoWay}"
+                         Cursor="Hand" Margin="0,0,0,8" AutomationProperties.Name="特别版图标：朔月美游">
+              <RadioButton.Template>
+                <ControlTemplate TargetType="RadioButton">
+                  <Border x:Name="Card" CornerRadius="14" Padding="12,10" Width="196"
+                          Background="{DynamicResource BrushSurfaceContainerLow}"
+                          BorderBrush="{DynamicResource BrushOutlineVariant}" BorderThickness="1.5">
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                      <Image Source="pack://application:,,,/Assets/icon-miyu.png"
+                             Width="42" Height="42" Stretch="Uniform"
+                             RenderOptions.BitmapScalingMode="HighQuality" Margin="0,0,12,0" />
+                      <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="朔月美游" FontSize="13" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource BrushOnSurface}" />
+                        <TextBlock Text="特别版图标" FontSize="11" Margin="0,2,0,0"
+                                   Foreground="{DynamicResource BrushOnSurfaceVariant}" />
+                      </StackPanel>
+                    </StackPanel>
+                  </Border>
+                  <ControlTemplate.Triggers>
+                    <Trigger Property="IsChecked" Value="True">
+                      <Setter TargetName="Card" Property="Background" Value="{DynamicResource BrushPrimaryContainer}" />
+                      <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource BrushPrimary}" />
+                    </Trigger>
+                    <Trigger Property="IsMouseOver" Value="True">
+                      <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource BrushPrimary}" />
+                    </Trigger>
+                  </ControlTemplate.Triggers>
+                </ControlTemplate>
+              </RadioButton.Template>
+            </RadioButton>
+          </WrapPanel>
+        </StackPanel>
         <Border Style="{StaticResource M3Divider}" Margin="0,12,0,0" />
 
         <TextBlock Text="启动与常驻" Style="{StaticResource SettingsSectionTitle}" />

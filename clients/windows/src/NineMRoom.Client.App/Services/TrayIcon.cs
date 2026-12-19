@@ -55,8 +55,8 @@ public sealed class TrayIcon : IDisposable
     [DllImport("user32.dll")]
     private static extern bool PostMessage(IntPtr hWnd, uint message, IntPtr wParam, IntPtr lParam);
 
-    private readonly Icon _icon;
-    private readonly IntPtr _iconHandle;
+    private Icon _icon;
+    private IntPtr _iconHandle;
     private readonly HwndSource _source;
     private readonly uint _id = 1;
 
@@ -67,9 +67,9 @@ public sealed class TrayIcon : IDisposable
     private bool _added;
     private bool _disposed;
 
-    public TrayIcon()
+    public TrayIcon(string? iconId = null)
     {
-        _icon = CreateIcon(out _iconHandle);
+        _icon = AppIconService.CreateSystemDrawingIcon(iconId, out _iconHandle);
 
         var parameters = new HwndSourceParameters("9mRoomTray")
         {
@@ -124,6 +124,30 @@ public sealed class TrayIcon : IDisposable
         var data = CreateData(NifTip);
         data.szTip = Truncate(text, 127);
         Shell_NotifyIcon(NimModify, ref data);
+    }
+
+    public void SetIcon(string? iconId)
+    {
+        if (_disposed)
+        {
+            return;
+        }
+
+        var oldIcon = _icon;
+        var oldHandle = _iconHandle;
+        _icon = AppIconService.CreateSystemDrawingIcon(iconId, out _iconHandle);
+
+        if (_added)
+        {
+            var data = CreateData(NifIcon);
+            Shell_NotifyIcon(NimModify, ref data);
+        }
+
+        oldIcon.Dispose();
+        if (oldHandle != IntPtr.Zero)
+        {
+            DestroyIcon(oldHandle);
+        }
     }
 
     private void ShowMenu()
