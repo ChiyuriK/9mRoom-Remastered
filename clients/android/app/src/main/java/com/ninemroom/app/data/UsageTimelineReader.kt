@@ -115,6 +115,74 @@ class UsageTimelineReader(
             }
     }
 
+    /**
+     * 智能识别今日清晨真正醒来时间：
+     * 1. 早于 wakeWindowStartMinute（默认 04:00）视为昨夜熬夜延续，不误判为今日醒来；
+     * 2. 从昨晚 20:00 起扫描解锁/活动事件，优先寻找长睡眠空窗（>= minSleepGapMinutes，默认 3 小时）后在 04:00–15:00 的首次亮屏解锁；
+     * 3. 若无前置记录，退回到 wakeWindowStartMinute 后的首次解锁或首个前台应用事件。
+     */
+    fun detectMorningWakeAtMs(
+        wakeWindowStartMinute: Int = 4 * 60,
+        minSleepGapMinutes: Int = 180,
+    ): Long? {
+        if (!hasPermission()) return null
+        val nowMs = System.currentTimeMillis()
+        val cal = Calendar.getInstance().apply {
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
+        val todayStartMs = cal.timeInMillis
+        val wakeBoundaryMs = todayStartMs + wakeWindowStartMinute.coerceIn(0, 12 * 60) * 60_000L
+        if (nowMs < wakeBoundaryMs) return null
+
+        val manager = context.getSystemService(UsageStatsManager::class.java) ?: return null
+        val scanStartMs = todayStartMs - 4 * 3_600_000L
+        val dynamicCutoffMs = todayStartMs + 15 * 3_600_000L
+        val minGapMs = minSleepGapMinutes.coerceIn(30, 600) * 60_000L
+
+        val events = runCatching { manager.queryEvents(scanStartMs, nowMs) }.getOrNull() ?: return null
+        val event = UsageEvents.Event()
+
+        var lastActiveMs = 0L
+        var dynamicWakeMs: Long? = null
+        var firstAfterBoundaryMs: Long? = null
+
+        while (events.hasNextEvent()) {
+            events.getNextEvent(event)
+            val ts = event.timeStamp
+            if (ts < scanStartMs || ts > nowMs) continue
+            val type = event.eventType
+            val isWakeSignal = type == UsageEvents.Event.KEYGUARD_HIDDEN ||
+                type == UsageEvents.Event.SCREEN_INTERACTIVE ||
+                type == UsageEvents.Event.MOVE_TO_FOREGROUND ||
+                (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && type == UsageEvents.Event.ACTIVITY_RESUMED)
+            val isSleepSignal = type == UsageEvents.Event.SCREEN_NON_INTERACTIVE ||
+                type == UsageEvents.Event.KEYGUARD_SHOWN ||
+                type == UsageEvents.Event.MOVE_TO_BACKGROUND ||
+                (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && type == UsageEvents.Event.ACTIVITY_PAUSED)
+
+            if (isWakeSignal) {
+                if (ts >= wakeBoundaryMs && firstAfterBoundaryMs == null) {
+                    firstAfterBoundaryMs = ts
+                }
+                if (lastActiveMs > 0L &&
+                    ts >= wakeBoundaryMs &&
+                    ts <= dynamicCutoffMs &&
+                    ts - lastActiveMs >= minGapMs
+                ) {
+                    dynamicWakeMs = ts
+                }
+                lastActiveMs = maxOf(lastActiveMs, ts)
+            } else if (isSleepSignal) {
+                lastActiveMs = maxOf(lastActiveMs, ts)
+            }
+        }
+
+        return dynamicWakeMs ?: firstAfterBoundaryMs
+    }
+
     private data class ReconstructedDay(
         val sessions: List<UsageSession>,
         val firstUnlockAtMs: Long?,

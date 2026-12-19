@@ -641,8 +641,7 @@ class DisciplineStore(context: Context) {
             set(Calendar.MILLISECOND, 0)
         }
         val todayStartMs = cal.timeInMillis
-        val todaySummary = runCatching { reader.readDay(0) }.getOrNull()
-        val firstUnlockMs = todaySummary?.firstUnlockAtMs
+        val clockFormat = SimpleDateFormat("HH:mm", Locale.US)
 
         val evalMap = mutableMapOf<String, RsipRuleEvaluation>()
         val newAlerts = mutableListOf<RsipViolationAlert>()
@@ -682,11 +681,22 @@ class DisciplineStore(context: Context) {
                 }
 
                 "post_unlock_ban" -> {
-                    if (firstUnlockMs == null) {
-                        evalMap[node.id] = RsipRuleEvaluation(node.id, "safe", 0L, rule.graceSeconds.toLong(), "醒后 ${rule.postUnlockMinutes}m 禁令 · 待首解")
+                    val wakeStartMin = rule.wakeWindowStartMinute.coerceIn(0, 12 * 60)
+                    val wakeStartText = DisciplineCatalog.formatMinuteOfDay(wakeStartMin)
+                    val wakeAtMs = runCatching {
+                        reader.detectMorningWakeAtMs(wakeStartMin, rule.minSleepGapMinutes)
+                    }.getOrNull()
+                    if (wakeAtMs == null) {
+                        val waiting = if (nowMs < todayStartMs + wakeStartMin * 60_000L) {
+                            "待 $wakeStartText 后识别今日醒来"
+                        } else {
+                            "醒后 ${rule.postUnlockMinutes}m 禁令（${wakeStartText}起算）· 待唤醒"
+                        }
+                        evalMap[node.id] = RsipRuleEvaluation(node.id, "safe", 0L, rule.graceSeconds.toLong(), waiting)
                     } else {
-                        val winEnd = minOf(nowMs, firstUnlockMs + rule.postUnlockMinutes * 60_000L)
-                        val observed = reader.queryRangeSeconds(firstUnlockMs, winEnd, matcher)
+                        val wakeClock = synchronized(clockFormat) { clockFormat.format(Date(wakeAtMs)) }
+                        val winEnd = minOf(nowMs, wakeAtMs + rule.postUnlockMinutes * 60_000L)
+                        val observed = reader.queryRangeSeconds(wakeAtMs, winEnd, matcher)
                         val limit = rule.graceSeconds.coerceAtLeast(1).toLong()
                         val violated = observed > limit
                         val status = when {
@@ -695,9 +705,9 @@ class DisciplineStore(context: Context) {
                             else -> "safe"
                         }
                         val summary = if (violated) {
-                            "首次解锁后 ${rule.postUnlockMinutes}m 内违规使用 ${DisciplineCatalog.formatDuration(observed)}"
+                            "醒来 $wakeClock 后 ${rule.postUnlockMinutes}m 内违规 ${DisciplineCatalog.formatDuration(observed)}"
                         } else {
-                            "醒后 ${rule.postUnlockMinutes}m 禁令 · 今日合规"
+                            "醒来 $wakeClock · 前 ${rule.postUnlockMinutes}m 禁令合规"
                         }
                         evalMap[node.id] = RsipRuleEvaluation(node.id, status, observed, limit, summary)
                         if (violated) {

@@ -209,6 +209,7 @@ public sealed class DisciplineViewModel : ObservableObject, IDisposable
     private string _editRuleStartText = "23:30";
     private string _editRuleEndText = "07:00";
     private int _editRulePostUnlockMinutes = 30;
+    private string _editRuleWakeStartText = "04:00";
     private int _editRuleDailyCapMinutes = 45;
     private string _editRuleKeywords = string.Empty;
     private int _editRuleGraceSeconds = 30;
@@ -506,6 +507,7 @@ public sealed class DisciplineViewModel : ObservableObject, IDisposable
     public string EditRuleStartText { get => _editRuleStartText; set => SetProperty(ref _editRuleStartText, value); }
     public string EditRuleEndText { get => _editRuleEndText; set => SetProperty(ref _editRuleEndText, value); }
     public int EditRulePostUnlockMinutes { get => _editRulePostUnlockMinutes; set => SetProperty(ref _editRulePostUnlockMinutes, value); }
+    public string EditRuleWakeStartText { get => _editRuleWakeStartText; set => SetProperty(ref _editRuleWakeStartText, value); }
     public int EditRuleDailyCapMinutes { get => _editRuleDailyCapMinutes; set => SetProperty(ref _editRuleDailyCapMinutes, value); }
     public string EditRuleKeywords { get => _editRuleKeywords; set => SetProperty(ref _editRuleKeywords, value); }
     public int EditRuleGraceSeconds { get => _editRuleGraceSeconds; set => SetProperty(ref _editRuleGraceSeconds, value); }
@@ -887,6 +889,7 @@ public sealed class DisciplineViewModel : ObservableObject, IDisposable
         EditRuleStartText = DisciplinePresets.FormatMinuteOfDay(rule.StartMinute);
         EditRuleEndText = DisciplinePresets.FormatMinuteOfDay(rule.EndMinute);
         EditRulePostUnlockMinutes = rule.PostUnlockMinutes;
+        EditRuleWakeStartText = DisciplinePresets.FormatMinuteOfDay(rule.WakeWindowStartMinute);
         EditRuleDailyCapMinutes = rule.DailyCapMinutes;
         EditRuleKeywords = string.Join(", ", rule.AppKeywords);
         EditRuleGraceSeconds = rule.GraceSeconds;
@@ -922,6 +925,7 @@ public sealed class DisciplineViewModel : ObservableObject, IDisposable
         EditRuleStartText = DisciplinePresets.FormatMinuteOfDay(node.Rule.StartMinute);
         EditRuleEndText = DisciplinePresets.FormatMinuteOfDay(node.Rule.EndMinute);
         EditRulePostUnlockMinutes = node.Rule.PostUnlockMinutes;
+        EditRuleWakeStartText = DisciplinePresets.FormatMinuteOfDay(node.Rule.WakeWindowStartMinute);
         EditRuleDailyCapMinutes = node.Rule.DailyCapMinutes;
         EditRuleKeywords = string.Join(", ", node.Rule.AppKeywords);
         EditRuleGraceSeconds = node.Rule.GraceSeconds;
@@ -954,6 +958,14 @@ public sealed class DisciplineViewModel : ObservableObject, IDisposable
             }
         }
 
+        var wakeStartMin = 4 * 60;
+        if (_editRuleKind == "post_unlock_ban" &&
+            !DisciplinePresets.TryParseMinuteOfDay(_editRuleWakeStartText, out wakeStartMin))
+        {
+            ToastRequested?.Invoke("时间格式无效", "清晨起算点请使用 HH:mm 格式（例如 04:00）。", ToastKind.Warning);
+            return;
+        }
+
         var node = new RsipNode
         {
             Id = string.IsNullOrWhiteSpace(_editingNodeId) ? Guid.NewGuid().ToString("N")[..10] : _editingNodeId,
@@ -971,6 +983,8 @@ public sealed class DisciplineViewModel : ObservableObject, IDisposable
                 StartMinute = startMin,
                 EndMinute = endMin,
                 PostUnlockMinutes = Math.Clamp(_editRulePostUnlockMinutes, 1, 240),
+                WakeWindowStartMinute = Math.Clamp(wakeStartMin, 0, 12 * 60),
+                MinSleepGapMinutes = 180,
                 DailyCapMinutes = Math.Clamp(_editRuleDailyCapMinutes, 1, 720),
                 Categories = RuleCategories.Where(c => c.IsSelected).Select(c => c.Key).ToList(),
                 AppKeywords = SplitKeywords(_editRuleKeywords),

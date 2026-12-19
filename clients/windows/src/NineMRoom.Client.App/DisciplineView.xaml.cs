@@ -212,6 +212,15 @@ public partial class DisciplineView : UserControl
         }
     }
 
+    private void OpenGuide_Click(object sender, RoutedEventArgs e)
+    {
+        var window = new DisciplineGuideWindow
+        {
+            Owner = Window.GetWindow(this)
+        };
+        window.ShowDialog();
+    }
+
     // ==================== Settings ====================
     private void SaveTemplates_Click(object sender, RoutedEventArgs e) => Vm?.SaveTemplatePreferences();
 }

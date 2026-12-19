@@ -80,6 +80,8 @@ data class RsipAutomationRule(
     val startMinute: Int = 23 * 60 + 30,
     val endMinute: Int = 7 * 60,
     val postUnlockMinutes: Int = 30,
+    val wakeWindowStartMinute: Int = 4 * 60, // 默认 04:00 起算，避免熬夜过 0 点误判
+    val minSleepGapMinutes: Int = 180,       // 连续息屏/空闲 >= 3 小时动态识别醒来
     val dailyCapMinutes: Int = 45,
     val categories: List<String> = listOf("game", "media"),
     val appKeywords: List<String> = emptyList(),
@@ -595,6 +597,8 @@ private fun RsipNode.toJson(): JSONObject = JSONObject().apply {
             .put("startMinute", rule.startMinute)
             .put("endMinute", rule.endMinute)
             .put("postUnlockMinutes", rule.postUnlockMinutes)
+            .put("wakeWindowStartMinute", rule.wakeWindowStartMinute)
+            .put("minSleepGapMinutes", rule.minSleepGapMinutes)
             .put("dailyCapMinutes", rule.dailyCapMinutes)
             .put("categories", JSONArray(rule.categories))
             .put("appKeywords", JSONArray(rule.appKeywords))
@@ -629,6 +633,8 @@ fun parseRsipState(json: JSONObject): RsipState {
                         startMinute = ruleObj.optInt("startMinute", 23 * 60 + 30),
                         endMinute = ruleObj.optInt("endMinute", 7 * 60),
                         postUnlockMinutes = ruleObj.optInt("postUnlockMinutes", 30).coerceIn(1, 240),
+                        wakeWindowStartMinute = ruleObj.optInt("wakeWindowStartMinute", 4 * 60).coerceIn(0, 12 * 60),
+                        minSleepGapMinutes = ruleObj.optInt("minSleepGapMinutes", 180).coerceIn(30, 600),
                         dailyCapMinutes = ruleObj.optInt("dailyCapMinutes", 45).coerceIn(1, 720),
                         categories = ruleObj.optJSONArray("categories").toStringList(),
                         appKeywords = ruleObj.optJSONArray("appKeywords").toStringList(),

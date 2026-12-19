@@ -125,6 +125,8 @@ public sealed class RsipAutomationRule
     public int StartMinute { get; set; } = 23 * 60 + 30;
     public int EndMinute { get; set; } = 7 * 60;
     public int PostUnlockMinutes { get; set; } = 30;
+    public int WakeWindowStartMinute { get; set; } = 4 * 60; // 默认凌晨 04:00 起算，避免熬夜过 0 点误触发
+    public int MinSleepGapMinutes { get; set; } = 180;       // 连续空闲/息屏 >= 3 小时动态识别为今日真正醒来
     public int DailyCapMinutes { get; set; } = 30;
     public List<string> Categories { get; set; } = new() { "game", "media" };
     public List<string> AppKeywords { get; set; } = new();

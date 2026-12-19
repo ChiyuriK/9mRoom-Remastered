@@ -57,7 +57,8 @@
       <StackPanel Grid.Column="3" Orientation="Horizontal" VerticalAlignment="Center">
         <Ellipse Width="7" Height="7" Fill="#34D399" VerticalAlignment="Center" Margin="0,0,6,0"
                  Visibility="{Binding HasSyncKey, Converter={StaticResource BoolToVisibility}}" />
-        <TextBlock Text="{Binding SyncStatusText}" Style="{StaticResource ItemSupporting}" VerticalAlignment="Center" />
+        <TextBlock Text="{Binding SyncStatusText}" Style="{StaticResource ItemSupporting}" VerticalAlignment="Center" Margin="0,0,10,0" />
+        <controls:M3Button Style="{StaticResource M3TextButtonNeutral}" Content="? 原理图解" Click="OpenGuide_Click" />
       </StackPanel>
     </Grid>
 
@@ -592,10 +593,15 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="10" />
                     <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="10" />
+                    <ColumnDefinition Width="*" />
                   </Grid.ColumnDefinitions>
                   <TextBox Grid.Column="0" Style="{StaticResource M3TextBox}" controls:M3Field.Label="醒后禁令(分)"
                            Text="{Binding EditRulePostUnlockMinutes, UpdateSourceTrigger=PropertyChanged}" />
-                  <TextBox Grid.Column="2" Style="{StaticResource M3TextBox}" controls:M3Field.Label="宽限(秒)"
+                  <TextBox Grid.Column="2" Style="{StaticResource M3TextBox}" controls:M3Field.Label="清晨起算点 HH:mm"
+                           ToolTip="默认 04:00；并自动结合 ≥3 小时睡眠间隙动态识别醒来时间"
+                           Text="{Binding EditRuleWakeStartText, UpdateSourceTrigger=PropertyChanged}" />
+                  <TextBox Grid.Column="4" Style="{StaticResource M3TextBox}" controls:M3Field.Label="宽限(秒)"
                            Text="{Binding EditRuleGraceSeconds, UpdateSourceTrigger=PropertyChanged}" />
                 </Grid>
 

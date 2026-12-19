@@ -12,17 +12,28 @@ android {
         applicationId = "com.ninemroom.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 10
-        versionName = "1.3.1"
+        versionCode = 11
+        versionName = "1.3.2"
+    }
+
+    signingConfigs {
+        create("remastered") {
+            val envPath = System.getenv("SIGNING_KEYSTORE_PATH")
+            storeFile = if (!envPath.isNullOrBlank()) file(envPath) else file("debug.keystore")
+            storePassword = System.getenv("SIGNING_STORE_PASS") ?: "android"
+            keyAlias = System.getenv("SIGNING_KEY_ALIAS") ?: "androiddebugkey"
+            keyPassword = System.getenv("SIGNING_KEY_PASS") ?: "android"
+        }
     }
 
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
+            signingConfig = signingConfigs.getByName("remastered")
         }
         release {
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = signingConfigs.getByName("remastered")
         }
     }
 

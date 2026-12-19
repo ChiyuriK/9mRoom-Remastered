@@ -2681,13 +2681,12 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                     .FirstOrDefault(item => string.Equals((string?)item.Attribute("rel"), "alternate", StringComparison.Ordinal))
                     ?.Attribute("href")?.Value ?? string.Empty;
                 var candidateTag = link.Split('/', StringSplitOptions.RemoveEmptyEntries).LastOrDefault() ?? string.Empty;
-                return candidateTag.StartsWith("windows-v", StringComparison.OrdinalIgnoreCase);
-            }) ?? entries.FirstOrDefault(candidate =>
-                (candidate.Element(ns + "title")?.Value ?? string.Empty)
-                .Contains("Windows", StringComparison.OrdinalIgnoreCase));
+                return candidateTag.StartsWith("v", StringComparison.OrdinalIgnoreCase) ||
+                       candidateTag.StartsWith("windows-v", StringComparison.OrdinalIgnoreCase);
+            }) ?? entries.FirstOrDefault();
             if (entry is null)
             {
-                _updateStatusText = "GitHub 上还没有 Windows 发布版本";
+                _updateStatusText = "GitHub 上还没有发布版本";
                 return;
             }
 
@@ -2697,8 +2696,11 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                 ?.Attribute("href")?.Value ?? string.Empty;
             var releaseTag = releaseUrl.Split('/', StringSplitOptions.RemoveEmptyEntries).LastOrDefault() ?? string.Empty;
             var tag = string.IsNullOrWhiteSpace(releaseTag) ? title : releaseTag;
+            var verPart = releaseTag.TrimStart('v', 'V');
 
-            _updateDownloadUrl = releaseUrl;
+            _updateDownloadUrl = releaseTag.StartsWith("v", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(verPart)
+                ? $"https://github.com/ChiyuriK/9mRoom-Remastered/releases/download/{releaseTag}/9mRoom-Remastered-{verPart}-win-x64.zip"
+                : releaseUrl;
             try
             {
                 var manifestUrl =
@@ -2775,8 +2777,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     }
     public async Task DownloadAndInstallUpdateAsync()
     {
-        if (string.IsNullOrWhiteSpace(_updateDownloadUrl) ||
-            !_updateDownloadUrl.EndsWith(".msi", StringComparison.OrdinalIgnoreCase))
+        var isMsi = _updateDownloadUrl.EndsWith(".msi", StringComparison.OrdinalIgnoreCase);
+        var isZip = _updateDownloadUrl.EndsWith(".zip", StringComparison.OrdinalIgnoreCase);
+        if (string.IsNullOrWhiteSpace(_updateDownloadUrl) || (!isMsi && !isZip))
         {
             OpenUpdateDownload();
             return;
@@ -2785,34 +2788,112 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         var fileName = Path.GetFileName(new Uri(_updateDownloadUrl).LocalPath);
         if (string.IsNullOrWhiteSpace(fileName))
         {
-            fileName = $"9mRoom-Setup-{VersionText}.msi";
+            fileName = isZip ? $"9mRoom-Remastered-{VersionText}-win-x64.zip" : $"9mRoom-Setup-{VersionText}.msi";
         }
 
-        var target = Path.Combine(Path.GetTempPath(), fileName);
-        _updateStatusText = "正在下载更新…";
+        var workDir = Path.Combine(Path.GetTempPath(), "9mRoom-Update");
+        Directory.CreateDirectory(workDir);
+        var target = Path.Combine(workDir, fileName);
+        _updateStatusText = "正在下载更新… 0%";
         NotifyUpdateState();
 
         try
         {
-            using var http = new HttpClient { Timeout = TimeSpan.FromMinutes(5) };
+            using var http = new HttpClient { Timeout = TimeSpan.FromMinutes(10) };
+            http.DefaultRequestHeaders.UserAgent.ParseAdd("9mRoom/" + VersionText);
             using var response = await http.GetAsync(_updateDownloadUrl, HttpCompletionOption.ResponseHeadersRead);
             response.EnsureSuccessStatusCode();
+
+            var totalBytes = response.Content.Headers.ContentLength ?? -1L;
+            long downloaded = 0;
+            var lastPct = -1;
 
             await using (var source = await response.Content.ReadAsStreamAsync())
             await using (var destination = File.Create(target))
             {
-                await source.CopyToAsync(destination);
+                var buffer = new byte[32 * 1024];
+                while (true)
+                {
+                    var read = await source.ReadAsync(buffer);
+                    if (read <= 0)
+                    {
+                        break;
+                    }
+
+                    await destination.WriteAsync(buffer.AsMemory(0, read));
+                    downloaded += read;
+                    if (totalBytes > 0)
+                    {
+                        var pct = (int)Math.Clamp(downloaded * 100L / totalBytes, 0, 100);
+                        if (pct != lastPct)
+                        {
+                            lastPct = pct;
+                            _updateStatusText = $"正在下载更新… {pct}%";
+                            NotifyUpdateState();
+                        }
+                    }
+                }
+            }
+
+            if (isZip)
+            {
+                _updateStatusText = "正在解压更新包…";
+                NotifyUpdateState();
+
+                var stageDir = Path.Combine(workDir, "stage");
+                if (Directory.Exists(stageDir))
+                {
+                    Directory.Delete(stageDir, recursive: true);
+                }
+
+                await Task.Run(() => System.IO.Compression.ZipFile.ExtractToDirectory(target, stageDir, overwriteFiles: true));
+
+                _updateStatusText = "更新准备就绪，等待确认重启";
+                NotifyUpdateState();
+
+                var result = System.Windows.MessageBox.Show(
+                    "新版本已下载并解压完成。\n\n是否立即自动覆盖更新并重启 9mRoom？（你的所有配置、统计与国策树数据均会保留）",
+                    "9mRoom 应用内更新",
+                    MessageBoxButton.YesNo,
+                    MessageBoxImage.Question);
+                if (result != MessageBoxResult.Yes)
+                {
+                    return;
+                }
+
+                var installDir = AppContext.BaseDirectory.TrimEnd('\\', '/');
+                var exePath = Path.Combine(installDir, "NineMRoom.Client.App.exe");
+                var scriptPath = Path.Combine(workDir, "apply-update.ps1");
+                var pid = Environment.ProcessId;
+                var script = $$"""
+                    $ErrorActionPreference = 'SilentlyContinue'
+                    for ($i = 0; $i -lt 40; $i++) {
+                        if (-not (Get-Process -Id {{pid}} -ErrorAction SilentlyContinue)) { break }
+                        Start-Sleep -Milliseconds 300
+                    }
+                    Copy-Item -Path "{{stageDir}}\*" -Destination "{{installDir}}\" -Recurse -Force
+                    Start-Process -FilePath "{{exePath}}" -WorkingDirectory "{{installDir}}"
+                    """;
+                File.WriteAllText(scriptPath, script, System.Text.Encoding.UTF8);
+
+                Process.Start(new ProcessStartInfo("powershell.exe", $"-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File \"{scriptPath}\"")
+                {
+                    UseShellExecute = false,
+                    CreateNoWindow = true
+                });
+                WpfApplication.Current.Shutdown();
+                return;
             }
 
             _updateStatusText = "更新下载完成，等待安装确认";
             NotifyUpdateState();
 
-            var result = System.Windows.MessageBox.Show(
+            var msiResult = System.Windows.MessageBox.Show(
                 $"更新已下载完成：\n{target}\n\n是否现在更新？安装程序会关闭 9mRoom。",
                 "9mRoom 更新",
                 MessageBoxButton.YesNo,
                 MessageBoxImage.Question);
-            if (result != MessageBoxResult.Yes)
+            if (msiResult != MessageBoxResult.Yes)
             {
                 return;
             }

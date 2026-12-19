@@ -97,16 +97,15 @@ public sealed class DisciplineAutomation
         var evaluations = new Dictionary<string, RsipRuleEvaluation>(StringComparer.Ordinal);
         var localNow = now.ToLocalTime();
         var today = localNow.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        var yesterday = localNow.AddDays(-1).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
         var todayStart = new DateTimeOffset(localNow.Year, localNow.Month, localNow.Day, 0, 0, 0, localNow.Offset);
         var todayStartMs = todayStart.ToUnixTimeMilliseconds();
         var nowMs = localNow.ToUnixTimeMilliseconds();
 
-        long? firstActivityMs = null;
-        var todaySessions = database.GetSessionsForDate(today);
-        if (todaySessions.Count > 0)
-        {
-            firstActivityMs = todaySessions[0].StartTs;
-        }
+        var recentSessions = new List<UsageSessionRecord>();
+        recentSessions.AddRange(database.GetSessionsForDate(yesterday));
+        recentSessions.AddRange(database.GetSessionsForDate(today));
+        recentSessions.Sort((a, b) => a.StartTs.CompareTo(b.StartTs));
 
         foreach (var node in state.Nodes)
         {
@@ -151,20 +150,28 @@ public sealed class DisciplineAutomation
 
                 case "post_unlock_ban":
                 {
-                    if (!firstActivityMs.HasValue)
+                    var wakeStartMin = Math.Clamp(rule.WakeWindowStartMinute, 0, 12 * 60);
+                    var minSleepGapMin = Math.Clamp(rule.MinSleepGapMinutes <= 0 ? 180 : rule.MinSleepGapMinutes, 30, 600);
+                    var wakeStartText = DisciplinePresets.FormatMinuteOfDay(wakeStartMin);
+                    var wakeAtMs = DetectMorningWakeMs(recentSessions, todayStart, localNow, wakeStartMin, minSleepGapMin);
+                    if (!wakeAtMs.HasValue)
                     {
-                        evaluations[node.Id] = new RsipRuleEvaluation(node.Id, "safe", 0, rule.GraceSeconds, $"开机前 {rule.PostUnlockMinutes}m 禁令 · 待采集");
+                        var waitingHint = nowMs < todayStart.AddMinutes(wakeStartMin).ToUnixTimeMilliseconds()
+                            ? $"待 {wakeStartText} 后识别今日醒来"
+                            : $"醒后 {rule.PostUnlockMinutes}m 禁令（{wakeStartText}起算）· 待唤醒";
+                        evaluations[node.Id] = new RsipRuleEvaluation(node.Id, "safe", 0, rule.GraceSeconds, waitingHint);
                         break;
                     }
 
-                    var windowEndMs = Math.Min(nowMs, firstActivityMs.Value + rule.PostUnlockMinutes * 60_000L);
-                    var observed = database.QueryRangeSeconds(firstActivityMs.Value, windowEndMs, matcher);
+                    var wakeClock = DateTimeOffset.FromUnixTimeMilliseconds(wakeAtMs.Value).ToLocalTime().ToString("HH:mm", CultureInfo.InvariantCulture);
+                    var windowEndMs = Math.Min(nowMs, wakeAtMs.Value + rule.PostUnlockMinutes * 60_000L);
+                    var observed = database.QueryRangeSeconds(wakeAtMs.Value, windowEndMs, matcher);
                     var limit = Math.Max(1, rule.GraceSeconds);
                     var violated = observed > limit;
                     var status = violated ? "violated" : (observed > 0 ? "warning" : "safe");
                     var summary = violated
-                        ? $"今日首个活动后 {rule.PostUnlockMinutes} 分钟内违规使用 {FormatDuration(observed)}"
-                        : $"醒后 {rule.PostUnlockMinutes}m 禁令 · 今日合规";
+                        ? $"醒来 {wakeClock} 后 {rule.PostUnlockMinutes}m 内违规使用 {FormatDuration(observed)}"
+                        : $"醒来 {wakeClock} · 前 {rule.PostUnlockMinutes}m 禁令合规";
 
                     evaluations[node.Id] = new RsipRuleEvaluation(node.Id, status, observed, limit, summary);
                     if (violated)
@@ -213,6 +220,58 @@ public sealed class DisciplineAutomation
         }
 
         return evaluations;
+    }
+
+    private static long? DetectMorningWakeMs(
+        IReadOnlyList<UsageSessionRecord> sessions,
+        DateTimeOffset todayStart,
+        DateTimeOffset localNow,
+        int wakeStartMinute,
+        int minSleepGapMinutes)
+    {
+        var nowMs = localNow.ToUnixTimeMilliseconds();
+        var wakeBoundaryMs = todayStart.AddMinutes(wakeStartMinute).ToUnixTimeMilliseconds();
+        if (nowMs < wakeBoundaryMs)
+        {
+            return null;
+        }
+
+        // 动态睡眠检测：优先寻找凌晨起算点后、距上一次活动间隔 >= minSleepGapMinutes 的“长睡后首活动”
+        var scanFromMs = todayStart.AddHours(-4).ToUnixTimeMilliseconds();
+        var dynamicCutoffMs = todayStart.AddHours(15).ToUnixTimeMilliseconds();
+        var minGapMs = minSleepGapMinutes * 60_000L;
+
+        long prevEndMs = 0;
+        long? dynamicWakeMs = null;
+        long? firstAfterBoundaryMs = null;
+
+        foreach (var s in sessions)
+        {
+            if (s.EndTs < scanFromMs || s.StartTs > nowMs)
+            {
+                continue;
+            }
+
+            if (s.StartTs >= wakeBoundaryMs && !firstAfterBoundaryMs.HasValue)
+            {
+                firstAfterBoundaryMs = s.StartTs;
+            }
+
+            if (prevEndMs > 0 &&
+                s.StartTs >= wakeBoundaryMs &&
+                s.StartTs <= dynamicCutoffMs &&
+                s.StartTs - prevEndMs >= minGapMs)
+            {
+                dynamicWakeMs = s.StartTs;
+            }
+
+            if (s.EndTs > prevEndMs)
+            {
+                prevEndMs = s.EndTs;
+            }
+        }
+
+        return dynamicWakeMs ?? firstAfterBoundaryMs;
     }
 
     private static long QueryTimeWindowSeconds(

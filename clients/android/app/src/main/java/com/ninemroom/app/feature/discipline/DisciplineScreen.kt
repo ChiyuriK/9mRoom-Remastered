@@ -114,6 +114,7 @@ fun DisciplineScreen(
     var manualVerdictChain by remember { mutableStateOf<CtdpChain?>(null) }
     var editingNode by remember { mutableStateOf<Pair<RsipNode, Boolean>?>(null) } // node, isNew
     var pruneTarget by remember { mutableStateOf<Pair<String, String>?>(null) } // nodeId, defaultReason
+    var showGuide by remember { mutableStateOf(false) }
 
     LaunchedEffect(ctdp.activeSession) {
         while (ctdp.activeSession != null) {
@@ -168,11 +169,22 @@ fun DisciplineScreen(
                     label = { Text("🌳 国策树") },
                 )
             }
-            Text(
-                if (hasSyncKey) "● 自动同步" else "本机模式",
-                style = MaterialTheme.typography.labelSmall,
-                color = if (hasSyncKey) Color(0xFF2E9E6E) else MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(
+                    if (hasSyncKey) "● 自动同步" else "本机模式",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (hasSyncKey) Color(0xFF2E9E6E) else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                TextButton(
+                    onClick = { showGuide = true },
+                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
+                ) {
+                    Text("? 图解", fontSize = 12.sp)
+                }
+            }
         }
 
         when (section) {
@@ -197,6 +209,11 @@ fun DisciplineScreen(
                 onRequestPrune = { id, reason -> pruneTarget = id to reason },
             )
         }
+    }
+
+    // ==================== CTDP & RSIP 交互原理图解 ====================
+    if (showGuide) {
+        DisciplineGuideDialog(onDismiss = { showGuide = false })
     }
 
     // ==================== CTDP 编辑器弹窗 ====================
@@ -1379,6 +1396,7 @@ private fun RsipNodeEditorDialog(
     var startText by remember { mutableStateOf(DisciplineCatalog.formatMinuteOfDay(initial.rule.startMinute)) }
     var endText by remember { mutableStateOf(DisciplineCatalog.formatMinuteOfDay(initial.rule.endMinute)) }
     var postUnlockMin by remember { mutableStateOf(initial.rule.postUnlockMinutes.toString()) }
+    var wakeStartText by remember { mutableStateOf(DisciplineCatalog.formatMinuteOfDay(initial.rule.wakeWindowStartMinute)) }
     var dailyCapMin by remember { mutableStateOf(initial.rule.dailyCapMinutes.toString()) }
     var ruleCategories by remember { mutableStateOf(initial.rule.categories.toSet()) }
     var ruleKeywords by remember { mutableStateOf(initial.rule.appKeywords.joinToString(", ")) }
@@ -1530,14 +1548,23 @@ private fun RsipNodeEditorDialog(
                             )
                         }
 
-                        "post_unlock_ban" -> OutlinedTextField(
-                            value = postUnlockMin,
-                            onValueChange = { postUnlockMin = it.filter(Char::isDigit) },
-                            label = { Text("首次解锁后禁令时长（分）") },
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
+                        "post_unlock_ban" -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedTextField(
+                                value = postUnlockMin,
+                                onValueChange = { postUnlockMin = it.filter(Char::isDigit) },
+                                label = { Text("醒后禁令(分)") },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                singleLine = true,
+                                modifier = Modifier.weight(1f),
+                            )
+                            OutlinedTextField(
+                                value = wakeStartText,
+                                onValueChange = { wakeStartText = it },
+                                label = { Text("起算点 HH:mm") },
+                                singleLine = true,
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
 
                         "daily_category_cap" -> OutlinedTextField(
                             value = dailyCapMin,
@@ -1599,6 +1626,9 @@ private fun RsipNodeEditorDialog(
                                 startMinute = startMin,
                                 endMinute = endMin,
                                 postUnlockMinutes = postUnlockMin.toIntOrNull()?.coerceIn(1, 240) ?: 30,
+                                wakeWindowStartMinute = DisciplineCatalog.parseMinuteOfDay(wakeStartText)?.coerceIn(0, 12 * 60)
+                                    ?: initial.rule.wakeWindowStartMinute,
+                                minSleepGapMinutes = initial.rule.minSleepGapMinutes,
                                 dailyCapMinutes = dailyCapMin.toIntOrNull()?.coerceIn(1, 720) ?: 45,
                                 categories = ruleCategories.toList(),
                                 appKeywords = ruleKeywords.split(",", "，", ";", "；")
