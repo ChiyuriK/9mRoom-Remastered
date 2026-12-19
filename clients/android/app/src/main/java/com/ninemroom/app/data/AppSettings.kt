@@ -5,8 +5,29 @@ import java.util.UUID
 
 enum class ThemeMode(val label: String) {
     SYSTEM("跟随系统"),
-    LIGHT("浅色"),
-    DARK("深色"),
+    LIGHT("日间模式"),
+    DARK("夜间模式"),
+}
+
+enum class ThemePreset(
+    val id: String,
+    val label: String,
+    val subtitle: String,
+    val lightBg: Long,
+    val lightAccent: Long,
+    val darkAccent: Long,
+    val darkBg: Long,
+) {
+    SAKURA("sakura", "樱雾柔粉", "温柔玫瑰樱 · 日/夜双调", 0xFFFFF7FA, 0xFFD24B7E, 0xFFFFAAD0, 0xFF161115),
+    STARRY("starry", "深夜星室", "星海靛青 · 沉静书房", 0xFFF8F9FF, 0xFF3D5BA9, 0xFFA8C0FF, 0xFF0F131C),
+    MATCHA("matcha", "日系纸墨", "暖米松烟 · 久看不累", 0xFFFAF8F2, 0xFF36694E, 0xFF9CD4B4, 0xFF121613),
+    STRATEGY("strategy", "战术黑金", "羊皮勋章金 · 国策质感", 0xFFFAF7F0, 0xFF8C6216, 0xFFECC373, 0xFF141310),
+    ;
+
+    companion object {
+        fun fromId(id: String?): ThemePreset =
+            entries.firstOrNull { it.id.equals(id, ignoreCase = true) } ?: SAKURA
+    }
 }
 
 class AppSettings(context: Context) {
@@ -45,7 +66,7 @@ class AppSettings(context: Context) {
         set(value) = preferences.edit().putBoolean("notify_focus_done", value).apply()
 
     var dynamicColor: Boolean
-        get() = preferences.getBoolean("dynamic_color", true)
+        get() = preferences.getBoolean("dynamic_color", false)
         set(value) = preferences.edit().putBoolean("dynamic_color", value).apply()
 
     var themeMode: ThemeMode
@@ -55,6 +76,10 @@ class AppSettings(context: Context) {
             )
         }.getOrDefault(ThemeMode.SYSTEM)
         set(value) = preferences.edit().putString("theme_mode", value.name).apply()
+
+    var themePreset: ThemePreset
+        get() = ThemePreset.fromId(preferences.getString("theme_preset", ThemePreset.SAKURA.id))
+        set(value) = preferences.edit().putString("theme_preset", value.id).apply()
 
     var appIcon: AppIconVariant
         get() = AppIconVariant.fromId(preferences.getString("app_icon", AppIconVariant.STANDARD.id))

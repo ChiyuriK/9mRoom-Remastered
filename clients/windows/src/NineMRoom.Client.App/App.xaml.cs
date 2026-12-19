@@ -16,11 +16,7 @@ public partial class App : WpfApplication
         base.OnStartup(e);
         ShutdownMode = ShutdownMode.OnExplicitShutdown;
         _settings = SettingsStore.Load();
-        ThemeService.Apply(_settings.Theme);
-        if (!ThemeService.IsLight(_settings.Theme))
-        {
-            NativeTheme.EnableDarkMenus();
-        }
+        ThemeService.Apply(_settings.Theme, _settings.ThemePreset);
 
         _singleInstance = new SingleInstance();
         _isPrimary = _singleInstance.IsFirst;

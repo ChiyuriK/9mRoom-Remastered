@@ -73,6 +73,7 @@ import com.ninemroom.app.RoomViewModel
 import com.ninemroom.app.data.AppSettings
 import com.ninemroom.app.data.ConnectionStatus
 import com.ninemroom.app.data.ThemeMode
+import com.ninemroom.app.data.ThemePreset
 import com.ninemroom.app.data.UpdateChecker
 import com.ninemroom.app.data.UpdateInfo
 import com.ninemroom.app.feature.apps.AppRulesScreen
@@ -165,7 +166,9 @@ private fun openBackgroundSettings(context: Context) {    val candidates = listO
 fun NineRoomApp(
     dynamicColor: Boolean,
     themeMode: ThemeMode,
+    themePreset: ThemePreset,
     onThemeModeChange: (ThemeMode) -> Unit,
+    onThemePresetChange: (ThemePreset) -> Unit,
     onDynamicColorChange: (Boolean) -> Unit,
     roomViewModel: RoomViewModel = viewModel(),
 ) {
@@ -420,7 +423,9 @@ fun NineRoomApp(
                         SettingsScreen(
                             dynamicColor = dynamicColor,
                             themeMode = themeMode,
+                            themePreset = themePreset,
                             onThemeModeChange = onThemeModeChange,
+                            onThemePresetChange = onThemePresetChange,
                             onDynamicColorChange = onDynamicColorChange,
                             onOpenAppRules = { navController.navigate(Destination.Apps.route) },
                             onOpenUsageStats = { navController.navigate(Destination.Usage.route) },

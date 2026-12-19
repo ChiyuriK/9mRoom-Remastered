@@ -4,9 +4,11 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -18,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
@@ -34,6 +37,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -56,6 +60,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -67,6 +72,7 @@ import com.ninemroom.app.data.AppIconVariant
 import com.ninemroom.app.data.AppSettings
 import com.ninemroom.app.data.ConnectionStatus
 import com.ninemroom.app.data.ThemeMode
+import com.ninemroom.app.data.ThemePreset
 import com.ninemroom.app.data.UpdateChecker
 import com.ninemroom.app.data.UpdateInfo
 import com.ninemroom.app.ui.InAppUpdateDialog
@@ -78,7 +84,9 @@ import kotlinx.coroutines.withContext
 fun SettingsScreen(
     dynamicColor: Boolean,
     themeMode: ThemeMode,
+    themePreset: ThemePreset,
     onThemeModeChange: (ThemeMode) -> Unit,
+    onThemePresetChange: (ThemePreset) -> Unit,
     onDynamicColorChange: (Boolean) -> Unit,
     onOpenAppRules: () -> Unit,
     onOpenUsageStats: () -> Unit,
@@ -367,16 +375,121 @@ fun SettingsScreen(
             val appSettings = remember { AppSettings(context) }
             var currentIcon by remember { mutableStateOf(AppIconSwitcher.current(context)) }
             SettingsCard("外观", Icons.Outlined.ColorLens) {
+                Text(
+                    "明暗模式",
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 4.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    ThemeMode.entries.forEach { mode ->
+                        FilterChip(
+                            selected = themeMode == mode,
+                            onClick = { onThemeModeChange(mode) },
+                            label = { Text(mode.label) },
+                        )
+                    }
+                }
+                HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+                Text(
+                    "主题配色预设",
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+                Text(
+                    "四套精调配色均独立适配日间与夜间模式",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 6.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    ThemePreset.entries.chunked(2).forEach { pair ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            pair.forEach { preset ->
+                                val selected = !dynamicColor && themePreset == preset
+                                Surface(
+                                    shape = RoundedCornerShape(14.dp),
+                                    color = if (selected) {
+                                        MaterialTheme.colorScheme.primaryContainer
+                                    } else {
+                                        MaterialTheme.colorScheme.surfaceContainer
+                                    },
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .border(
+                                            width = if (selected) 1.5.dp else 1.dp,
+                                            color = if (selected) {
+                                                MaterialTheme.colorScheme.primary
+                                            } else {
+                                                MaterialTheme.colorScheme.outlineVariant
+                                            },
+                                            shape = RoundedCornerShape(14.dp),
+                                        )
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .clickable { onThemePresetChange(preset) },
+                                ) {
+                                    Column(
+                                        modifier = Modifier.padding(10.dp),
+                                        verticalArrangement = Arrangement.spacedBy(5.dp),
+                                    ) {
+                                        Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(14.dp)
+                                                    .clip(CircleShape)
+                                                    .background(Color(preset.lightBg))
+                                                    .border(0.8.dp, Color(0x33000000), CircleShape),
+                                            )
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(14.dp)
+                                                    .clip(CircleShape)
+                                                    .background(Color(preset.lightAccent)),
+                                            )
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(14.dp)
+                                                    .clip(CircleShape)
+                                                    .background(Color(preset.darkAccent)),
+                                            )
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(14.dp)
+                                                    .clip(CircleShape)
+                                                    .background(Color(preset.darkBg))
+                                                    .border(0.8.dp, Color(0x44FFFFFF), CircleShape),
+                                            )
+                                        }
+                                        Text(
+                                            preset.label,
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.SemiBold,
+                                        )
+                                        Text(
+                                            preset.subtitle,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
                 SettingSwitch(
-                    title = "动态取色",
-                    description = "Android 12+ 跟随壁纸配色",
+                    title = "系统动态取色（Material You）",
+                    description = "Android 12+ 开启后将覆盖内置预设，跟随壁纸取色",
                     checked = dynamicColor,
                     onCheckedChange = onDynamicColorChange,
-                )
-                SettingAction(
-                    title = "主题模式",
-                    description = themeMode.label,
-                    onClick = { showThemeDialog = true },
                 )
                 HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
                 Text(

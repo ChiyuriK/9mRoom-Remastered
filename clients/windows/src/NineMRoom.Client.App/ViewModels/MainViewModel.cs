@@ -541,25 +541,100 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         }
     }
 
-    public bool UseLightTheme
+    public string ThemeMode
     {
-        get => ThemeService.IsLight(_settings.Theme);
+        get => ThemeService.NormalizeMode(_settings.Theme);
         set
         {
-            var theme = value ? "light" : "dark";
-            if (string.Equals(_settings.Theme, theme, StringComparison.OrdinalIgnoreCase))
+            var normalized = ThemeService.NormalizeMode(value);
+            if (string.Equals(_settings.Theme, normalized, StringComparison.OrdinalIgnoreCase))
             {
                 return;
             }
 
-            _settings.Theme = theme;
+            _settings.Theme = normalized;
             SettingsStore.Save(_settings);
+            ThemeService.ApplyLive(_settings.Theme, _settings.ThemePreset);
             OnPropertyChanged();
+            OnPropertyChanged(nameof(UseLightTheme));
+            OnPropertyChanged(nameof(IsSystemTheme));
+            OnPropertyChanged(nameof(IsLightTheme));
+            OnPropertyChanged(nameof(IsDarkTheme));
             OnPropertyChanged(nameof(ThemeRestartHint));
         }
     }
 
-    public string ThemeRestartHint => "主题在下次启动时生效";
+    public bool IsSystemTheme
+    {
+        get => ThemeMode == ThemeService.ModeSystem;
+        set { if (value) ThemeMode = ThemeService.ModeSystem; }
+    }
+
+    public bool IsLightTheme
+    {
+        get => ThemeMode == ThemeService.ModeLight;
+        set { if (value) ThemeMode = ThemeService.ModeLight; }
+    }
+
+    public bool IsDarkTheme
+    {
+        get => ThemeMode == ThemeService.ModeDark;
+        set { if (value) ThemeMode = ThemeService.ModeDark; }
+    }
+
+    public bool UseLightTheme
+    {
+        get => ThemeService.IsLight(_settings.Theme);
+        set => ThemeMode = value ? ThemeService.ModeLight : ThemeService.ModeDark;
+    }
+
+    public string ThemePreset
+    {
+        get => ThemeService.NormalizePreset(_settings.ThemePreset);
+        set
+        {
+            var normalized = ThemeService.NormalizePreset(value);
+            if (string.Equals(_settings.ThemePreset, normalized, StringComparison.OrdinalIgnoreCase))
+            {
+                return;
+            }
+
+            _settings.ThemePreset = normalized;
+            SettingsStore.Save(_settings);
+            ThemeService.ApplyLive(_settings.Theme, _settings.ThemePreset);
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(IsSakuraPreset));
+            OnPropertyChanged(nameof(IsStarryPreset));
+            OnPropertyChanged(nameof(IsMatchaPreset));
+            OnPropertyChanged(nameof(IsStrategyPreset));
+        }
+    }
+
+    public bool IsSakuraPreset
+    {
+        get => ThemePreset == ThemeService.PresetSakura;
+        set { if (value) ThemePreset = ThemeService.PresetSakura; }
+    }
+
+    public bool IsStarryPreset
+    {
+        get => ThemePreset == ThemeService.PresetStarry;
+        set { if (value) ThemePreset = ThemeService.PresetStarry; }
+    }
+
+    public bool IsMatchaPreset
+    {
+        get => ThemePreset == ThemeService.PresetMatcha;
+        set { if (value) ThemePreset = ThemeService.PresetMatcha; }
+    }
+
+    public bool IsStrategyPreset
+    {
+        get => ThemePreset == ThemeService.PresetStrategy;
+        set { if (value) ThemePreset = ThemeService.PresetStrategy; }
+    }
+
+    public string ThemeRestartHint => "所有配色预设均完整适配日间 / 夜间模式，点击即实时切换，无需重启。";
 
     public event Action<string>? AppIconChanged;
 

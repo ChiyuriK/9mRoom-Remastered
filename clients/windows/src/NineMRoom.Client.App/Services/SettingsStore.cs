@@ -12,7 +12,8 @@ public sealed class AppSettings
     public string Name { get; set; } = Environment.UserName;
     public string ClientId { get; set; } = string.Empty;
     public bool AutoStart { get; set; }
-    public string Theme { get; set; } = "dark";
+    public string Theme { get; set; } = "system";
+    public string ThemePreset { get; set; } = "sakura";
     public string AppIcon { get; set; } = "standard";
     public bool CloseToTray { get; set; } = true;
     public bool NavRailCollapsed { get; set; }

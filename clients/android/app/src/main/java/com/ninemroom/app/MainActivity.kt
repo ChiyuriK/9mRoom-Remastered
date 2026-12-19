@@ -12,6 +12,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import com.ninemroom.app.data.AppSettings
 import com.ninemroom.app.data.ThemeMode
+import com.ninemroom.app.data.ThemePreset
 import com.ninemroom.app.ui.NineRoomApp
 import com.ninemroom.app.ui.theme.NineRoomTheme
 
@@ -23,18 +24,32 @@ class MainActivity : ComponentActivity() {
             val settings = remember { AppSettings(applicationContext) }
             var dynamicColor by rememberSaveable { mutableStateOf(settings.dynamicColor) }
             var themeMode by rememberSaveable { mutableStateOf(settings.themeMode) }
+            var themePreset by rememberSaveable { mutableStateOf(settings.themePreset) }
             val darkTheme = when (themeMode) {
                 ThemeMode.SYSTEM -> isSystemInDarkTheme()
                 ThemeMode.LIGHT -> false
                 ThemeMode.DARK -> true
             }
-            NineRoomTheme(darkTheme = darkTheme, dynamicColor = dynamicColor) {
+            NineRoomTheme(
+                darkTheme = darkTheme,
+                dynamicColor = dynamicColor,
+                preset = themePreset,
+            ) {
                 NineRoomApp(
                     dynamicColor = dynamicColor,
                     themeMode = themeMode,
+                    themePreset = themePreset,
                     onThemeModeChange = {
                         settings.themeMode = it
                         themeMode = it
+                    },
+                    onThemePresetChange = {
+                        settings.themePreset = it
+                        themePreset = it
+                        if (dynamicColor) {
+                            settings.dynamicColor = false
+                            dynamicColor = false
+                        }
                     },
                     onDynamicColorChange = {
                         settings.dynamicColor = it
@@ -45,4 +60,3 @@ class MainActivity : ComponentActivity() {
         }
     }
 }
-
