@@ -11,7 +11,7 @@
     <RootNamespace>NineMRoom.Client.App</RootNamespace>
     <PlatformTarget>x64</PlatformTarget>
     <ApplicationIcon>..\..\..\..\packaging\9mRoom.ico</ApplicationIcon>
-    <Version>1.3.2</Version>
+    <Version>1.3.3</Version>
     <Company>朔月 / ChiyuriK</Company>
     <Product>9mRoom ~ Remastered</Product>
     <AssemblyTitle>9mRoom ~ Remastered</AssemblyTitle>

@@ -34,6 +34,28 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.FormatListBulleted
+import androidx.compose.material.icons.outlined.AccountTree
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Anchor
+import androidx.compose.material.icons.outlined.Balance
+import androidx.compose.material.icons.outlined.Bolt
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.ContentCut
+import androidx.compose.material.icons.outlined.EventAvailable
+import androidx.compose.material.icons.outlined.Explore
+import androidx.compose.material.icons.outlined.HelpOutline
+import androidx.compose.material.icons.outlined.HourglassEmpty
+import androidx.compose.material.icons.outlined.Layers
+import androidx.compose.material.icons.outlined.Link
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.PlayArrow
+import androidx.compose.material.icons.outlined.Remove
+import androidx.compose.material.icons.outlined.Shield
+import androidx.compose.material.icons.outlined.TrackChanges
+import androidx.compose.material.icons.outlined.WarningAmber
+import androidx.compose.material.icons.outlined.WorkspacePremium
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -41,6 +63,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -161,20 +184,32 @@ fun DisciplineScreen(
                 FilterChip(
                     selected = section == "ctdp",
                     onClick = { section = "ctdp" },
-                    label = { Text("⛓️ 任务链") },
+                    leadingIcon = {
+                        Icon(Icons.Outlined.Link, contentDescription = null, modifier = Modifier.size(16.dp))
+                    },
+                    label = { Text("任务链") },
                 )
                 FilterChip(
                     selected = section == "rsip",
                     onClick = { section = "rsip" },
-                    label = { Text("🌳 国策树") },
+                    leadingIcon = {
+                        Icon(Icons.Outlined.AccountTree, contentDescription = null, modifier = Modifier.size(16.dp))
+                    },
+                    label = { Text("国策树") },
                 )
             }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
+                Box(
+                    modifier = Modifier
+                        .size(7.dp)
+                        .clip(CircleShape)
+                        .background(if (hasSyncKey) Color(0xFF2E9E6E) else MaterialTheme.colorScheme.outline),
+                )
                 Text(
-                    if (hasSyncKey) "● 自动同步" else "本机模式",
+                    if (hasSyncKey) "自动同步" else "本机模式",
                     style = MaterialTheme.typography.labelSmall,
                     color = if (hasSyncKey) Color(0xFF2E9E6E) else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -182,7 +217,9 @@ fun DisciplineScreen(
                     onClick = { showGuide = true },
                     contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
                 ) {
-                    Text("? 图解", fontSize = 12.sp)
+                    Icon(Icons.Outlined.HelpOutline, contentDescription = null, modifier = Modifier.size(15.dp))
+                    Spacer(modifier = Modifier.width(3.dp))
+                    Text("原理图解", fontSize = 12.sp)
                 }
             }
         }
@@ -289,7 +326,12 @@ fun DisciplineScreen(
         var reason by remember(nodeId) { mutableStateOf(defaultReason.ifBlank { "未能遵守该国策约定" }) }
         AlertDialog(
             onDismissRequest = { pruneTarget = null },
-            title = { Text("✂️ 栈式连坐剪枝确认") },
+            title = {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Icon(Icons.Outlined.ContentCut, contentDescription = null, tint = Color(0xFFD64550))
+                    Text("连坐剪枝确认")
+                }
+            },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
@@ -356,9 +398,14 @@ private fun CtdpTab(
                 val remSec = (totalSec - elapsedSec).coerceAtLeast(0)
                 val progress = (elapsedSec.toFloat() / totalSec.toFloat()).coerceIn(0f, 1f)
                 val phaseLabel = when (active.phase) {
-                    "booking" -> "⏳ 预约倒计时 · ${activeChain.bookingSignal}"
-                    "probe" -> "🔍 侦查试探中（可转正或无罪退出）"
-                    else -> "⚔️ ${activeChain.unitType} · 神圣座位进行中"
+                    "booking" -> "预约缓冲中 · ${activeChain.bookingSignal}"
+                    "probe" -> "侦查试探中（可转正为主链，也可直接结束试探）"
+                    else -> "${activeChain.unitType} · 神圣座位专注中"
+                }
+                val phaseIcon = when (active.phase) {
+                    "booking" -> Icons.Outlined.HourglassEmpty
+                    "probe" -> Icons.Outlined.Explore
+                    else -> Icons.Outlined.Bolt
                 }
 
                 Card(
@@ -366,14 +413,17 @@ private fun CtdpTab(
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(phaseLabel, style = MaterialTheme.typography.labelMedium)
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Icon(phaseIcon, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Text(phaseLabel, style = MaterialTheme.typography.labelMedium)
+                        }
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
-                                "${activeChain.icon} ${activeChain.name}",
+                                activeChain.name,
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                             )
@@ -401,7 +451,11 @@ private fun CtdpTab(
                                         onStatusChanged()
                                         onMessage(m)
                                     },
-                                ) { Text("立即落座进入主链") }
+                                ) {
+                                    Icon(Icons.Outlined.PlayArrow, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Spacer(modifier = Modifier.width(4.dp))
+                                    Text("立即落座开始")
+                                }
 
                                 "probe" -> {
                                     Button(
@@ -417,7 +471,7 @@ private fun CtdpTab(
                                             onStatusChanged()
                                             onMessage(m)
                                         },
-                                    ) { Text("无罪退出") }
+                                    ) { Text("结束试探（不计断链）") }
                                 }
 
                                 else -> {
@@ -427,9 +481,15 @@ private fun CtdpTab(
                                             onStatusChanged()
                                             onMessage(m)
                                         },
-                                    ) { Text("✓ 完成节点") }
+                                    ) {
+                                        Icon(Icons.Outlined.Check, contentDescription = null, modifier = Modifier.size(16.dp))
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        Text("完成本节")
+                                    }
                                     OutlinedButton(onClick = { onOpenVerdict(activeChain) }) {
-                                        Text("⚖️ 申请判例")
+                                        Icon(Icons.Outlined.Balance, contentDescription = null, modifier = Modifier.size(16.dp))
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        Text("申请判例")
                                     }
                                 }
                             }
@@ -460,7 +520,10 @@ private fun CtdpTab(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
-                            Text("⚖️ 专注监考触发 · 下必为例", fontWeight = FontWeight.Bold)
+                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                Icon(Icons.Outlined.Balance, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Text("专注监考触发 · 下必为例", fontWeight = FontWeight.Bold)
+                            }
                             Text(
                                 "切入「${autoVerdict.appName}」已达 ${autoVerdict.exceededSeconds}s",
                                 style = MaterialTheme.typography.bodySmall,
@@ -484,7 +547,9 @@ private fun CtdpTab(
             ) {
                 Text("任务链", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 Button(onClick = { onEditChain(CtdpChain(name = "")) }) {
-                    Text("+ 新建")
+                    Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(modifier = Modifier.width(4.dp))
+                    Text("新建任务链")
                 }
             }
         }
@@ -497,8 +562,13 @@ private fun CtdpTab(
             }
             val roleLabel = when (chain.role) {
                 "elite" -> "精英主链"
-                "heir" -> "👑 储君链"
+                "heir" -> "储君链"
                 else -> "普通链"
+            }
+            val roleIcon = when (chain.role) {
+                "elite" -> Icons.Outlined.Bolt
+                "heir" -> Icons.Outlined.WorkspacePremium
+                else -> Icons.Outlined.TrackChanges
             }
             val guardDesc = when (chain.focusGuard.mode) {
                 "blacklist" -> "黑名单：${chain.focusGuard.categories.joinToString("/") { DisciplineCatalog.categoryLabel(it) }}（宽限 ${chain.focusGuard.graceSeconds}s）"
@@ -525,11 +595,28 @@ private fun CtdpTab(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Text(
-                                "${chain.icon} ${chain.name}",
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold,
-                            )
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                modifier = Modifier.weight(1f),
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(28.dp)
+                                        .clip(CircleShape)
+                                        .background(accent.copy(alpha = 0.16f)),
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Icon(roleIcon, contentDescription = null, modifier = Modifier.size(16.dp), tint = accent)
+                                }
+                                Text(
+                                    chain.name,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
                             Text(
                                 DisciplineCatalog.formatHierarchy(chain.nodeCount),
                                 style = MaterialTheme.typography.labelLarge,
@@ -538,7 +625,7 @@ private fun CtdpTab(
                             )
                         }
                         Text(
-                            "${chain.unitType} · $roleLabel · ${chain.durationMinutes}m · 最高 #${chain.bestNodeCount} · 判例 ${chain.precedents.size}",
+                            "${chain.unitType} · $roleLabel · 专注 ${chain.durationMinutes} 分 · 最高 #${chain.bestNodeCount} · 判例 ${chain.precedents.size}",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -563,7 +650,11 @@ private fun CtdpTab(
                                     onMessage(m)
                                 },
                                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
-                            ) { Text("▶ 开始", fontSize = 12.sp) }
+                            ) {
+                                Icon(Icons.Outlined.PlayArrow, contentDescription = null, modifier = Modifier.size(15.dp))
+                                Spacer(modifier = Modifier.width(3.dp))
+                                Text("开始专注", fontSize = 12.sp)
+                            }
                             if (chain.bookingEnabled) {
                                 FilledTonalButton(
                                     onClick = {
@@ -572,7 +663,11 @@ private fun CtdpTab(
                                         onMessage(m)
                                     },
                                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                                ) { Text("⏳ 预约 ${chain.bookingDelayMinutes}m", fontSize = 12.sp) }
+                                ) {
+                                    Icon(Icons.Outlined.HourglassEmpty, contentDescription = null, modifier = Modifier.size(14.dp))
+                                    Spacer(modifier = Modifier.width(3.dp))
+                                    Text("预约 ${chain.bookingDelayMinutes}m", fontSize = 12.sp)
+                                }
                             }
                             if (chain.allowProbeMode) {
                                 OutlinedButton(
@@ -582,12 +677,20 @@ private fun CtdpTab(
                                         onMessage(m)
                                     },
                                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                                ) { Text("🔍 ${chain.probeMinutes}m 侦查", fontSize = 12.sp) }
+                                ) {
+                                    Icon(Icons.Outlined.Explore, contentDescription = null, modifier = Modifier.size(14.dp))
+                                    Spacer(modifier = Modifier.width(3.dp))
+                                    Text("试探 ${chain.probeMinutes}m", fontSize = 12.sp)
+                                }
                             }
                             OutlinedButton(
                                 onClick = { onOpenVerdict(chain) },
                                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                            ) { Text("⚖️ 裁决", fontSize = 12.sp) }
+                            ) {
+                                Icon(Icons.Outlined.Balance, contentDescription = null, modifier = Modifier.size(14.dp))
+                                Spacer(modifier = Modifier.width(3.dp))
+                                Text("裁决", fontSize = 12.sp)
+                            }
                             TextButton(onClick = { onEditChain(chain) }) { Text("编辑", fontSize = 12.sp) }
                             TextButton(
                                 onClick = {
@@ -606,7 +709,10 @@ private fun CtdpTab(
         if (allPrecedents.isNotEmpty()) {
             item {
                 HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
-                Text("📜 下必为例 · 判例法典", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Icon(Icons.Outlined.Balance, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Text("下必为例 · 判例法典", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                }
             }
             items(allPrecedents, key = { it.second.id }) { (chain, prec) ->
                 Card(
@@ -688,11 +794,19 @@ private fun RsipTab(
                                     onMessage(msg)
                                 },
                                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
-                            ) { Text("结算", fontSize = 12.sp) }
+                            ) {
+                                Icon(Icons.Outlined.EventAvailable, contentDescription = null, modifier = Modifier.size(14.dp))
+                                Spacer(modifier = Modifier.width(3.dp))
+                                Text("结算", fontSize = 12.sp)
+                            }
                             Button(
                                 onClick = { onCreateOrEditNode(RsipNode(), true) },
                                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
-                            ) { Text("+ 新增", fontSize = 12.sp) }
+                            ) {
+                                Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(15.dp))
+                                Spacer(modifier = Modifier.width(2.dp))
+                                Text("新增", fontSize = 12.sp)
+                            }
                         }
                     }
 
@@ -702,7 +816,7 @@ private fun RsipTab(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text("限增1/日", style = MaterialTheme.typography.labelMedium)
+                            Text("每日限增 1 项", style = MaterialTheme.typography.labelMedium)
                             Switch(
                                 checked = state.strictDailyOneLimit,
                                 onCheckedChange = {
@@ -710,8 +824,9 @@ private fun RsipTab(
                                 },
                             )
                         }
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            Text("🛡️ 隔舱", style = MaterialTheme.typography.labelMedium)
+                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                            Icon(Icons.Outlined.Lock, contentDescription = null, modifier = Modifier.size(15.dp))
+                            Text("水密隔舱", style = MaterialTheme.typography.labelMedium)
                             Switch(
                                 checked = state.watertight.active,
                                 onCheckedChange = { active ->
@@ -744,10 +859,13 @@ private fun RsipTab(
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("⚠️ 自动规则触线：${alert.nodeTitle}", fontWeight = FontWeight.Bold)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Icon(Icons.Outlined.WarningAmber, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Text("自动规则触线：${alert.nodeTitle}", fontWeight = FontWeight.Bold)
+                    }
                     Text(alert.reason, style = MaterialTheme.typography.bodySmall)
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(onClick = { onRequestPrune(alert.nodeId, alert.reason) }) { Text("剪枝裁决") }
+                        Button(onClick = { onRequestPrune(alert.nodeId, alert.reason) }) { Text("处理违约") }
                         TextButton(onClick = { store.dismissAlert(alert.nodeId, alert.date) }) { Text("忽略今日") }
                     }
                 }
@@ -778,12 +896,18 @@ private fun RsipTab(
                         FilterChip(
                             selected = viewMode == "tree",
                             onClick = { viewMode = "tree" },
-                            label = { Text("🌲 国策树图", fontSize = 12.sp) },
+                            leadingIcon = {
+                                Icon(Icons.Outlined.AccountTree, contentDescription = null, modifier = Modifier.size(15.dp))
+                            },
+                            label = { Text("国策树图", fontSize = 12.sp) },
                         )
                         FilterChip(
                             selected = viewMode == "list",
                             onClick = { viewMode = "list" },
-                            label = { Text("📋 列表", fontSize = 12.sp) },
+                            leadingIcon = {
+                                Icon(Icons.AutoMirrored.Outlined.FormatListBulleted, contentDescription = null, modifier = Modifier.size(15.dp))
+                            },
+                            label = { Text("列表", fontSize = 12.sp) },
                         )
                     }
                     if (viewMode == "tree") {
@@ -794,12 +918,12 @@ private fun RsipTab(
                             OutlinedButton(
                                 onClick = { zoom = (zoom - 0.15f).coerceIn(0.65f, 1.35f) },
                                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
-                            ) { Text("－", fontSize = 12.sp) }
+                            ) { Icon(Icons.Outlined.Remove, contentDescription = "缩小", modifier = Modifier.size(14.dp)) }
                             Text("${(zoom * 100).toInt()}%", style = MaterialTheme.typography.labelMedium)
                             OutlinedButton(
                                 onClick = { zoom = (zoom + 0.15f).coerceIn(0.65f, 1.35f) },
                                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
-                            ) { Text("＋", fontSize = 12.sp) }
+                            ) { Icon(Icons.Outlined.Add, contentDescription = "放大", modifier = Modifier.size(14.dp)) }
                         }
                     }
                 }
@@ -911,7 +1035,11 @@ private fun RsipTab(
                                         onClick = { onCreateOrEditNode(n, false) },
                                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
                                     ) { Text("编辑", fontSize = 12.sp) }
-                                    TextButton(onClick = { onRequestPrune(n.id, "") }) { Text("✂️ 违约剪枝", fontSize = 12.sp) }
+                                    TextButton(onClick = { onRequestPrune(n.id, "") }) {
+                                        Icon(Icons.Outlined.ContentCut, contentDescription = null, modifier = Modifier.size(14.dp))
+                                        Spacer(modifier = Modifier.width(3.dp))
+                                        Text("记录违约", fontSize = 12.sp)
+                                    }
                                 }
                             }
                         }
@@ -1174,7 +1302,7 @@ private fun ChainEditorDialog(
                     OutlinedTextField(
                         value = duration,
                         onValueChange = { duration = it.filter(Char::isDigit) },
-                        label = { Text("主链(分)") },
+                        label = { Text("专注时长（分）") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         singleLine = true,
                         modifier = Modifier.weight(1f),
@@ -1182,7 +1310,7 @@ private fun ChainEditorDialog(
                     OutlinedTextField(
                         value = probeMin,
                         onValueChange = { probeMin = it.filter(Char::isDigit) },
-                        label = { Text("侦查(分)") },
+                        label = { Text("试探时长（分）") },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         singleLine = true,
                         modifier = Modifier.weight(1f),
@@ -1193,7 +1321,7 @@ private fun ChainEditorDialog(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text("启用预约辅助链")
+                    Text("启用预约缓冲")
                     Switch(checked = bookingEnabled, onCheckedChange = { bookingEnabled = it })
                 }
                 if (bookingEnabled) {
@@ -1208,7 +1336,7 @@ private fun ChainEditorDialog(
                         OutlinedTextField(
                             value = bookingDelay,
                             onValueChange = { bookingDelay = it.filter(Char::isDigit) },
-                            label = { Text("延时(分)") },
+                            label = { Text("缓冲（分）") },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             singleLine = true,
                             modifier = Modifier.weight(1f),
@@ -1318,7 +1446,12 @@ private fun VerdictDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("⚖️ 下必为例 · 二元裁决") },
+        title = {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Icon(Icons.Outlined.Balance, contentDescription = null)
+                Text("下必为例 · 裁决")
+            }
+        },
         text = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
@@ -1329,7 +1462,7 @@ private fun VerdictDialog(
                 OutlinedTextField(
                     value = ruleText,
                     onValueChange = { ruleText = it },
-                    label = { Text("若允许：判例规则描述") },
+                    label = { Text("若允许：例外判例描述") },
                     modifier = Modifier.fillMaxWidth(),
                 )
                 OutlinedTextField(
@@ -1340,7 +1473,7 @@ private fun VerdictDialog(
                     modifier = Modifier.fillMaxWidth(),
                 )
                 if (heirs.isNotEmpty()) {
-                    Text("若判断裂，可选储君继承：", style = MaterialTheme.typography.labelMedium)
+                    Text("若判定断链，可选储君继承：", style = MaterialTheme.typography.labelMedium)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         FilterChip(
                             selected = selectedHeirId == null,
@@ -1351,7 +1484,10 @@ private fun VerdictDialog(
                             FilterChip(
                                 selected = selectedHeirId == h.id,
                                 onClick = { selectedHeirId = h.id },
-                                label = { Text("👑 ${h.name} (#${h.nodeCount})", fontSize = 11.sp) },
+                                leadingIcon = {
+                                    Icon(Icons.Outlined.WorkspacePremium, contentDescription = null, modifier = Modifier.size(14.dp))
+                                },
+                                label = { Text("${h.name} (#${h.nodeCount})", fontSize = 11.sp) },
                             )
                         }
                     }
@@ -1361,10 +1497,10 @@ private fun VerdictDialog(
         confirmButton = {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp), horizontalAlignment = Alignment.End) {
                 Button(onClick = { onAllowPrecedent(ruleText, appId.takeIf { it.isNotBlank() }) }) {
-                    Text("① 写入判例（永久允许）")
+                    Text("写为例外判例（本链周期放行）")
                 }
                 FilledTonalButton(onClick = { onBreakChain(selectedHeirId) }) {
-                    Text("② 判链断裂${if (selectedHeirId != null) "（储君继位）" else ""}")
+                    Text("判定断链${if (selectedHeirId != null) "（储君继位）" else "（归零）"}")
                 }
             }
         },
@@ -1853,11 +1989,11 @@ private fun RsipFocusTreeCanvas(
                     else -> MaterialTheme.colorScheme.outlineVariant
                 }
                 val typeIcon = when (n.nodeType) {
-                    "semi_passive" -> "⚓"
-                    "active" -> "⚡"
-                    "group" -> "🧩"
-                    "watertight" -> "🚧"
-                    else -> "🛡️"
+                    "semi_passive" -> Icons.Outlined.Anchor
+                    "active" -> Icons.Outlined.Bolt
+                    "group" -> Icons.Outlined.Layers
+                    "watertight" -> Icons.Outlined.Lock
+                    else -> Icons.Outlined.Shield
                 }
                 val internProgress = internalizationProgress(row.internalizationDays)
 
@@ -1893,7 +2029,8 @@ private fun RsipFocusTreeCanvas(
                                         .clip(CircleShape)
                                         .background(dotColor),
                                 )
-                                Text("$typeIcon 稳态 ${n.consecutiveDays}d", fontSize = (10f * zoom).coerceIn(9f, 12f).sp)
+                                Icon(typeIcon, contentDescription = null, modifier = Modifier.size((12f * zoom).coerceIn(10f, 15f).dp), tint = accent)
+                                Text("稳态 ${n.consecutiveDays}d", fontSize = (10f * zoom).coerceIn(9f, 12f).sp)
                             }
                             Box(
                                 modifier = Modifier
@@ -1903,7 +2040,7 @@ private fun RsipFocusTreeCanvas(
                                     .clickable { onAddChild(n) },
                                 contentAlignment = Alignment.Center,
                             ) {
-                                Text("+", fontSize = (11f * zoom).coerceIn(10f, 14f).sp, fontWeight = FontWeight.Bold)
+                                Icon(Icons.Outlined.Add, contentDescription = "添加子国策", modifier = Modifier.size((12f * zoom).coerceIn(10f, 15f).dp))
                             }
                         }
 
@@ -2033,7 +2170,11 @@ private fun RsipSelectedInspectorCard(
                     Button(
                         onClick = onAddChild,
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
-                    ) { Text("+ 向下扩展子国策", fontSize = 12.sp) }
+                    ) {
+                        Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(15.dp))
+                        Spacer(modifier = Modifier.width(3.dp))
+                        Text("扩展子国策", fontSize = 12.sp)
+                    }
                     FilledTonalButton(
                         onClick = onEdit,
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
@@ -2041,7 +2182,11 @@ private fun RsipSelectedInspectorCard(
                     OutlinedButton(
                         onClick = onPrune,
                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
-                    ) { Text("✂️ 违约剪枝", fontSize = 12.sp) }
+                    ) {
+                        Icon(Icons.Outlined.ContentCut, contentDescription = null, modifier = Modifier.size(14.dp))
+                        Spacer(modifier = Modifier.width(3.dp))
+                        Text("记录违约", fontSize = 12.sp)
+                    }
                 }
             }
         }

@@ -40,6 +40,7 @@ public sealed record OptionItem(string Key, string Label);
 public sealed record CtdpChainDisplayItem(
     string Id,
     string Icon,
+    MaterialDesignThemes.Wpf.PackIconKind IconKind,
     string Name,
     string UnitType,
     string RoleLabel,
@@ -97,6 +98,7 @@ public sealed record RsipGraphNodeItem(
     double Height,
     string Title,
     string ShortDescription,
+    MaterialDesignThemes.Wpf.PackIconKind TypeIconKind,
     string TypeBadge,
     MediaBrush AccentBrush,
     MediaBrush HeaderTintBrush,
@@ -142,7 +144,8 @@ public sealed class DisciplineViewModel : ObservableObject, IDisposable
     private bool _disposed;
     private bool _phaseFinishedNotified;
     private bool _isSyncing;
-    private string _syncStatusText = "本机离线模式（在「统计」页绑定同步码即可跨端同步）";
+    private string _syncStatusText = "本机模式";
+    private string _syncStatusToolTip = "在「统计」页绑定同步码后，任务链与国策树将自动跨端同步";
 
     // ==================== CTDP 活跃态 ====================
     private bool _hasActiveSession;
@@ -334,12 +337,14 @@ public sealed class DisciplineViewModel : ObservableObject, IDisposable
 
         if (HasSyncKey)
         {
-            _syncStatusText = "自动同步已开启";
+            _syncStatusText = "自动同步";
+            _syncStatusToolTip = "已绑定同步码，改动后自动双向同步";
             _ = SyncNowAsync(silent: true);
         }
         else
         {
-            _syncStatusText = "本机离线（在「统计」页绑定同步码即可自动跨端同步）";
+            _syncStatusText = "本机模式";
+            _syncStatusToolTip = "在「统计」页绑定同步码后，任务链与国策树将自动跨端同步";
         }
     }
 
@@ -371,6 +376,7 @@ public sealed class DisciplineViewModel : ObservableObject, IDisposable
     public bool HasSyncKey => !string.IsNullOrWhiteSpace(_settings.SyncKey);
     public bool IsSyncing { get => _isSyncing; private set => SetProperty(ref _isSyncing, value); }
     public string SyncStatusText { get => _syncStatusText; private set => SetProperty(ref _syncStatusText, value); }
+    public string SyncStatusToolTip { get => _syncStatusToolTip; private set => SetProperty(ref _syncStatusToolTip, value); }
 
     public string SelectedSection
     {
@@ -1110,7 +1116,8 @@ public sealed class DisciplineViewModel : ObservableObject, IDisposable
                     finally { _applyingRemoteState = false; }
                 });
 
-            SyncStatusText = $"已自动同步 · {DateTime.Now:HH:mm}";
+            SyncStatusText = $"已同步 · {DateTime.Now:HH:mm}";
+            SyncStatusToolTip = $"上次自动双向同步时间：{DateTime.Now:HH:mm:ss}";
             if (!silent)
             {
                 ToastRequested?.Invoke("同步完成", "CTDP 任务链与 RSIP 国策树已与云端同步。", ToastKind.Success);
@@ -1286,14 +1293,20 @@ public sealed class DisciplineViewModel : ObservableObject, IDisposable
             var roleLabel = chain.Role switch
             {
                 "elite" => "精英主链",
-                "heir" => "👑 储君链",
+                "heir" => "储君链",
                 _ => "普通链"
+            };
+            var iconKind = chain.Role switch
+            {
+                "elite" => MaterialDesignThemes.Wpf.PackIconKind.SwordCross,
+                "heir" => MaterialDesignThemes.Wpf.PackIconKind.CrownOutline,
+                _ => MaterialDesignThemes.Wpf.PackIconKind.Target
             };
             var guardSummary = chain.FocusGuard.Mode switch
             {
-                "blacklist" => $"监考黑名单：{string.Join("/", chain.FocusGuard.Categories.Select(CategoryLabel))}（宽限 {chain.FocusGuard.GraceSeconds}s）",
-                "whitelist" => $"监考白名单：仅允许 {string.Join("/", chain.FocusGuard.Categories.Select(CategoryLabel))}（宽限 {chain.FocusGuard.GraceSeconds}s）",
-                _ => "未开启自动监考"
+                "blacklist" => $"黑名单监考：{string.Join("/", chain.FocusGuard.Categories.Select(CategoryLabel))}（宽限 {chain.FocusGuard.GraceSeconds}s）",
+                "whitelist" => $"白名单监考：仅允许 {string.Join("/", chain.FocusGuard.Categories.Select(CategoryLabel))}（宽限 {chain.FocusGuard.GraceSeconds}s）",
+                _ => "未开启监考"
             };
             var bookingSummary = chain.BookingEnabled
                 ? $"预约：{chain.BookingSignal}（{chain.BookingDelayMinutes}m · 辅助链 #{chain.AuxNodeCount}）"
@@ -1309,12 +1322,13 @@ public sealed class DisciplineViewModel : ObservableObject, IDisposable
             Chains.Add(new CtdpChainDisplayItem(
                 chain.Id,
                 chain.Icon,
+                iconKind,
                 chain.Name,
                 chain.UnitType,
                 roleLabel,
                 string.IsNullOrWhiteSpace(chain.SacredSeat) ? "未设置神圣座位仪式" : $"神圣座位：{chain.SacredSeat}",
                 DisciplinePresets.FormatHierarchy(chain.NodeCount),
-                $"单次 {chain.DurationMinutes}m · 历史最高 #{chain.BestNodeCount} · 判例 {chain.Precedents.Count} 条",
+                $"单次 {chain.DurationMinutes} 分钟 · 最高 #{chain.BestNodeCount} · 判例 {chain.Precedents.Count} 条",
                 guardSummary,
                 bookingSummary,
                 chain.NodeCount,
@@ -1365,12 +1379,12 @@ public sealed class DisciplineViewModel : ObservableObject, IDisposable
         IsActiveProbe = session.Phase == "probe";
         IsActiveFocus = session.Phase == "focus";
 
-        ActiveTitle = $"{chain.Icon} {chain.Name} · {DisciplinePresets.FormatHierarchy(chain.NodeCount)}";
+        ActiveTitle = $"{chain.Name} · {DisciplinePresets.FormatHierarchy(chain.NodeCount)}";
         ActivePhaseBadge = session.Phase switch
         {
-            "booking" => $"⏳ 预约倒计时 · 信号：{chain.BookingSignal}",
-            "probe" => "🔍 侦查试探中（可转正或无罪退出）",
-            _ => $"⚔️ {chain.UnitType} · 神圣座位进行中"
+            "booking" => $"预约缓冲中 · 触发信号：{chain.BookingSignal}",
+            "probe" => "侦查试探中（顺手可转正，随时可结束且不计断链）",
+            _ => $"{chain.UnitType} · 专注进行中"
         };
         ActiveSacredSeat = string.IsNullOrWhiteSpace(chain.SacredSeat) ? "专注当前节点，守住神圣座位" : $"神圣座位：{chain.SacredSeat}";
 
@@ -1711,13 +1725,13 @@ public sealed class DisciplineViewModel : ObservableObject, IDisposable
             var inSubtree = !isSelected && selectedSubtree.Contains(n.Id);
             _lastEvaluations.TryGetValue(n.Id, out var eval);
 
-            var typeBadge = n.NodeType switch
+            var (typeIconKind, typeBadge) = n.NodeType switch
             {
-                "semi_passive" => "⚓ 半被动",
-                "active" => "⚡ 主动",
-                "group" => "🧩 容错组",
-                "watertight" => "🚧 隔舱",
-                _ => "🛡️ 被动"
+                "semi_passive" => (MaterialDesignThemes.Wpf.PackIconKind.Anchor, "锚定"),
+                "active" => (MaterialDesignThemes.Wpf.PackIconKind.LightningBoltOutline, "主动"),
+                "group" => (MaterialDesignThemes.Wpf.PackIconKind.LayersOutline, "容错组"),
+                "watertight" => (MaterialDesignThemes.Wpf.PackIconKind.ShieldLockOutline, "隔舱"),
+                _ => (MaterialDesignThemes.Wpf.PackIconKind.ShieldOutline, "被动")
             };
 
             var (dotHex, statusText) = (eval?.Status ?? "none") switch
@@ -1750,6 +1764,7 @@ public sealed class DisciplineViewModel : ObservableObject, IDisposable
                 cardH,
                 n.Title,
                 shortDesc,
+                typeIconKind,
                 typeBadge,
                 BrushFromHex(n.ColorHex),
                 BrushFromHex(n.ColorHex, isSelected ? 0.24 : 0.14),
