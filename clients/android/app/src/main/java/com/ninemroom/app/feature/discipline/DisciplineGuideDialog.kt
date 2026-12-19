@@ -125,7 +125,7 @@ fun DisciplineGuideDialog(onDismiss: () -> Unit) {
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("1. CTDP 链式时延：预约 · 专注 · 跃迁", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+                        Text("1. CTDP 链式时延：预约 · 专注 · 累加", fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -159,7 +159,7 @@ fun DisciplineGuideDialog(onDismiss: () -> Unit) {
                             )
                             GuideStageChip(
                                 icon = Icons.Outlined.EmojiEvents,
-                                label = if (animProgress > 0.85f) "跃迁 ##" else "#1 → #3",
+                                label = if (animProgress > 0.85f) "#3 达成" else "#1 → #3",
                                 active = stage == 2,
                                 accent = Color(0xFF2E9E6E),
                                 modifier = Modifier.weight(1f),
@@ -176,7 +176,7 @@ fun DisciplineGuideDialog(onDismiss: () -> Unit) {
                             when (stage) {
                                 0 -> "发出预约信号后有 15 分钟缓冲时间，先跨过启动门槛。"
                                 1 -> "落座「神圣座位」，专注监考自动护航，完成一个专注节点。"
-                                else -> "每完成 3 个节点跃迁为一枚高阶勋章 ##，越长越舍不得中断。"
+                                else -> "每完成一节专注，任务链编号持续递增（#1 → #2 → #3…），链条越长越舍不得中断。"
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,

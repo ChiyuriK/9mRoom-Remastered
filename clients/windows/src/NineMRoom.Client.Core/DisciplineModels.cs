@@ -280,29 +280,8 @@ public static class DisciplinePresets
             })
     };
 
-    public static string FormatHierarchy(int nodeCount)
-    {
-        if (nodeCount <= 0)
-        {
-            return "#0";
-        }
-
-        // 3×3 层级表示：每 3 个一级成 1 个二级(##)，每 9 个成 1 个三级(###)，每 27 个成 1 个四级(####)
-        var n = nodeCount;
-        var l4 = n / 27;
-        n %= 27;
-        var l3 = n / 9;
-        n %= 9;
-        var l2 = n / 3;
-        var l1 = n % 3;
-
-        var parts = new List<string>();
-        if (l4 > 0) parts.Add($"####×{l4}");
-        if (l3 > 0) parts.Add($"###×{l3}");
-        if (l2 > 0) parts.Add($"##×{l2}");
-        if (l1 > 0) parts.Add($"#×{l1}");
-        return $"#{nodeCount} ({string.Join(" · ", parts)})";
-    }
+    public static string FormatHierarchy(int nodeCount) =>
+        $"#{Math.Max(0, nodeCount)}";
 
     public static int InternalizationLevel(int totalDays) => totalDays switch
     {

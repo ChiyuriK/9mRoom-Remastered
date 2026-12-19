@@ -54,8 +54,8 @@
           <!-- ==================== 交互动画 1：CTDP 链式时延循环 ==================== -->
           <Border Style="{StaticResource M3CardFilled}" Margin="0,0,0,14" Padding="16">
             <StackPanel>
-              <TextBlock Text="1. CTDP 链式时延：预约缓冲 → 神圣座位 → 3×3 跃迁" Style="{StaticResource SectionTitle}" />
-              <TextBlock Text="直接强迫自己立刻投入工作阻力很大；先做一个轻巧的预约动作，允许 15 分钟缓冲收尾杂事，到点落座开始专注，每满 3 节自动晋升为高阶节点。"
+              <TextBlock Text="1. CTDP 链式时延：预约缓冲 → 神圣座位 → 编号累加" Style="{StaticResource SectionTitle}" />
+              <TextBlock Text="直接强迫自己立刻投入工作阻力很大；先做一个轻巧的预约动作，允许 15 分钟缓冲收尾杂事，到点落座开始专注，每完成一节编号持续累加。"
                          Style="{StaticResource ItemSupporting}" TextWrapping="Wrap" Margin="0,4,0,12" />
 
               <Border Background="#144F8CFF" CornerRadius="12" Padding="14">
@@ -106,7 +106,7 @@
                         </Border>
                         <StackPanel VerticalAlignment="Center">
                           <TextBlock x:Name="StepChainLabel" Text="#1 → #2 → #3" FontWeight="SemiBold" FontSize="12.5" />
-                          <TextBlock Text="满 3 节晋升 ##" FontSize="11" Foreground="{DynamicResource BrushOnSurfaceVariant}" />
+                          <TextBlock Text="节点连续累加" FontSize="11" Foreground="{DynamicResource BrushOnSurfaceVariant}" />
                         </StackPanel>
                       </StackPanel>
                     </Border>
@@ -139,7 +139,7 @@
                   </Border>
                   <StackPanel Grid.Column="1" Margin="0,0,10,0">
                     <TextBlock x:Name="VerdictDemoStatus" Text="专注监考提醒：切入视频应用已满 15 秒" FontWeight="SemiBold" TextWrapping="Wrap" />
-                    <TextBlock x:Name="VerdictDemoDetail" Text="主链当前：#12 (###×1 · ##×1)  |  储君链：#5  |  判例法典：0 条"
+                    <TextBlock x:Name="VerdictDemoDetail" Text="主链当前：#12  |  储君链：#5  |  判例法典：0 条"
                                Style="{StaticResource ItemSupporting}" TextWrapping="Wrap" Margin="0,4,0,0" />
                   </StackPanel>
                   <Border x:Name="VerdictBadge" Grid.Column="2" CornerRadius="8" Padding="10,4" Background="#33E68A00" VerticalAlignment="Center">

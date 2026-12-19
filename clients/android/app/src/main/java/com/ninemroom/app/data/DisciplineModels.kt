@@ -295,23 +295,7 @@ object DisciplineCatalog {
         ),
     )
 
-    fun formatHierarchy(nodeCount: Int): String {
-        if (nodeCount <= 0) return "#0"
-        var n = nodeCount
-        val l4 = n / 27
-        n %= 27
-        val l3 = n / 9
-        n %= 9
-        val l2 = n / 3
-        val l1 = n % 3
-        val parts = buildList {
-            if (l4 > 0) add("####×$l4")
-            if (l3 > 0) add("###×$l3")
-            if (l2 > 0) add("##×$l2")
-            if (l1 > 0) add("#×$l1")
-        }
-        return "#$nodeCount (${parts.joinToString(" · ")})"
-    }
+    fun formatHierarchy(nodeCount: Int): String = "#${nodeCount.coerceAtLeast(0)}"
 
     fun internalizationLevel(totalDays: Int): Int = when {
         totalDays >= 60 -> 5

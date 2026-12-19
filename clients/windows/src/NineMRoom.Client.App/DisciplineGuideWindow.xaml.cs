@@ -86,8 +86,8 @@ public partial class DisciplineGuideWindow : Window
             StepSeatBox.BorderBrush = transparent;
             StepChainBox.Background = Brush("#2A2E9E6E");
             StepChainBox.BorderBrush = Brush("#2E9E6E");
-            StepChainLabel.Text = _tick > 105 ? "晋升 ## (3/3)" : "#1 → #2 → #3";
-            CtdpAnimCaption.Text = "阶段 3：完成本节！每 3 个一级节点自动晋升为二级勋章 ##，越长越舍不得中断。";
+            StepChainLabel.Text = _tick > 105 ? "#3 达成" : "#1 → #2 → #3";
+            CtdpAnimCaption.Text = "阶段 3：完成本节！任务链编号连续递增（#1 → #2 → #3…），链条越长越舍不得中断。";
         }
     }
 
@@ -140,7 +140,7 @@ public partial class DisciplineGuideWindow : Window
         VerdictBadge.Background = Brush("#33E68A00");
         VerdictBadgeText.Text = "待裁决";
         VerdictDemoStatus.Text = "专注监考提醒：切入视频应用已满 15 秒";
-        VerdictDemoDetail.Text = "主链当前：#12 (###×1 · ##×1)  |  储君链：#5  |  判例法典：0 条";
+        VerdictDemoDetail.Text = "主链当前：#12  |  储君链：#5  |  判例法典：0 条";
     }
 
     private void DemoRsipViolate_Click(object sender, RoutedEventArgs e)
