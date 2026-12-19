@@ -10,19 +10,19 @@
   -->
 
   <Style x:Key="M3CardFilled" TargetType="Border">
-    <Setter Property="Background" Value="{DynamicResource BrushSurfaceContainerHighest}" />
-    <Setter Property="BorderBrush" Value="Transparent" />
-    <Setter Property="BorderThickness" Value="0" />
-    <Setter Property="CornerRadius" Value="{DynamicResource ShapeMedium}" />
-    <Setter Property="Padding" Value="16" />
+    <Setter Property="Background" Value="{DynamicResource BrushSurfaceContainerLow}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource BrushOutlineVariant}" />
+    <Setter Property="BorderThickness" Value="1" />
+    <Setter Property="CornerRadius" Value="{DynamicResource ShapeLarge}" />
+    <Setter Property="Padding" Value="18" />
   </Style>
 
   <Style x:Key="M3CardOutlined" TargetType="Border">
-    <Setter Property="Background" Value="{DynamicResource BrushSurface}" />
+    <Setter Property="Background" Value="{DynamicResource BrushSurfaceContainerLowest}" />
     <Setter Property="BorderBrush" Value="{DynamicResource BrushOutlineVariant}" />
     <Setter Property="BorderThickness" Value="1" />
-    <Setter Property="CornerRadius" Value="{DynamicResource ShapeMedium}" />
-    <Setter Property="Padding" Value="16" />
+    <Setter Property="CornerRadius" Value="{DynamicResource ShapeLarge}" />
+    <Setter Property="Padding" Value="18" />
   </Style>
 
   <!-- 12dp radius, tonal surface: used for the sync-list preview only. -->
@@ -56,9 +56,13 @@
           <Grid Background="{TemplateBinding Background}">
             <Border x:Name="SelectedSurface"
                     Background="{DynamicResource BrushSecondaryContainer}"
+                    CornerRadius="12"
+                    Margin="4,2"
                     Visibility="Collapsed" />
             <Border x:Name="HoverLayer"
                     Background="{TemplateBinding Foreground}"
+                    CornerRadius="12"
+                    Margin="4,2"
                     Opacity="0"
                     IsHitTestVisible="False" />
             <Canvas x:Name="RippleHost" IsHitTestVisible="False" ClipToBounds="True" />
@@ -157,13 +161,13 @@
 
   <Style x:Key="M3DialogSurface" TargetType="Border">
     <Setter Property="Background" Value="{DynamicResource BrushSurfaceContainerHigh}" />
-    <Setter Property="BorderBrush" Value="Transparent" />
-    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="BorderBrush" Value="{DynamicResource BrushOutlineVariant}" />
+    <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="{DynamicResource ShapeExtraLarge}" />
     <Setter Property="Padding" Value="24" />
     <Setter Property="Effect">
       <Setter.Value>
-        <DropShadowEffect BlurRadius="28" ShadowDepth="6" Direction="270" Opacity="0.45" Color="#000000" />
+        <DropShadowEffect BlurRadius="32" ShadowDepth="6" Direction="270" Opacity="0.30" Color="#000000" />
       </Setter.Value>
     </Setter>
   </Style>

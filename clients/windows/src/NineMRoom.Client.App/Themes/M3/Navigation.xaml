@@ -51,18 +51,18 @@
                   Height="48"
                   HorizontalAlignment="Left"
                   VerticalAlignment="Center"
-                  CornerRadius="12"
+                  CornerRadius="14"
                   Background="Transparent">
             <Grid>
               <!-- 悬停层跟随背景宽度，用透明度做渐亮 / 渐暗。 -->
               <Border x:Name="HoverBg"
                       Background="{DynamicResource BrushOnSurface}"
-                      CornerRadius="12"
+                      CornerRadius="14"
                       Opacity="0"
                       IsHitTestVisible="False" />
               <Border x:Name="PressBg"
                       Background="{DynamicResource BrushSecondaryContainer}"
-                      CornerRadius="12"
+                      CornerRadius="14"
                       Opacity="0"
                       IsHitTestVisible="False" />
             </Grid>
@@ -146,7 +146,9 @@
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="{x:Type controls:NavigationRail}">
-          <Border Background="{TemplateBinding Background}">
+          <Border Background="{TemplateBinding Background}"
+                  BorderBrush="{DynamicResource BrushOutlineVariant}"
+                  BorderThickness="0,0,1,0">
             <Grid>
               <Grid.RowDefinitions>
                 <RowDefinition Height="Auto" />

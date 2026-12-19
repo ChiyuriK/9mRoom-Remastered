@@ -17,7 +17,7 @@
               CornerRadius="{TemplateBinding CornerRadius}"
               SnapsToDevicePixels="True">
         <Border.Effect>
-          <DropShadowEffect Color="{StaticResource ColorPrimary}" ShadowDepth="0" BlurRadius="16" Opacity="0" />
+          <DropShadowEffect Color="{DynamicResource ColorPrimary}" ShadowDepth="0" BlurRadius="14" Opacity="0" />
         </Border.Effect>
         <Grid>
           <Border x:Name="StateLayer"
@@ -83,7 +83,7 @@
               </DoubleAnimation>
               <DoubleAnimation Storyboard.TargetName="Root"
                                Storyboard.TargetProperty="(UIElement.Effect).(DropShadowEffect.Opacity)"
-                               To="0.5" Duration="0:0:0.22">
+                               To="0.22" Duration="0:0:0.22">
                 <DoubleAnimation.EasingFunction>
                   <CubicEase EasingMode="EaseOut" />
                 </DoubleAnimation.EasingFunction>

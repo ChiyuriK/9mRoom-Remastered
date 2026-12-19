@@ -66,35 +66,45 @@
         </Grid.ColumnDefinitions>
 
         <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
-          <Image Source="{Binding AppIconImage}" Height="24" Width="24"
+          <Image Source="{Binding AppIconImage}" Height="26" Width="26"
                  Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"
                  Margin="0,0,10,0" />
-          <TextBlock Text="9mRoom" Style="{DynamicResource M3TitleMedium}" VerticalAlignment="Center" />
+          <TextBlock Text="9mRoom" FontSize="15" FontWeight="SemiBold"
+                     Foreground="{DynamicResource BrushOnSurface}" VerticalAlignment="Center" />
+          <Border CornerRadius="999" Padding="7,2" Margin="8,0,0,0" VerticalAlignment="Center"
+                  Background="{DynamicResource BrushPrimaryContainer}">
+            <TextBlock Text="Remastered" FontSize="10" FontWeight="SemiBold"
+                       Foreground="{DynamicResource BrushOnPrimaryContainer}" />
+          </Border>
         </StackPanel>
 
         <!-- 持久状态：已连接 · N 人在线 / 正在重连… / 未连接。不使用 Snackbar。 -->
-        <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right"
-                    VerticalAlignment="Center" Margin="0,0,16,0"
-                    ToolTip="连接状态会持续显示，直到连接状态真实改变。">
-          <Ellipse Width="8" Height="8" VerticalAlignment="Center">
-            <Ellipse.Style>
-              <Style TargetType="Ellipse">
-                <Setter Property="Fill" Value="{StaticResource BrushStatusOffline}" />
-                <Style.Triggers>
-                  <DataTrigger Binding="{Binding ConnectionState}" Value="connected">
-                    <Setter Property="Fill" Value="{StaticResource BrushStatusFocus}" />
-                  </DataTrigger>
-                  <DataTrigger Binding="{Binding ConnectionState}" Value="reconnecting">
-                    <Setter Property="Fill" Value="{StaticResource BrushStatusBreak}" />
-                  </DataTrigger>
-                </Style.Triggers>
-              </Style>
-            </Ellipse.Style>
-          </Ellipse>
-          <TextBlock Text="{Binding ConnectionText}" Style="{DynamicResource M3BodyMedium}"
-                     Foreground="{StaticResource BrushOnSurfaceVariant}"
-                     VerticalAlignment="Center" Margin="8,0,0,0" />
-        </StackPanel>
+        <Border Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center"
+                Margin="0,0,14,0" CornerRadius="999" Padding="12,5"
+                Background="{DynamicResource BrushSurfaceContainerLow}"
+                BorderBrush="{DynamicResource BrushOutlineVariant}" BorderThickness="1"
+                ToolTip="连接状态会持续显示，直到连接状态真实改变。">
+          <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+            <Ellipse Width="8" Height="8" VerticalAlignment="Center">
+              <Ellipse.Style>
+                <Style TargetType="Ellipse">
+                  <Setter Property="Fill" Value="{DynamicResource BrushStatusOffline}" />
+                  <Style.Triggers>
+                    <DataTrigger Binding="{Binding ConnectionState}" Value="connected">
+                      <Setter Property="Fill" Value="{DynamicResource BrushStatusFocus}" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding ConnectionState}" Value="reconnecting">
+                      <Setter Property="Fill" Value="{DynamicResource BrushStatusBreak}" />
+                    </DataTrigger>
+                  </Style.Triggers>
+                </Style>
+              </Ellipse.Style>
+            </Ellipse>
+            <TextBlock Text="{Binding ConnectionText}" Style="{DynamicResource M3BodySmall}"
+                       Foreground="{DynamicResource BrushOnSurfaceVariant}"
+                       VerticalAlignment="Center" Margin="8,0,0,0" />
+          </StackPanel>
+        </Border>
 
         <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,8,0">
           <controls:M3Button x:Name="OverflowButton"
@@ -198,7 +208,9 @@
           </controls:NavigationRail.ItemsSource>
         </controls:NavigationRail>
 
-        <Border Grid.Row="1" Background="{StaticResource BrushSurfaceContainerLow}" Padding="16,8">
+        <Border Grid.Row="1" Background="{DynamicResource BrushSurfaceContainerLow}"
+                BorderBrush="{DynamicResource BrushOutlineVariant}" BorderThickness="0,0,1,0"
+                Padding="16,10">
           <TextBlock Foreground="{StaticResource BrushOnSurfaceVariant}"
                      TextTrimming="CharacterEllipsis">
             <TextBlock.Style>
