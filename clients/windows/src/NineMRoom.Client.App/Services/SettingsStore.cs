@@ -15,6 +15,9 @@ public sealed class AppSettings
     public string Theme { get; set; } = "system";
     public string ThemePreset { get; set; } = "sakura";
     public string AppIcon { get; set; } = "standard";
+    public string BackgroundImagePath { get; set; } = string.Empty;
+    public double BackgroundOpacity { get; set; } = 0.24;
+    public double BackgroundBlur { get; set; } = 10;
     public bool CloseToTray { get; set; } = true;
     public bool NavRailCollapsed { get; set; }
     public bool CloseToTrayHintShown { get; set; }

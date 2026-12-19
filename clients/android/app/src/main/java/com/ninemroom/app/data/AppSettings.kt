@@ -85,6 +85,18 @@ class AppSettings(context: Context) {
         get() = AppIconVariant.fromId(preferences.getString("app_icon", AppIconVariant.STANDARD.id))
         set(value) = preferences.edit().putString("app_icon", value.id).apply()
 
+    var backgroundImagePath: String
+        get() = preferences.getString("background_image_path", "").orEmpty()
+        set(value) = preferences.edit().putString("background_image_path", value).apply()
+
+    var backgroundOpacity: Float
+        get() = preferences.getFloat("background_opacity", 0.24f).coerceIn(0.05f, 0.75f)
+        set(value) = preferences.edit().putFloat("background_opacity", value.coerceIn(0.05f, 0.75f)).apply()
+
+    var backgroundBlur: Int
+        get() = preferences.getInt("background_blur", 8).coerceIn(0, 24)
+        set(value) = preferences.edit().putInt("background_blur", value.coerceIn(0, 24)).apply()
+
     var ignoredUpdateVersion: String
         get() = preferences.getString("ignored_update_version", "").orEmpty()
         set(value) = preferences.edit().putString("ignored_update_version", value).apply()

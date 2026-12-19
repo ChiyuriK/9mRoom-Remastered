@@ -270,6 +270,74 @@
             </RadioButton>
           </WrapPanel>
         </StackPanel>
+
+        <StackPanel Margin="0,14,0,4">
+          <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+            <TextBlock Text="自定义背景壁纸" Style="{StaticResource ValueText}" VerticalAlignment="Center" />
+            <controls:InfoHint Text="选择本地图片作为窗口底图，自动融合当前主题色，随时可调浓度与模糊度。" Margin="4,0,0,0" VerticalAlignment="Center" />
+          </StackPanel>
+          <Border Style="{StaticResource M3CardFilled}" Margin="0,10,0,0" Padding="14">
+            <StackPanel>
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="Auto" />
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Border Width="76" Height="48" CornerRadius="10" ClipToBounds="True"
+                        Background="{DynamicResource BrushSurfaceContainerHigh}"
+                        BorderBrush="{DynamicResource BrushOutlineVariant}" BorderThickness="1">
+                  <Grid>
+                    <materialDesign:PackIcon Kind="ImageOutline" Width="22" Height="22"
+                                             Foreground="{DynamicResource BrushOnSurfaceVariant}"
+                                             HorizontalAlignment="Center" VerticalAlignment="Center" />
+                    <Image Source="{Binding BackgroundImage}" Stretch="UniformToFill"
+                           RenderOptions.BitmapScalingMode="HighQuality" />
+                  </Grid>
+                </Border>
+                <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="14,0">
+                  <TextBlock Text="支持 PNG / JPG / WEBP / BMP" Style="{StaticResource BodyStrong}" />
+                  <TextBlock Text="图片会复制到本机应用目录，移动原文件不受影响"
+                             Style="{StaticResource M3BodySmall}"
+                             Foreground="{DynamicResource BrushOnSurfaceVariant}" Margin="0,2,0,0" />
+                </StackPanel>
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                  <controls:M3Button Style="{StaticResource M3FilledTonalButton}" Content="选择图片"
+                                     Click="PickWallpaper_Click" Margin="0,0,8,0" />
+                  <controls:M3Button Style="{StaticResource M3TextButtonNeutral}" Content="清除"
+                                     IsEnabled="{Binding HasBackgroundImage}"
+                                     Click="ClearWallpaper_Click" />
+                </StackPanel>
+              </Grid>
+
+              <Grid Margin="0,14,0,0" IsEnabled="{Binding HasBackgroundImage}">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="16" />
+                  <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Grid.Column="0">
+                  <DockPanel>
+                    <TextBlock Text="背景显示浓度" Style="{StaticResource M3LabelMedium}" />
+                    <TextBlock Text="{Binding BackgroundOpacityText}" Style="{StaticResource M3LabelMedium}"
+                               Foreground="{DynamicResource BrushPrimary}" HorizontalAlignment="Right" />
+                  </DockPanel>
+                  <Slider Minimum="0.05" Maximum="0.75" TickFrequency="0.05" IsSnapToTickEnabled="False"
+                          Value="{Binding BackgroundOpacity, Mode=TwoWay}" Margin="0,6,0,0" />
+                </StackPanel>
+                <StackPanel Grid.Column="2">
+                  <DockPanel>
+                    <TextBlock Text="背景模糊度" Style="{StaticResource M3LabelMedium}" />
+                    <TextBlock Text="{Binding BackgroundBlurText}" Style="{StaticResource M3LabelMedium}"
+                               Foreground="{DynamicResource BrushPrimary}" HorizontalAlignment="Right" />
+                  </DockPanel>
+                  <Slider Minimum="0" Maximum="32" TickFrequency="1" IsSnapToTickEnabled="True"
+                          Value="{Binding BackgroundBlur, Mode=TwoWay}" Margin="0,6,0,0" />
+                </StackPanel>
+              </Grid>
+            </StackPanel>
+          </Border>
+        </StackPanel>
         <Border Style="{StaticResource M3Divider}" Margin="0,12,0,0" />
 
         <TextBlock Text="启动与常驻" Style="{StaticResource SettingsSectionTitle}" />

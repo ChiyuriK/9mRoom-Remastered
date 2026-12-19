@@ -2,7 +2,12 @@ package com.ninemroom.app.feature.settings
 
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.net.Uri
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -89,6 +94,12 @@ fun SettingsScreen(
     onThemePresetChange: (ThemePreset) -> Unit,
     onDynamicColorChange: (Boolean) -> Unit,
     onAppIconChanged: (AppIconVariant) -> Unit = {},
+    backgroundImagePath: String = "",
+    backgroundOpacity: Float = 0.24f,
+    backgroundBlur: Int = 8,
+    onBackgroundImageChanged: (String) -> Unit = {},
+    onBackgroundOpacityChanged: (Float) -> Unit = {},
+    onBackgroundBlurChanged: (Int) -> Unit = {},
     onOpenAppRules: () -> Unit,
     onOpenUsageStats: () -> Unit,
     serverUrl: String,
@@ -413,6 +424,69 @@ fun SettingsScreen(
                                 }
                             }
                         }
+                    }
+                }
+                HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+                val wallpaperPicker = rememberLauncherForActivityResult(
+                    ActivityResultContracts.GetContent(),
+                ) { uri: Uri? ->
+                    if (uri != null) {
+                        scope.launch {
+                            val savedPath = withContext(Dispatchers.IO) {
+                                saveWallpaperFromUri(context, uri, backgroundImagePath)
+                            }
+                            if (!savedPath.isNullOrBlank()) {
+                                onBackgroundImageChanged(savedPath)
+                            }
+                        }
+                    }
+                }
+                Text(
+                    "自定义背景壁纸",
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+                Text(
+                    "选一张本地图片作为背景，自动融合当前主题色",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Row(
+                    modifier = Modifier.padding(top = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    OutlinedButton(onClick = { wallpaperPicker.launch("image/*") }) {
+                        Text(if (backgroundImagePath.isBlank()) "选择背景图" else "更换背景图")
+                    }
+                    if (backgroundImagePath.isNotBlank()) {
+                        TextButton(
+                            onClick = {
+                                val old = backgroundImagePath
+                                onBackgroundImageChanged("")
+                                scope.launch(Dispatchers.IO) {
+                                    runCatching { java.io.File(old).delete() }
+                                }
+                            },
+                        ) {
+                            Text("清除")
+                        }
+                    }
+                }
+                if (backgroundImagePath.isNotBlank()) {
+                    SettingSlider(
+                        title = "背景显示浓度",
+                        valueText = "${(backgroundOpacity * 100).toInt()}%",
+                        value = backgroundOpacity,
+                        valueRange = 0.05f..0.75f,
+                        onValueChange = onBackgroundOpacityChanged,
+                    )
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                        SettingSlider(
+                            title = "背景模糊度",
+                            valueText = "${backgroundBlur} dp",
+                            value = backgroundBlur.toFloat(),
+                            valueRange = 0f..24f,
+                            onValueChange = { onBackgroundBlurChanged(it.toInt()) },
+                        )
                     }
                 }
             }
@@ -797,6 +871,37 @@ private fun MediaWhitelistDialog(
         },
     )
 }
+
+private fun saveWallpaperFromUri(
+    context: android.content.Context,
+    uri: Uri,
+    previousPath: String,
+): String? = runCatching {
+    val raw = context.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it) }
+        ?: return null
+    val maxSide = 1600
+    val scale = minOf(1f, maxSide.toFloat() / maxOf(raw.width, raw.height).coerceAtLeast(1))
+    val finalBmp = if (scale < 0.99f) {
+        Bitmap.createScaledBitmap(
+            raw,
+            (raw.width * scale).toInt().coerceAtLeast(1),
+            (raw.height * scale).toInt().coerceAtLeast(1),
+            true,
+        ).also { raw.recycle() }
+    } else {
+        raw
+    }
+
+    val dir = java.io.File(context.filesDir, "wallpapers").apply { mkdirs() }
+    val outFile = java.io.File(dir, "bg_${System.currentTimeMillis()}.jpg")
+    outFile.outputStream().use { finalBmp.compress(Bitmap.CompressFormat.JPEG, 88, it) }
+    finalBmp.recycle()
+
+    if (previousPath.isNotBlank() && previousPath != outFile.absolutePath) {
+        runCatching { java.io.File(previousPath).delete() }
+    }
+    outFile.absolutePath
+}.getOrNull()
 
 private data class MediaAppOption(
     val label: String,

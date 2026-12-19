@@ -685,6 +685,157 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
     public System.Windows.Media.ImageSource AppIconImage => AppIconService.GetMarkImage(AppIconMode);
 
+    private System.Windows.Media.ImageSource? _backgroundImage;
+    private bool _backgroundImageLoaded;
+
+    public System.Windows.Media.ImageSource? BackgroundImage
+    {
+        get
+        {
+            if (!_backgroundImageLoaded)
+            {
+                _backgroundImageLoaded = true;
+                _backgroundImage = LoadWallpaperBitmap(_settings.BackgroundImagePath);
+            }
+            return _backgroundImage;
+        }
+    }
+
+    public bool HasBackgroundImage => BackgroundImage is not null;
+
+    public double BackgroundOpacity
+    {
+        get => Math.Clamp(_settings.BackgroundOpacity, 0.05, 0.75);
+        set
+        {
+            var clamped = Math.Round(Math.Clamp(value, 0.05, 0.75), 2);
+            if (Math.Abs(_settings.BackgroundOpacity - clamped) < 0.005)
+            {
+                return;
+            }
+
+            _settings.BackgroundOpacity = clamped;
+            SettingsStore.Save(_settings);
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(BackgroundOpacityText));
+        }
+    }
+
+    public string BackgroundOpacityText => $"{(int)Math.Round(BackgroundOpacity * 100)}%";
+
+    public double BackgroundBlur
+    {
+        get => Math.Clamp(_settings.BackgroundBlur, 0, 32);
+        set
+        {
+            var clamped = Math.Round(Math.Clamp(value, 0, 32), 0);
+            if (Math.Abs(_settings.BackgroundBlur - clamped) < 0.5)
+            {
+                return;
+            }
+
+            _settings.BackgroundBlur = clamped;
+            SettingsStore.Save(_settings);
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(BackgroundBlurText));
+        }
+    }
+
+    public string BackgroundBlurText => $"{(int)Math.Round(BackgroundBlur)} px";
+
+    public void SetBackgroundImageFromFile(string sourcePath)
+    {
+        if (string.IsNullOrWhiteSpace(sourcePath) || !System.IO.File.Exists(sourcePath))
+        {
+            return;
+        }
+
+        try
+        {
+            var dir = System.IO.Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "9mRoom",
+                "wallpapers");
+            System.IO.Directory.CreateDirectory(dir);
+            var ext = System.IO.Path.GetExtension(sourcePath);
+            if (string.IsNullOrWhiteSpace(ext)) ext = ".png";
+            var dest = System.IO.Path.Combine(dir, $"wallpaper-{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}{ext}");
+            System.IO.File.Copy(sourcePath, dest, overwrite: true);
+
+            var oldPath = _settings.BackgroundImagePath;
+            _settings.BackgroundImagePath = dest;
+            SettingsStore.Save(_settings);
+
+            _backgroundImage = LoadWallpaperBitmap(dest);
+            _backgroundImageLoaded = true;
+            OnPropertyChanged(nameof(BackgroundImage));
+            OnPropertyChanged(nameof(HasBackgroundImage));
+
+            if (!string.IsNullOrWhiteSpace(oldPath)
+                && oldPath.StartsWith(dir, StringComparison.OrdinalIgnoreCase)
+                && !string.Equals(oldPath, dest, StringComparison.OrdinalIgnoreCase))
+            {
+                try { System.IO.File.Delete(oldPath); } catch { }
+            }
+        }
+        catch (Exception ex)
+        {
+            LogService.Write($"set wallpaper failed: {ex.Message}");
+        }
+    }
+
+    public void ClearBackgroundImage()
+    {
+        var oldPath = _settings.BackgroundImagePath;
+        _settings.BackgroundImagePath = string.Empty;
+        SettingsStore.Save(_settings);
+        _backgroundImage = null;
+        _backgroundImageLoaded = true;
+        OnPropertyChanged(nameof(BackgroundImage));
+        OnPropertyChanged(nameof(HasBackgroundImage));
+
+        if (!string.IsNullOrWhiteSpace(oldPath))
+        {
+            try
+            {
+                var dir = System.IO.Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                    "9mRoom",
+                    "wallpapers");
+                if (oldPath.StartsWith(dir, StringComparison.OrdinalIgnoreCase) && System.IO.File.Exists(oldPath))
+                {
+                    System.IO.File.Delete(oldPath);
+                }
+            }
+            catch { }
+        }
+    }
+
+    private static System.Windows.Media.ImageSource? LoadWallpaperBitmap(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path) || !System.IO.File.Exists(path))
+        {
+            return null;
+        }
+
+        try
+        {
+            var bmp = new System.Windows.Media.Imaging.BitmapImage();
+            bmp.BeginInit();
+            bmp.UriSource = new Uri(path, UriKind.Absolute);
+            bmp.CacheOption = System.Windows.Media.Imaging.BitmapCacheOption.OnLoad;
+            bmp.DecodePixelWidth = 1920;
+            bmp.EndInit();
+            bmp.Freeze();
+            return bmp;
+        }
+        catch (Exception ex)
+        {
+            LogService.Write($"load wallpaper failed: {ex.Message}");
+            return null;
+        }
+    }
+
     public bool ShareMusic
     {
         get => _settings.ShareMusic;

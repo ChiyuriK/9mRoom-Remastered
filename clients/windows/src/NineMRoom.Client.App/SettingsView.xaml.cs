@@ -56,6 +56,30 @@ public partial class SettingsView : UserControl
 
     private MainViewModel? ViewModel => DataContext as MainViewModel;
 
+    private void PickWallpaper_Click(object sender, RoutedEventArgs e)
+    {
+        if (ViewModel is null)
+        {
+            return;
+        }
+
+        var dialog = new OpenFileDialog
+        {
+            Title = "选择自定义背景图片",
+            Filter = "图片文件 (*.png;*.jpg;*.jpeg;*.webp;*.bmp)|*.png;*.jpg;*.jpeg;*.webp;*.bmp|所有文件 (*.*)|*.*"
+        };
+
+        if (dialog.ShowDialog() == true)
+        {
+            ViewModel.SetBackgroundImageFromFile(dialog.FileName);
+        }
+    }
+
+    private void ClearWallpaper_Click(object sender, RoutedEventArgs e)
+    {
+        ViewModel?.ClearBackgroundImage();
+    }
+
     private void Preset_Checked(object sender, RoutedEventArgs e)
     {
         if (_syncingPreset || ViewModel is null || sender is not RadioButton button)

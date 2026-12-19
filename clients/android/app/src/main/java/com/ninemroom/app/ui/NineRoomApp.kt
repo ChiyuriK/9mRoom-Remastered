@@ -5,6 +5,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
@@ -14,6 +15,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -61,8 +64,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
@@ -254,6 +262,16 @@ fun NineRoomApp(
     val scope = rememberCoroutineScope()
     val clipboard = LocalClipboardManager.current
     var activeAppIcon by remember { mutableStateOf(AppIconSwitcher.current(context)) }
+    var bgPath by remember { mutableStateOf(appSettings.backgroundImagePath) }
+    var bgOpacity by remember { mutableStateOf(appSettings.backgroundOpacity) }
+    var bgBlur by remember { mutableStateOf(appSettings.backgroundBlur) }
+    val bgBitmap = remember(bgPath) {
+        if (bgPath.isBlank()) null
+        else runCatching {
+            val file = java.io.File(bgPath)
+            if (file.exists()) BitmapFactory.decodeFile(file.absolutePath) else null
+        }.getOrNull()
+    }
 
     fun navigate(destination: Destination) {
         navController.navigate(destination.route) {
@@ -263,8 +281,30 @@ fun NineRoomApp(
         }
     }
 
-    BoxWithConstraints(Modifier.fillMaxSize()) {
+    BoxWithConstraints(
+        Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background),
+    ) {
         val useRail = maxWidth >= 600.dp
+
+        if (bgBitmap != null) {
+            Image(
+                bitmap = bgBitmap.asImageBitmap(),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .then(
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && bgBlur > 0) {
+                            Modifier.blur(bgBlur.dp)
+                        } else {
+                            Modifier
+                        },
+                    )
+                    .alpha(bgOpacity),
+            )
+        }
 
         Scaffold(
             topBar = {
@@ -305,7 +345,9 @@ fun NineRoomApp(
                             ConnectionPill(state.status, state.onlineCount)
                         },
                         colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-                            containerColor = MaterialTheme.colorScheme.background,
+                            containerColor = MaterialTheme.colorScheme.background.copy(
+                                alpha = if (bgBitmap != null) 0.80f else 1f,
+                            ),
                         ),
                     )
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
@@ -316,7 +358,9 @@ fun NineRoomApp(
                     Column {
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
                         NavigationBar(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerLow.copy(
+                                alpha = if (bgBitmap != null) 0.90f else 1f,
+                            ),
                             tonalElevation = 0.dp,
                         ) {
                             navDestinations.forEach { destination ->
@@ -339,7 +383,7 @@ fun NineRoomApp(
                 }
             },
             snackbarHost = { SnackbarHost(snackbar) },
-            containerColor = MaterialTheme.colorScheme.background,
+            containerColor = if (bgBitmap != null) Color.Transparent else MaterialTheme.colorScheme.background,
             contentWindowInsets = WindowInsets.safeDrawing,
         ) { padding ->
             Row(
@@ -473,6 +517,21 @@ fun NineRoomApp(
                             onThemePresetChange = onThemePresetChange,
                             onDynamicColorChange = onDynamicColorChange,
                             onAppIconChanged = { activeAppIcon = it },
+                            backgroundImagePath = bgPath,
+                            backgroundOpacity = bgOpacity,
+                            backgroundBlur = bgBlur,
+                            onBackgroundImageChanged = { path ->
+                                appSettings.backgroundImagePath = path
+                                bgPath = path
+                            },
+                            onBackgroundOpacityChanged = { op ->
+                                appSettings.backgroundOpacity = op
+                                bgOpacity = op
+                            },
+                            onBackgroundBlurChanged = { blur ->
+                                appSettings.backgroundBlur = blur
+                                bgBlur = blur
+                            },
                             onOpenAppRules = { navController.navigate(Destination.Apps.route) },
                             onOpenUsageStats = { navController.navigate(Destination.Usage.route) },
                             serverUrl = state.serverUrl,

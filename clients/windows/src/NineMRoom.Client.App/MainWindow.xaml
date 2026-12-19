@@ -47,12 +47,25 @@
     </Style>
   </Window.Resources>
 
-  <Grid>
+  <Grid ClipToBounds="True">
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto" />
       <RowDefinition Height="Auto" />
       <RowDefinition Height="*" />
     </Grid.RowDefinitions>
+
+    <!-- 可选自定义背景壁纸（叠在 BrushSurface 上，通过透明度与模糊度柔和融入当前主题） -->
+    <Image Grid.RowSpan="3"
+           Panel.ZIndex="-1"
+           Source="{Binding BackgroundImage}"
+           Stretch="UniformToFill"
+           RenderOptions.BitmapScalingMode="HighQuality"
+           Opacity="{Binding BackgroundOpacity}"
+           IsHitTestVisible="False">
+      <Image.Effect>
+        <BlurEffect Radius="{Binding BackgroundBlur}" />
+      </Image.Effect>
+    </Image>
 
     <!-- ==================== Top app bar：持久连接状态 + 窗口控制 ==================== -->
     <Border Grid.Row="0" Background="{DynamicResource BrushSurface}"
