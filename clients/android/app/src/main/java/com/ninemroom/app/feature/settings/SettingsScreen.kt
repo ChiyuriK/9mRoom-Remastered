@@ -217,162 +217,6 @@ fun SettingsScreen(
         }
 
         item {
-            SettingsCard("应用与分类", Icons.Outlined.Apps) {
-                SettingAction(
-                    title = "屏幕使用统计与同步码",
-                    description = "查看今日与近 7 天应用时长，绑定 Sync Key 跨设备合并统计",
-                    onClick = onOpenUsageStats,
-                )
-                HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
-                SettingAction(
-                    title = "管理应用分类",
-                    description = "为应用设置分类、隐藏应用的状态共享",
-                    onClick = onOpenAppRules,
-                )
-            }
-        }
-
-        item {
-            SettingsCard("连接与常驻", Icons.Outlined.Settings) {
-                SettingSwitch(
-                    title = "保持在线",
-                    description = "分享状态时显示常驻通知，退出界面后仍保持连接",
-                    checked = keepOnline,
-                    onCheckedChange = onKeepOnlineChange,
-                )
-                SettingSwitch(
-                    title = "开机自启",
-                    description = "开机后静默恢复上次的房间",
-                    checked = autoStart,
-                    onCheckedChange = onAutoStartChange,
-                )
-                SettingSwitch(
-                    title = "悬浮窗",
-                    description = "在其他应用上方显示迷你状态条，需要悬浮窗权限",
-                    checked = overlayEnabled,
-                    onCheckedChange = onOverlayChange,
-                )
-                SettingAction(
-                    title = "悬浮窗权限",
-                    description = "到系统设置允许 9mRoom 显示在其他应用上方",
-                    onClick = onRequestOverlay,
-                )
-            }
-        }
-
-        item {
-            SettingsCard("悬浮窗外观", Icons.Outlined.Wifi) {
-                SettingSlider(
-                    title = "不透明度",
-                    valueText = "${(overlayOpacity * 100).toInt()}%",
-                    value = overlayOpacity,
-                    valueRange = 0.3f..1f,
-                    onValueChange = onOverlayOpacityChange,
-                )
-                SettingSlider(
-                    title = "大小（宽度）",
-                    valueText = "$overlaySize dp",
-                    value = overlaySize.toFloat(),
-                    valueRange = 80f..180f,
-                    onValueChange = { onOverlaySizeChange(it.toInt()) },
-                )
-                SettingSlider(
-                    title = "左右内边距",
-                    valueText = "$overlayMargin dp",
-                    value = overlayMargin.toFloat(),
-                    valueRange = 4f..24f,
-                    onValueChange = { onOverlayMarginChange(it.toInt()) },
-                )
-            }
-        }
-
-        item {
-            SettingsCard("通知", Icons.Outlined.Notifications) {
-                SettingSwitch(
-                    title = "成员进出通知",
-                    description = "有人进入或离开房间时提醒",
-                    checked = notifyRoomEvents,
-                    onCheckedChange = onNotifyRoomEventsChange,
-                )
-                SettingSwitch(
-                    title = "常驻通知",
-                    description = "保持在线时显示当前房间和状态",
-                    checked = keepOnline,
-                    onCheckedChange = onKeepOnlineChange,
-                )
-                SettingSwitch(
-                    title = "专注/休息结束提醒",
-                    description = "每轮专注或休息结束时通过通知提醒",
-                    checked = notifyFocusDone,
-                    onCheckedChange = onNotifyFocusDoneChange,
-                )
-                SettingAction(
-                    title = "通知权限",
-                    description = "Android 13+ 需要允许通知，否则系统不会显示提醒",
-                    onClick = onRequestNotifications,
-                )
-            }
-        }
-
-        item {
-            SettingsCard("隐私", Icons.Outlined.Security) {
-                SettingSwitch(
-                    title = "共享当前应用",
-                    description = "只上传归一化 appId 和分类，不上传包名列表",
-                    checked = shareApp,
-                    onCheckedChange = onShareAppChange,
-                )
-                SettingSwitch(
-                    title = "共享音乐",
-                    description = "读取当前媒体会话的标题与歌手",
-                    checked = shareMusic,
-                    onCheckedChange = onShareMusicChange,
-                )
-                SettingSwitch(
-                    title = "仅显示指定应用的媒体",
-                    description = "开启后只上报白名单应用的媒体状态",
-                    checked = mediaWhitelistEnabled,
-                    onCheckedChange = onMediaWhitelistEnabledChange,
-                )
-                if (mediaWhitelistEnabled) {
-                    OutlinedButton(
-                        onClick = { showMediaPicker = true },
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Text("选择应用（${mediaWhitelistPackages.size}）")
-                    }
-                    if (mediaWhitelistPackages.isEmpty()) {
-                        Text(
-                            "还没有选择应用，当前不会上报媒体状态。",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-                SettingAction(
-                    title = "使用情况访问权限",
-                    description = "允许 9mRoom 识别当前前台应用",
-                    onClick = onRequestUsageAccess,
-                )
-                SettingAction(
-                    title = "通知使用权",
-                    description = "允许 9mRoom 读取当前媒体会话",
-                    onClick = onRequestNotificationAccess,
-                )
-                SettingAction(
-                    title = "后台运行权限",
-                    description = "允许应用在后台持续保持连接，按厂商设置自启动和后台运行",
-                    onClick = onOpenBackgroundSettings,
-                )
-                SettingAction(
-                    title = "后台耗电无限制",
-                    description = "关闭电池优化，避免系统在后台断开连接",
-                    onClick = onRequestBatteryOptimization,
-                )
-            }
-        }
-
-        item {
             val appSettings = remember { AppSettings(context) }
             var currentIcon by remember { mutableStateOf(AppIconSwitcher.current(context)) }
             SettingsCard("外观", Icons.Outlined.ColorLens) {
@@ -571,6 +415,162 @@ fun SettingsScreen(
                         }
                     }
                 }
+            }
+        }
+
+        item {
+            SettingsCard("应用与分类", Icons.Outlined.Apps) {
+                SettingAction(
+                    title = "屏幕使用统计与同步码",
+                    description = "查看今日与近 7 天应用时长，绑定 Sync Key 跨设备合并统计",
+                    onClick = onOpenUsageStats,
+                )
+                HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+                SettingAction(
+                    title = "管理应用分类",
+                    description = "为应用设置分类、隐藏应用的状态共享",
+                    onClick = onOpenAppRules,
+                )
+            }
+        }
+
+        item {
+            SettingsCard("连接与常驻", Icons.Outlined.Settings) {
+                SettingSwitch(
+                    title = "保持在线",
+                    description = "分享状态时显示常驻通知，退出界面后仍保持连接",
+                    checked = keepOnline,
+                    onCheckedChange = onKeepOnlineChange,
+                )
+                SettingSwitch(
+                    title = "开机自启",
+                    description = "开机后静默恢复上次的房间",
+                    checked = autoStart,
+                    onCheckedChange = onAutoStartChange,
+                )
+                SettingSwitch(
+                    title = "悬浮窗",
+                    description = "在其他应用上方显示迷你状态条，需要悬浮窗权限",
+                    checked = overlayEnabled,
+                    onCheckedChange = onOverlayChange,
+                )
+                SettingAction(
+                    title = "悬浮窗权限",
+                    description = "到系统设置允许 9mRoom 显示在其他应用上方",
+                    onClick = onRequestOverlay,
+                )
+            }
+        }
+
+        item {
+            SettingsCard("悬浮窗外观", Icons.Outlined.Wifi) {
+                SettingSlider(
+                    title = "不透明度",
+                    valueText = "${(overlayOpacity * 100).toInt()}%",
+                    value = overlayOpacity,
+                    valueRange = 0.3f..1f,
+                    onValueChange = onOverlayOpacityChange,
+                )
+                SettingSlider(
+                    title = "大小（宽度）",
+                    valueText = "$overlaySize dp",
+                    value = overlaySize.toFloat(),
+                    valueRange = 80f..180f,
+                    onValueChange = { onOverlaySizeChange(it.toInt()) },
+                )
+                SettingSlider(
+                    title = "左右内边距",
+                    valueText = "$overlayMargin dp",
+                    value = overlayMargin.toFloat(),
+                    valueRange = 4f..24f,
+                    onValueChange = { onOverlayMarginChange(it.toInt()) },
+                )
+            }
+        }
+
+        item {
+            SettingsCard("通知", Icons.Outlined.Notifications) {
+                SettingSwitch(
+                    title = "成员进出通知",
+                    description = "有人进入或离开房间时提醒",
+                    checked = notifyRoomEvents,
+                    onCheckedChange = onNotifyRoomEventsChange,
+                )
+                SettingSwitch(
+                    title = "常驻通知",
+                    description = "保持在线时显示当前房间和状态",
+                    checked = keepOnline,
+                    onCheckedChange = onKeepOnlineChange,
+                )
+                SettingSwitch(
+                    title = "专注/休息结束提醒",
+                    description = "每轮专注或休息结束时通过通知提醒",
+                    checked = notifyFocusDone,
+                    onCheckedChange = onNotifyFocusDoneChange,
+                )
+                SettingAction(
+                    title = "通知权限",
+                    description = "Android 13+ 需要允许通知，否则系统不会显示提醒",
+                    onClick = onRequestNotifications,
+                )
+            }
+        }
+
+        item {
+            SettingsCard("隐私", Icons.Outlined.Security) {
+                SettingSwitch(
+                    title = "共享当前应用",
+                    description = "只上传归一化 appId 和分类，不上传包名列表",
+                    checked = shareApp,
+                    onCheckedChange = onShareAppChange,
+                )
+                SettingSwitch(
+                    title = "共享音乐",
+                    description = "读取当前媒体会话的标题与歌手",
+                    checked = shareMusic,
+                    onCheckedChange = onShareMusicChange,
+                )
+                SettingSwitch(
+                    title = "仅显示指定应用的媒体",
+                    description = "开启后只上报白名单应用的媒体状态",
+                    checked = mediaWhitelistEnabled,
+                    onCheckedChange = onMediaWhitelistEnabledChange,
+                )
+                if (mediaWhitelistEnabled) {
+                    OutlinedButton(
+                        onClick = { showMediaPicker = true },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text("选择应用（${mediaWhitelistPackages.size}）")
+                    }
+                    if (mediaWhitelistPackages.isEmpty()) {
+                        Text(
+                            "还没有选择应用，当前不会上报媒体状态。",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                SettingAction(
+                    title = "使用情况访问权限",
+                    description = "允许 9mRoom 识别当前前台应用",
+                    onClick = onRequestUsageAccess,
+                )
+                SettingAction(
+                    title = "通知使用权",
+                    description = "允许 9mRoom 读取当前媒体会话",
+                    onClick = onRequestNotificationAccess,
+                )
+                SettingAction(
+                    title = "后台运行权限",
+                    description = "允许应用在后台持续保持连接，按厂商设置自启动和后台运行",
+                    onClick = onOpenBackgroundSettings,
+                )
+                SettingAction(
+                    title = "后台耗电无限制",
+                    description = "关闭电池优化，避免系统在后台断开连接",
+                    onClick = onRequestBatteryOptimization,
+                )
             }
         }
 
