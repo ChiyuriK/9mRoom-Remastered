@@ -11,8 +11,8 @@
         MinWidth="{StaticResource SizeWindowMinWidth}"
         MinHeight="{StaticResource SizeWindowMinHeight}"
         WindowStyle="None"
-        Background="{StaticResource BrushSurface}"
-        Foreground="{StaticResource BrushOnSurface}"
+        Background="{DynamicResource BrushSurface}"
+        Foreground="{DynamicResource BrushOnSurface}"
         FontFamily="{StaticResource FontUi}"
         TextElement.Foreground="{DynamicResource BrushOnSurface}"
         TextOptions.TextFormattingMode="Ideal"
@@ -55,8 +55,8 @@
     </Grid.RowDefinitions>
 
     <!-- ==================== Top app bar：持久连接状态 + 窗口控制 ==================== -->
-    <Border Grid.Row="0" Background="{StaticResource BrushSurface}"
-            BorderBrush="{StaticResource BrushOutlineVariant}" BorderThickness="0,0,0,1">
+    <Border Grid.Row="0" Background="{DynamicResource BrushSurface}"
+            BorderBrush="{DynamicResource BrushOutlineVariant}" BorderThickness="0,0,0,1">
       <Grid x:Name="TitleBar" Height="{StaticResource SizeAppBar}" Background="Transparent"
             MouseLeftButtonDown="TitleBar_MouseDown">
         <Grid.ColumnDefinitions>

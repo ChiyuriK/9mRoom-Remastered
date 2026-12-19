@@ -21,6 +21,8 @@ public static class ThemeService
 
     private static ResourceDictionary? _tokenDictionary;
 
+    public static bool IsCurrentLight { get; private set; }
+
     public static string NormalizeMode(string? mode) => mode?.Trim().ToLowerInvariant() switch
     {
         ModeLight => ModeLight,
@@ -69,6 +71,19 @@ public static class ThemeService
             {
                 Source = new Uri("pack://application:,,,/Themes/Tokens.xaml", UriKind.Absolute)
             };
+            // BAML-loaded SolidColorBrushes are frozen; replace them with mutable instances
+            // BEFORE any view or M3 style resolves StaticResource Brush*, so in-place Color
+            // updates repaint every surface and background live without restarting.
+            var keys = _tokenDictionary.Keys.Cast<object>().ToList();
+            foreach (var key in keys)
+            {
+                if (key is string s && s.StartsWith("Brush", StringComparison.Ordinal)
+                    && _tokenDictionary[key] is SolidColorBrush b && b.IsFrozen)
+                {
+                    _tokenDictionary[key] = new SolidColorBrush(b.Color);
+                }
+            }
+
             dictionaries.Add(_tokenDictionary);
             dictionaries.Add(new ResourceDictionary
             {
@@ -82,10 +97,18 @@ public static class ThemeService
     public static void ApplyLive(string? themeMode, string? presetId)
     {
         var light = IsLight(themeMode);
+        IsCurrentLight = light;
         var preset = NormalizePreset(presetId);
         var tokens = GetPalette(preset, light);
 
         NativeTheme.SetDarkMenus(!light);
+        if (WpfApplication.Current is not null)
+        {
+            foreach (Window win in WpfApplication.Current.Windows)
+            {
+                WindowBackdrop.SetDarkMode(win, !light);
+            }
+        }
 
         try
         {
