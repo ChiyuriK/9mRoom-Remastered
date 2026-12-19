@@ -44,27 +44,27 @@
             <controls:InfoHint Text="{Binding ThemeRestartHint}" Margin="4,0,0,0" VerticalAlignment="Center" />
           </StackPanel>
           <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-            <RadioButton GroupName="ThemeModePicker" IsChecked="{Binding IsSystemTheme, Mode=TwoWay}"
-                         Style="{StaticResource M3SegmentedButton}" Margin="0,0,8,0">
+            <controls:M3SegmentedButton GroupName="ThemeModePicker" Position="First"
+                                        IsChecked="{Binding IsSystemTheme, Mode=TwoWay}">
               <StackPanel Orientation="Horizontal">
                 <materialDesign:PackIcon Kind="ThemeLightDark" Width="15" Height="15" VerticalAlignment="Center" Margin="0,0,6,0" />
                 <TextBlock Text="跟随系统" VerticalAlignment="Center" />
               </StackPanel>
-            </RadioButton>
-            <RadioButton GroupName="ThemeModePicker" IsChecked="{Binding IsLightTheme, Mode=TwoWay}"
-                         Style="{StaticResource M3SegmentedButton}" Margin="0,0,8,0">
+            </controls:M3SegmentedButton>
+            <controls:M3SegmentedButton GroupName="ThemeModePicker" Position="Middle"
+                                        IsChecked="{Binding IsLightTheme, Mode=TwoWay}">
               <StackPanel Orientation="Horizontal">
                 <materialDesign:PackIcon Kind="WhiteBalanceSunny" Width="15" Height="15" VerticalAlignment="Center" Margin="0,0,6,0" />
                 <TextBlock Text="日间模式" VerticalAlignment="Center" />
               </StackPanel>
-            </RadioButton>
-            <RadioButton GroupName="ThemeModePicker" IsChecked="{Binding IsDarkTheme, Mode=TwoWay}"
-                         Style="{StaticResource M3SegmentedButton}">
+            </controls:M3SegmentedButton>
+            <controls:M3SegmentedButton GroupName="ThemeModePicker" Position="Last"
+                                        IsChecked="{Binding IsDarkTheme, Mode=TwoWay}">
               <StackPanel Orientation="Horizontal">
                 <materialDesign:PackIcon Kind="WeatherNight" Width="15" Height="15" VerticalAlignment="Center" Margin="0,0,6,0" />
                 <TextBlock Text="夜间模式" VerticalAlignment="Center" />
               </StackPanel>
-            </RadioButton>
+            </controls:M3SegmentedButton>
           </StackPanel>
         </StackPanel>
 
