@@ -65,10 +65,10 @@ public partial class MainWindow : Window
         _viewModel.PropertyChanged += ViewModel_PropertyChanged;
 
         _tray = new TrayIcon(_settings.AppIcon);
-        Icon = _viewModel.AppIconImage;
+        AppIconService.ApplyToWindow(this, _viewModel.AppIconMode);
         _viewModel.AppIconChanged += iconId =>
         {
-            Icon = _viewModel.AppIconImage;
+            AppIconService.ApplyToWindow(this, iconId);
             _tray.SetIcon(iconId);
         };
         _tray.ShowRequested += ShowFromTray;
@@ -141,6 +141,7 @@ public partial class MainWindow : Window
             RegisterHotKeys();
             WindowBackdrop.Apply(this);
             EnsureCaptionStyle();
+            AppIconService.ApplyToWindow(this, _viewModel.AppIconMode);
         };
 
         if (startMinimized)
