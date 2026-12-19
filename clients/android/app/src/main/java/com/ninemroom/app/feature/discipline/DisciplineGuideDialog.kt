@@ -30,16 +30,16 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowForward
+import androidx.compose.material.icons.automirrored.outlined.DirectionsRun
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.Balance
 import androidx.compose.material.icons.outlined.ContentCut
-import androidx.compose.material.icons.outlined.DirectionsRun
 import androidx.compose.material.icons.outlined.EmojiEvents
 import androidx.compose.material.icons.outlined.ExpandLess
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.HourglassEmpty
 import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Nightlight
 import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.WarningAmber
@@ -279,7 +279,7 @@ fun DisciplineGuideDialog(onDismiss: () -> Unit) {
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                             DemoTreePill(
-                                icon = Icons.Outlined.DirectionsRun,
+                                icon = Icons.AutoMirrored.Outlined.DirectionsRun,
                                 label = "早起运动",
                                 accent = if (rsipViolated && !rsipWatertight) Color(0xFFD64550) else Color(0xFF2E9E6E),
                                 alpha = if (rsipViolated && !rsipWatertight) 0.45f else 1f,
@@ -292,7 +292,7 @@ fun DisciplineGuideDialog(onDismiss: () -> Unit) {
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                             DemoTreePill(
-                                icon = Icons.Outlined.MenuBook,
+                                icon = Icons.AutoMirrored.Outlined.MenuBook,
                                 label = "晨间阅读",
                                 accent = if (rsipViolated && !rsipWatertight) Color(0xFFD64550) else Color(0xFF2E9E6E),
                                 alpha = if (rsipViolated && !rsipWatertight) 0.35f else 1f,
