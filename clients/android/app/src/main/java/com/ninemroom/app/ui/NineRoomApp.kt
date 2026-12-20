@@ -35,6 +35,7 @@ import androidx.compose.material.icons.outlined.Checklist
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.People
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.CenterAlignedTopAppBar
@@ -474,12 +475,18 @@ fun NineRoomApp(
                                 FilterChip(
                                     selected = focusSubTab == "pomodoro",
                                     onClick = { focusSubTab = "pomodoro" },
-                                    label = { Text("⏱ 番茄计时") },
+                                    leadingIcon = {
+                                        Icon(Icons.Outlined.Timer, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    },
+                                    label = { Text("番茄计时") },
                                 )
                                 FilterChip(
                                     selected = focusSubTab == "discipline",
                                     onClick = { focusSubTab = "discipline" },
-                                    label = { Text("🛡️ 自律引擎（CTDP / RSIP）") },
+                                    leadingIcon = {
+                                        Icon(Icons.Outlined.Shield, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    },
+                                    label = { Text("自律引擎") },
                                 )
                             }
                             if (focusSubTab == "pomodoro") {
