@@ -1128,7 +1128,8 @@ public sealed class DisciplineViewModel : ObservableObject, IDisposable
         }
         catch (Exception ex)
         {
-            SyncStatusText = $"同步失败：{ex.Message}";
+            SyncStatusText = "同步异常";
+            SyncStatusToolTip = $"同步失败：{ex.Message}（可在「统计」页检查独立同步服务器地址）";
             if (!silent)
             {
                 ToastRequested?.Invoke("同步失败", ex.Message, ToastKind.Error);

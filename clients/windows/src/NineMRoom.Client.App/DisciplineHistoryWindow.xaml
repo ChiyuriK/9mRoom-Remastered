@@ -16,6 +16,9 @@
         TextElement.Foreground="{DynamicResource BrushOnSurface}"
         WindowStartupLocation="CenterOwner"
         ResizeMode="CanResizeWithGrip">
+  <Window.Resources>
+    <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+  </Window.Resources>
   <Border Style="{StaticResource M3DialogSurface}" Margin="16" Padding="24">
     <Grid>
       <Grid.RowDefinitions>
@@ -267,7 +270,4 @@
       </StackPanel>
     </Grid>
   </Border>
-  <Window.Resources>
-    <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
-  </Window.Resources>
 </Window>
