@@ -46,6 +46,7 @@ import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.ContentCut
 import androidx.compose.material.icons.outlined.EventAvailable
 import androidx.compose.material.icons.outlined.Explore
+import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.HourglassEmpty
 import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material.icons.outlined.Link
@@ -138,6 +139,7 @@ fun DisciplineScreen(
     var editingNode by remember { mutableStateOf<Pair<RsipNode, Boolean>?>(null) } // node, isNew
     var pruneTarget by remember { mutableStateOf<Pair<String, String>?>(null) } // nodeId, defaultReason
     var showGuide by remember { mutableStateOf(false) }
+    var showHistory by remember { mutableStateOf(false) }
 
     LaunchedEffect(ctdp.activeSession) {
         while (ctdp.activeSession != null) {
@@ -200,7 +202,7 @@ fun DisciplineScreen(
             }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                horizontalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 Box(
                     modifier = Modifier
@@ -208,18 +210,21 @@ fun DisciplineScreen(
                         .clip(CircleShape)
                         .background(if (hasSyncKey) Color(0xFF2E9E6E) else MaterialTheme.colorScheme.outline),
                 )
-                Text(
-                    if (hasSyncKey) "自动同步" else "本机模式",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = if (hasSyncKey) Color(0xFF2E9E6E) else MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                TextButton(
+                    onClick = { showHistory = true },
+                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
+                ) {
+                    Icon(Icons.Outlined.History, contentDescription = null, modifier = Modifier.size(15.dp))
+                    Spacer(modifier = Modifier.width(3.dp))
+                    Text("复盘", fontSize = 12.sp)
+                }
                 TextButton(
                     onClick = { showGuide = true },
                     contentPadding = PaddingValues(horizontal = 6.dp, vertical = 0.dp),
                 ) {
                     Icon(Icons.AutoMirrored.Outlined.HelpOutline, contentDescription = null, modifier = Modifier.size(15.dp))
                     Spacer(modifier = Modifier.width(3.dp))
-                    Text("原理图解", fontSize = 12.sp)
+                    Text("图解", fontSize = 12.sp)
                 }
             }
         }
@@ -246,6 +251,15 @@ fun DisciplineScreen(
                 onRequestPrune = { id, reason -> pruneTarget = id to reason },
             )
         }
+    }
+
+    // ==================== CTDP & RSIP 历史复盘面板 ====================
+    if (showHistory) {
+        DisciplineHistoryDialog(
+            ctdp = ctdp,
+            rsip = rsip,
+            onDismiss = { showHistory = false },
+        )
     }
 
     // ==================== CTDP & RSIP 交互原理图解 ====================

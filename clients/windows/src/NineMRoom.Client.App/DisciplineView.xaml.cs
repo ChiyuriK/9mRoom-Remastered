@@ -212,6 +212,20 @@ public partial class DisciplineView : UserControl
         }
     }
 
+    private void OpenHistory_Click(object sender, RoutedEventArgs e)
+    {
+        if (Vm is null)
+        {
+            return;
+        }
+
+        var window = new DisciplineHistoryWindow(Vm.GetCtdpSnapshot(), Vm.GetRsipSnapshot())
+        {
+            Owner = Window.GetWindow(this)
+        };
+        window.ShowDialog();
+    }
+
     private void OpenGuide_Click(object sender, RoutedEventArgs e)
     {
         var window = new DisciplineGuideWindow

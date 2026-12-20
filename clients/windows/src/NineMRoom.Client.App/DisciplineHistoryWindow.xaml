@@ -1,0 +1,273 @@
+<Window x:Class="NineMRoom.Client.App.DisciplineHistoryWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:controls="clr-namespace:NineMRoom.Client.App.Controls"
+        xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
+        Title="自律历史复盘"
+        Width="740"
+        Height="640"
+        MinWidth="600"
+        MinHeight="480"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        Foreground="{DynamicResource BrushOnSurface}"
+        FontFamily="{StaticResource FontUi}"
+        TextElement.Foreground="{DynamicResource BrushOnSurface}"
+        WindowStartupLocation="CenterOwner"
+        ResizeMode="CanResizeWithGrip">
+  <Border Style="{StaticResource M3DialogSurface}" Margin="16" Padding="24">
+    <Grid>
+      <Grid.RowDefinitions>
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="*" />
+        <RowDefinition Height="Auto" />
+      </Grid.RowDefinitions>
+
+      <!-- 标题栏 -->
+      <Grid Grid.Row="0" Margin="0,0,0,14" Background="Transparent" MouseLeftButtonDown="Header_MouseDown">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="Auto" />
+          <ColumnDefinition Width="*" />
+          <ColumnDefinition Width="Auto" />
+        </Grid.ColumnDefinitions>
+        <Border Grid.Column="0" Width="38" Height="38" CornerRadius="12"
+                Background="{DynamicResource BrushPrimaryContainer}" Margin="0,0,12,0" VerticalAlignment="Center">
+          <materialDesign:PackIcon Kind="History" Width="20" Height="20"
+                                   Foreground="{DynamicResource BrushOnPrimaryContainer}"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+        </Border>
+        <StackPanel Grid.Column="1" VerticalAlignment="Center">
+          <TextBlock Text="自律历史复盘" Style="{StaticResource PageTitle}" FontSize="20" />
+          <TextBlock Text="回顾任务链最长纪录、国策永久内化成长与历史判例/剪枝复盘"
+                     Style="{StaticResource PageSupporting}" Margin="0,2,0,0" />
+        </StackPanel>
+        <controls:M3Button Grid.Column="2" Style="{StaticResource M3IconButton}" Click="Close_Click"
+                           ToolTip="关闭" VerticalAlignment="Top">
+          <materialDesign:PackIcon Kind="Close" Width="18" Height="18"
+                                   Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=controls:M3Button}}" />
+        </controls:M3Button>
+      </Grid>
+
+      <!-- 4 宫格核心战绩 KPI -->
+      <UniformGrid Grid.Row="1" Columns="4" Margin="0,0,0,14">
+        <Border Style="{StaticResource M3CardFilled}" Padding="14,12" Margin="0,0,8,0">
+          <StackPanel>
+            <TextBlock Text="累计完成节数" Style="{StaticResource M3LabelSmall}"
+                       Foreground="{DynamicResource BrushOnSurfaceVariant}" />
+            <TextBlock x:Name="KpiTotalUnits" Text="0" FontSize="22" FontWeight="Bold"
+                       Foreground="{DynamicResource BrushPrimary}" Margin="0,4,0,0" />
+          </StackPanel>
+        </Border>
+        <Border Style="{StaticResource M3CardFilled}" Padding="14,12" Margin="4,0,4,0">
+          <StackPanel>
+            <TextBlock Text="最长主链纪录" Style="{StaticResource M3LabelSmall}"
+                       Foreground="{DynamicResource BrushOnSurfaceVariant}" />
+            <TextBlock x:Name="KpiBestChain" Text="#0" FontSize="22" FontWeight="Bold"
+                       Foreground="{DynamicResource BrushPrimary}" Margin="0,4,0,0" />
+          </StackPanel>
+        </Border>
+        <Border Style="{StaticResource M3CardFilled}" Padding="14,12" Margin="4,0,4,0">
+          <StackPanel>
+            <TextBlock Text="国策稳态天数" Style="{StaticResource M3LabelSmall}"
+                       Foreground="{DynamicResource BrushOnSurfaceVariant}" />
+            <TextBlock x:Name="KpiStableDays" Text="0 天" FontSize="22" FontWeight="Bold"
+                       Foreground="{DynamicResource BrushPrimary}" Margin="0,4,0,0" />
+          </StackPanel>
+        </Border>
+        <Border Style="{StaticResource M3CardFilled}" Padding="14,12" Margin="8,0,0,0">
+          <StackPanel>
+            <TextBlock Text="累计内化天数" Style="{StaticResource M3LabelSmall}"
+                       Foreground="{DynamicResource BrushOnSurfaceVariant}" />
+            <TextBlock x:Name="KpiInternalDays" Text="0 天" FontSize="22" FontWeight="Bold"
+                       Foreground="{DynamicResource BrushPrimary}" Margin="0,4,0,0" />
+          </StackPanel>
+        </Border>
+      </UniformGrid>
+
+      <!-- 3 分段切换 -->
+      <StackPanel Grid.Row="2" Orientation="Horizontal" Margin="0,0,0,12">
+        <controls:M3SegmentedButton x:Name="TabOverview" GroupName="HistoryTab" Position="First" IsChecked="True"
+                                    Checked="Tab_Checked" Tag="overview">
+          <StackPanel Orientation="Horizontal">
+            <materialDesign:PackIcon Kind="ChartLineVariant" Width="15" Height="15" VerticalAlignment="Center" Margin="0,0,6,0" />
+            <TextBlock Text="纪录与内化" VerticalAlignment="Center" />
+          </StackPanel>
+        </controls:M3SegmentedButton>
+        <controls:M3SegmentedButton x:Name="TabCtdpLogs" GroupName="HistoryTab" Position="Middle"
+                                    Checked="Tab_Checked" Tag="ctdp">
+          <StackPanel Orientation="Horizontal">
+            <materialDesign:PackIcon Kind="LinkVariant" Width="15" Height="15" VerticalAlignment="Center" Margin="0,0,6,0" />
+            <TextBlock x:Name="TabCtdpLabel" Text="任务链日志" VerticalAlignment="Center" />
+          </StackPanel>
+        </controls:M3SegmentedButton>
+        <controls:M3SegmentedButton x:Name="TabRsipLogs" GroupName="HistoryTab" Position="Last"
+                                    Checked="Tab_Checked" Tag="rsip">
+          <StackPanel Orientation="Horizontal">
+            <materialDesign:PackIcon Kind="ContentCut" Width="15" Height="15" VerticalAlignment="Center" Margin="0,0,6,0" />
+            <TextBlock x:Name="TabRsipLabel" Text="国策剪枝复盘" VerticalAlignment="Center" />
+          </StackPanel>
+        </controls:M3SegmentedButton>
+      </StackPanel>
+
+      <!-- 内容区 -->
+      <ScrollViewer Grid.Row="3" Style="{StaticResource M3PageScroll}">
+        <Grid Margin="0,0,6,8">
+          <!-- Tab 1: 纪录与内化 -->
+          <StackPanel x:Name="PanelOverview">
+            <TextBlock Text="任务链最高纪录对比" Style="{StaticResource ItemTitle}" Margin="0,0,0,8" />
+            <TextBlock x:Name="EmptyChainsHint" Text="暂无任务链记录，先在任务链页面开始第一轮专注吧。"
+                       Style="{StaticResource ItemSupporting}" Visibility="Collapsed" Margin="0,0,0,12" />
+            <ItemsControl x:Name="ChainRecordsList" Margin="0,0,0,16">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Border Style="{StaticResource M3CardFilled}" Padding="14,10" Margin="0,0,0,8">
+                    <StackPanel>
+                      <Grid>
+                        <Grid.ColumnDefinitions>
+                          <ColumnDefinition Width="*" />
+                          <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                          <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="13.5" />
+                          <Border CornerRadius="999" Padding="7,1" Margin="8,0,0,0"
+                                  Background="{DynamicResource BrushSecondaryContainer}">
+                            <TextBlock Text="{Binding RoleLabel}" FontSize="11"
+                                       Foreground="{DynamicResource BrushOnSecondaryContainer}" />
+                          </Border>
+                        </StackPanel>
+                        <TextBlock Grid.Column="1" Text="{Binding ScoreText}" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource BrushPrimary}" VerticalAlignment="Center" />
+                      </Grid>
+                      <ProgressBar Value="{Binding RatioPercent}" Maximum="100" Height="5" Margin="0,8,0,4" />
+                      <TextBlock Text="{Binding SubText}" Style="{StaticResource M3BodySmall}"
+                                 Foreground="{DynamicResource BrushOnSurfaceVariant}" />
+                    </StackPanel>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+            <TextBlock Text="国策永久内化成长（Roguelike 保留）" Style="{StaticResource ItemTitle}" Margin="0,0,0,8" />
+            <TextBlock x:Name="EmptyInternHint" Text="尚未积累国策内化记录，完成每日结算后这里会记录你的永久成长。"
+                       Style="{StaticResource ItemSupporting}" Visibility="Collapsed" />
+            <ItemsControl x:Name="InternalizationList">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Border Style="{StaticResource M3CardFilled}" Padding="14,10" Margin="0,0,0,8">
+                    <StackPanel>
+                      <Grid>
+                        <Grid.ColumnDefinitions>
+                          <ColumnDefinition Width="*" />
+                          <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                          <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="13.5" />
+                          <Border CornerRadius="999" Padding="7,1" Margin="8,0,0,0"
+                                  Background="{DynamicResource BrushPrimaryContainer}">
+                            <TextBlock Text="{Binding LevelBadge}" FontSize="11" FontWeight="SemiBold"
+                                       Foreground="{DynamicResource BrushOnPrimaryContainer}" />
+                          </Border>
+                          <Border CornerRadius="999" Padding="7,1" Margin="6,0,0,0"
+                                  Background="{DynamicResource BrushSurfaceContainerHigh}">
+                            <TextBlock Text="{Binding StateBadge}" FontSize="11"
+                                       Foreground="{DynamicResource BrushOnSurfaceVariant}" />
+                          </Border>
+                        </StackPanel>
+                        <TextBlock Grid.Column="1" Text="{Binding DaysText}" FontWeight="SemiBold"
+                                   Foreground="{DynamicResource BrushPrimary}" VerticalAlignment="Center" />
+                      </Grid>
+                      <ProgressBar Value="{Binding ProgressPercent}" Maximum="100" Height="5" Margin="0,8,0,0" />
+                    </StackPanel>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+
+          <!-- Tab 2: 任务链日志 -->
+          <StackPanel x:Name="PanelCtdpLogs" Visibility="Collapsed">
+            <TextBlock x:Name="EmptyCtdpLogsHint" Text="暂无任务链活动记录。"
+                       Style="{StaticResource ItemSupporting}" Visibility="Collapsed" Margin="0,8,0,0" />
+            <ItemsControl x:Name="CtdpLogsList">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Border Style="{StaticResource M3CardFilled}" Padding="12,10" Margin="0,0,0,8">
+                    <Grid>
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                      </Grid.ColumnDefinitions>
+                      <Border Grid.Column="0" CornerRadius="8" Padding="8,3" Margin="0,0,10,0"
+                              VerticalAlignment="Top" Background="{Binding BadgeBg}">
+                        <TextBlock Text="{Binding EventLabel}" FontSize="11" FontWeight="SemiBold"
+                                   Foreground="{Binding BadgeFg}" />
+                      </Border>
+                      <StackPanel Grid.Column="1">
+                        <TextBlock Text="{Binding ChainName}" FontWeight="SemiBold" FontSize="13" />
+                        <TextBlock Text="{Binding Detail}" Style="{StaticResource M3BodySmall}"
+                                   Foreground="{DynamicResource BrushOnSurfaceVariant}"
+                                   TextWrapping="Wrap" Margin="0,2,0,0" />
+                      </StackPanel>
+                      <TextBlock Grid.Column="2" Text="{Binding TimeText}" Style="{StaticResource M3LabelSmall}"
+                                 Foreground="{DynamicResource BrushOnSurfaceVariant}"
+                                 VerticalAlignment="Top" Margin="10,2,0,0" />
+                    </Grid>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+
+          <!-- Tab 3: 国策剪枝复盘 -->
+          <StackPanel x:Name="PanelRsipLogs" Visibility="Collapsed">
+            <TextBlock x:Name="EmptyRsipLogsHint" Text="还没有国策违约或剪枝记录，继续保持稳态！"
+                       Style="{StaticResource ItemSupporting}" Visibility="Collapsed" Margin="0,8,0,0" />
+            <ItemsControl x:Name="RsipLogsList">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Border Style="{StaticResource M3CardFilled}" Padding="14,10" Margin="0,0,0,8">
+                    <StackPanel>
+                      <Grid>
+                        <Grid.ColumnDefinitions>
+                          <ColumnDefinition Width="*" />
+                          <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                          <TextBlock Text="{Binding TriggerTitle}" FontWeight="SemiBold" FontSize="13.5" />
+                          <Border CornerRadius="8" Padding="8,2" Margin="8,0,0,0" Background="{Binding BadgeBg}">
+                            <TextBlock Text="{Binding ImpactLabel}" FontSize="11" FontWeight="SemiBold"
+                                       Foreground="{Binding BadgeFg}" />
+                          </Border>
+                        </StackPanel>
+                        <TextBlock Grid.Column="1" Text="{Binding TimeText}" Style="{StaticResource M3LabelSmall}"
+                                   Foreground="{DynamicResource BrushOnSurfaceVariant}" VerticalAlignment="Center" />
+                      </Grid>
+                      <TextBlock Text="{Binding ReasonText}" Style="{StaticResource M3BodySmall}"
+                                 TextWrapping="Wrap" Margin="0,6,0,0" />
+                      <TextBlock Text="{Binding AffectedText}" Style="{StaticResource M3BodySmall}"
+                                 Foreground="{DynamicResource BrushOnSurfaceVariant}"
+                                 TextWrapping="Wrap" Margin="0,3,0,0"
+                                 Visibility="{Binding HasAffected, Converter={StaticResource BoolToVisibility}}" />
+                    </StackPanel>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
+        </Grid>
+      </ScrollViewer>
+
+      <!-- 底部操作 -->
+      <StackPanel Grid.Row="4" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+        <controls:M3Button Style="{StaticResource M3FilledButton}" Content="关闭" MinWidth="92" Click="Close_Click" />
+      </StackPanel>
+    </Grid>
+  </Border>
+  <Window.Resources>
+    <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+  </Window.Resources>
+</Window>

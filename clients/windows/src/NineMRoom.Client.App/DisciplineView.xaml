@@ -72,6 +72,12 @@
                    Visibility="{Binding HasSyncKey, Converter={StaticResource BoolToVisibility}}" />
           <TextBlock Text="{Binding SyncStatusText}" Style="{StaticResource ItemSupporting}" VerticalAlignment="Center" />
         </StackPanel>
+        <controls:M3Button Style="{StaticResource M3TextButtonNeutral}" Click="OpenHistory_Click" Margin="0,0,2,0">
+          <StackPanel Orientation="Horizontal">
+            <materialDesign:PackIcon Kind="History" Width="16" Height="16" VerticalAlignment="Center" Margin="0,0,5,0" />
+            <TextBlock Text="复盘" VerticalAlignment="Center" />
+          </StackPanel>
+        </controls:M3Button>
         <controls:M3Button Style="{StaticResource M3TextButtonNeutral}" Click="OpenGuide_Click">
           <StackPanel Orientation="Horizontal">
             <materialDesign:PackIcon Kind="HelpCircleOutline" Width="16" Height="16" VerticalAlignment="Center" Margin="0,0,5,0" />

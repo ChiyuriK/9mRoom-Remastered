@@ -131,6 +131,9 @@ public sealed class DisciplineViewModel : ObservableObject, IDisposable
     private readonly UsageDatabase _usageDatabase;
     private readonly CtdpEngine _ctdp;
     private readonly RsipEngine _rsip;
+
+    public CtdpState GetCtdpSnapshot() => _ctdp.GetStateSnapshot();
+    public RsipState GetRsipSnapshot() => _rsip.GetStateSnapshot();
     private readonly DisciplineAutomation _automation = new();
     private readonly Dispatcher _dispatcher;
     private readonly DispatcherTimer _secondTimer;
