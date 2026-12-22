@@ -107,6 +107,7 @@ fun SettingsScreen(
     displayName: String,
     connection: ConnectionStatus,
     keepOnline: Boolean,
+    keepAliveOnSwipe: Boolean,
     overlayEnabled: Boolean,
     notifyRoomEvents: Boolean,
     notifyFocusDone: Boolean,
@@ -123,6 +124,7 @@ fun SettingsScreen(
     overlaySize: Int,
     overlayMargin: Int,
     onKeepOnlineChange: (Boolean) -> Unit,
+    onKeepAliveOnSwipeChange: (Boolean) -> Unit,
     onOverlayChange: (Boolean) -> Unit,
     onNotifyRoomEventsChange: (Boolean) -> Unit,
     onNotifyFocusDoneChange: (Boolean) -> Unit,
@@ -512,9 +514,15 @@ fun SettingsScreen(
             SettingsCard("连接与常驻", Icons.Outlined.Settings) {
                 SettingSwitch(
                     title = "保持在线",
-                    description = "分享状态时显示常驻通知，退出界面后仍保持连接",
+                    description = "分享状态时显示常驻通知，切到其他应用时保持连接",
                     checked = keepOnline,
                     onCheckedChange = onKeepOnlineChange,
+                )
+                SettingSwitch(
+                    title = "划掉卡片仍保持在线",
+                    description = "默认关闭：从最近任务划掉卡片时自动断开并退出（专注计时中除外）",
+                    checked = keepAliveOnSwipe,
+                    onCheckedChange = onKeepAliveOnSwipeChange,
                 )
                 SettingSwitch(
                     title = "开机自启",

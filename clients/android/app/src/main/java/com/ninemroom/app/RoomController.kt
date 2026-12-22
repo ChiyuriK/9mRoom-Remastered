@@ -64,6 +64,7 @@ data class RoomUiState(
     val error: String? = null,
     val showMain: Boolean = false,
     val keepOnline: Boolean = true,
+    val keepAliveOnSwipe: Boolean = false,
     val overlayEnabled: Boolean = true,
     val notifyRoomEvents: Boolean = true,
     val notifyFocusDone: Boolean = true,
@@ -125,6 +126,7 @@ class RoomController(
             roomName = initialRoomName,
             displayName = settings.displayName,
             keepOnline = settings.keepOnline,
+            keepAliveOnSwipe = settings.keepAliveOnSwipe,
             overlayEnabled = settings.overlayEnabled,
             notifyRoomEvents = settings.notifyRoomEvents,
             notifyFocusDone = settings.notifyFocusDone,
@@ -164,16 +166,41 @@ class RoomController(
     @Volatile
     private var lastDisciplineSyncAt = 0L
     private var disciplineSyncJob: Job? = null
+    private var disciplineLoopJob: Job? = null
 
     init {
         disciplineStore.onLocalMutation = {
             scheduleDisciplineAutoSync()
         }
         scope.launch {
-            while (isActive) {
-                evaluateDisciplineTick()
-                delay(3_000L)
+            focusTimer.state.collectLatest { refreshDisciplineLoop() }
+        }
+        scope.launch {
+            disciplineStore.ctdp.collectLatest { refreshDisciplineLoop() }
+        }
+        refreshDisciplineLoop()
+    }
+
+    private fun shouldRunDisciplineLoop(): Boolean {
+        val status = _state.value.status
+        return status == ConnectionStatus.Connected ||
+            status == ConnectionStatus.Connecting ||
+            focusTimer.state.value.running ||
+            disciplineStore.ctdp.value.activeSession != null
+    }
+
+    private fun refreshDisciplineLoop() {
+        if (shouldRunDisciplineLoop()) {
+            if (disciplineLoopJob?.isActive == true) return
+            disciplineLoopJob = scope.launch {
+                while (isActive) {
+                    evaluateDisciplineTick()
+                    delay(3_000L)
+                }
             }
+        } else {
+            disciplineLoopJob?.cancel()
+            disciplineLoopJob = null
         }
     }
 
@@ -347,6 +374,7 @@ class RoomController(
                     )
                 }
                 openSocket(base, info)
+                refreshDisciplineLoop()
             } catch (error: Exception) {
                 connecting = false
                 val showMain = _state.value.showMain
@@ -805,6 +833,11 @@ class RoomController(
         refreshServiceState()
     }
 
+    fun setKeepAliveOnSwipe(enabled: Boolean) {
+        settings.keepAliveOnSwipe = enabled
+        _state.update { it.copy(keepAliveOnSwipe = enabled) }
+    }
+
     fun setOverlayEnabled(enabled: Boolean) {
         settings.overlayEnabled = enabled
         _state.update { it.copy(overlayEnabled = enabled) }
@@ -946,6 +979,7 @@ class RoomController(
                 error = null,
             )
         }
+        refreshDisciplineLoop()
     }
 
     private fun handleMessage(message: JSONObject) {
