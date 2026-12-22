@@ -1,9 +1,9 @@
 {
   "platform": "windows",
-  "version": "1.4.2",
-  "tag": "v1.4.2",
-  "release": "https://github.com/ChiyuriK/9mRoom-Remastered/releases/tag/v1.4.2",
+  "version": "1.4.3",
+  "tag": "v1.4.3",
+  "release": "https://github.com/ChiyuriK/9mRoom-Remastered/releases/tag/v1.4.3",
   "windows": {
-    "asset": "9mRoom-Remastered-1.4.2-win-x64.zip"
+    "asset": "9mRoom-Remastered-1.4.3-win-x64.zip"
   }
 }
