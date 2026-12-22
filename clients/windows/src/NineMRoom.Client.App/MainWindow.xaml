@@ -58,6 +58,7 @@
     <Image Grid.RowSpan="3"
            Panel.ZIndex="-1"
            Source="{Binding BackgroundImage}"
+           Visibility="{Binding HasBackgroundImage, Converter={StaticResource BoolToVisibility}}"
            Stretch="UniformToFill"
            RenderOptions.BitmapScalingMode="HighQuality"
            Opacity="{Binding BackgroundOpacity}"

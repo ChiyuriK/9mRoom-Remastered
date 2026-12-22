@@ -8,9 +8,7 @@ internal static class WindowBackdrop
 {
     private const int DwmwaUseImmersiveDarkMode = 20;
     private const int DwmwaWindowCornerPreference = 33;
-    private const int DwmwaSystemBackdropType = 38;
     private const int DwmWindowCornerRound = 2;
-    private const int DwmSystemBackdropMainWindow = 2;
 
     public static void Apply(Window window)
     {
@@ -22,19 +20,11 @@ internal static class WindowBackdrop
 
         SetDarkMode(window, !ThemeService.IsCurrentLight);
 
+        // 仅启用 Win11 原生圆角窗口，不再调用 DwmExtendFrameIntoClientArea(-1) / Mica：
+        // 主窗口本身使用不透明主题底色与自定义壁纸，延伸 DWM 玻璃帧会导致 WPF 的
+        // Opacity 动画与 DropShadowEffect 写穿窗口 Alpha 通道，在浅色模式下出现白底方块与实心灰块。
         var corner = DwmWindowCornerRound;
         DwmSetWindowAttribute(handle, DwmwaWindowCornerPreference, ref corner, sizeof(int));
-
-        var backdrop = DwmSystemBackdropMainWindow;
-        var result = DwmSetWindowAttribute(handle, DwmwaSystemBackdropType, ref backdrop, sizeof(int));
-        if (result == 0)
-        {
-            var margins = new Margins { Left = -1, Right = -1, Top = -1, Bottom = -1 };
-            DwmExtendFrameIntoClientArea(handle, ref margins);
-            return;
-        }
-
-        TryAcrylic(handle);
     }
 
     public static void SetDarkMode(Window window, bool dark)
@@ -49,74 +39,6 @@ internal static class WindowBackdrop
         DwmSetWindowAttribute(handle, DwmwaUseImmersiveDarkMode, ref flag, sizeof(int));
     }
 
-    private static void TryAcrylic(IntPtr handle)
-    {
-        try
-        {
-            var accent = new AccentPolicy
-            {
-                AccentState = 4, // ACCENT_ENABLE_ACRYLICBLURBEHIND
-                AccentFlags = 2,
-                GradientColor = unchecked((int)0xCC1A1717)
-            };
-
-            var size = Marshal.SizeOf<AccentPolicy>();
-            var pointer = Marshal.AllocHGlobal(size);
-            try
-            {
-                Marshal.StructureToPtr(accent, pointer, false);
-                var data = new WindowCompositionAttributeData
-                {
-                    Attribute = 19, // WCA_ACCENT_POLICY
-                    Data = pointer,
-                    SizeOfData = size
-                };
-
-                SetWindowCompositionAttribute(handle, ref data);
-            }
-            finally
-            {
-                Marshal.FreeHGlobal(pointer);
-            }
-        }
-        catch
-        {
-            // 不支持时保持纯色背景
-        }
-    }
-
     [DllImport("dwmapi.dll")]
     private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
-
-    [DllImport("dwmapi.dll")]
-    private static extern int DwmExtendFrameIntoClientArea(IntPtr hwnd, ref Margins margins);
-
-    [DllImport("user32.dll")]
-    private static extern int SetWindowCompositionAttribute(IntPtr hwnd, ref WindowCompositionAttributeData data);
-
-    [StructLayout(LayoutKind.Sequential)]
-    private struct Margins
-    {
-        public int Left;
-        public int Right;
-        public int Top;
-        public int Bottom;
-    }
-
-    [StructLayout(LayoutKind.Sequential)]
-    private struct AccentPolicy
-    {
-        public int AccentState;
-        public int AccentFlags;
-        public int GradientColor;
-        public int AnimationId;
-    }
-
-    [StructLayout(LayoutKind.Sequential)]
-    private struct WindowCompositionAttributeData
-    {
-        public int Attribute;
-        public IntPtr Data;
-        public int SizeOfData;
-    }
 }
