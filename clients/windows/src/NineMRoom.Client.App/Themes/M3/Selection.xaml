@@ -218,7 +218,7 @@
 
             <Grid x:Name="SwitchRoot" Grid.Column="1" Width="52" Height="48" VerticalAlignment="Center">
               <Grid.Effect>
-                <DropShadowEffect Color="{StaticResource ColorPrimary}" ShadowDepth="0" BlurRadius="16" Opacity="0" />
+                <DropShadowEffect Color="#000000" ShadowDepth="1" BlurRadius="10" Opacity="0" />
               </Grid.Effect>
               <Border x:Name="StateLayer" Width="52" Height="40" CornerRadius="20"
                       Background="{TemplateBinding Foreground}" Opacity="0" />
@@ -253,7 +253,7 @@
                   <Storyboard>
                     <DoubleAnimation Storyboard.TargetName="SwitchRoot"
                                      Storyboard.TargetProperty="(UIElement.Effect).(DropShadowEffect.Opacity)"
-                                     To="0.55" Duration="0:0:0.22">
+                                     To="0.18" Duration="0:0:0.22">
                       <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction>
                     </DoubleAnimation>
                   </Storyboard>
@@ -353,7 +353,7 @@
                     CornerRadius="{TemplateBinding CornerRadius}"
                     SnapsToDevicePixels="True">
                     <Border.Effect>
-                      <DropShadowEffect Color="{StaticResource ColorPrimary}" ShadowDepth="0" BlurRadius="16" Opacity="0" />
+                      <DropShadowEffect Color="#000000" ShadowDepth="1" BlurRadius="10" Opacity="0" />
                     </Border.Effect>
               <Grid>
                 <Border x:Name="StateLayer"
@@ -408,7 +408,7 @@
                     </DoubleAnimation>
                   <DoubleAnimation Storyboard.TargetName="Segment"
                                    Storyboard.TargetProperty="(UIElement.Effect).(DropShadowEffect.Opacity)"
-                                   To="0.5" Duration="0:0:0.22">
+                                   To="0.16" Duration="0:0:0.22">
                     <DoubleAnimation.EasingFunction><CubicEase EasingMode="EaseOut" /></DoubleAnimation.EasingFunction>
                   </DoubleAnimation>
                   </Storyboard>

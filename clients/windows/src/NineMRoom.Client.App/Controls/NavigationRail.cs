@@ -62,7 +62,7 @@ public class NavigationRail : ListBox
             {
                 Height = 48,
                 Width = IsCollapsed ? 48 : 96,
-                CornerRadius = new CornerRadius(12),
+                CornerRadius = new CornerRadius(14),
                 IsHitTestVisible = false,
                 Visibility = Visibility.Collapsed,
                 Background = TryFindResource("BrushPrimaryContainer") as Brush

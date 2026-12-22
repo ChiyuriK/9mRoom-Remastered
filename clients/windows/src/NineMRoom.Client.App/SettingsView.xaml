@@ -590,7 +590,7 @@
                              Margin="8,0,0,0" Click="OpenLogs_Click" />
         </StackPanel>
 
-        <TextBlock Text="当前为未签名构建，Windows SmartScreen 可能提示未知发布者；自动更新尚未启用。"
+        <TextBlock Text="当前为未签名构建，Windows SmartScreen 可能提示未知发布者。"
                    Style="{StaticResource HintText}" Margin="0,16,0,0" />
       </StackPanel>
     </ScrollViewer>
