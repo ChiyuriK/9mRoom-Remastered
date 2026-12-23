@@ -23,15 +23,15 @@
           <ControlTemplate TargetType="ListBoxItem">
             <Grid>
               <Border x:Name="Tile"
-                      Background="{DynamicResource BrushSurfaceContainerLow}"
+                      Background="{DynamicResource BrushCanvasGlass}"
                       BorderBrush="{DynamicResource BrushOutlineVariant}"
                       BorderThickness="1"
-                      CornerRadius="{DynamicResource ShapeLarge}" />
+                      CornerRadius="14" />
               <Border x:Name="HoverLayer"
-                      Background="{DynamicResource BrushSurfaceContainerHigh}"
+                      Background="{DynamicResource BrushRowHover}"
                       BorderBrush="{DynamicResource BrushPrimary}"
                       BorderThickness="1"
-                      CornerRadius="{DynamicResource ShapeLarge}"
+                      CornerRadius="14"
                       Opacity="0"
                       IsHitTestVisible="False" />
               <ContentPresenter Margin="{TemplateBinding Padding}"
@@ -84,20 +84,20 @@
     </Grid.RowDefinitions>
 
     <StackPanel Grid.Row="0" Margin="0,0,28,16">
-      <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,4">
-        <controls:M3Button Style="{StaticResource M3TextButtonNeutral}"
+      <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,6">
+        <controls:M3Button Style="{StaticResource M3OutlinedButton}"
                            Content="‹ 返回统计"
-                           Padding="4,4,10,4"
-                           Margin="-4,0,8,0"
+                           Height="34" Padding="12,0"
+                           Margin="0,0,12,0"
                            Click="Back_Click" />
-        <TextBlock Text="应用与分类规则" Style="{StaticResource PageTitle}" VerticalAlignment="Center" />
+        <TextBlock Text="应用与分类规则" FontSize="22" FontWeight="Bold" VerticalAlignment="Center" />
       </StackPanel>
-      <TextBlock Text="选择要配置的应用；点击一行打开规则编辑面板。"
-                 Style="{StaticResource PageSupporting}" />
+      <TextBlock Text="点击应用卡片可自定义名称、分类和状态显示。"
+                 FontSize="14" Foreground="{DynamicResource BrushOnSurfaceVariant}" />
     </StackPanel>
 
     <!-- 工具区：搜索字段 + 互斥排序 + 次级动作 -->
-    <Grid Grid.Row="1" Margin="0,0,28,8">
+    <Grid Grid.Row="1" Margin="0,0,28,10">
       <Grid.ColumnDefinitions>
         <ColumnDefinition Width="*" MinWidth="280" />
         <ColumnDefinition Width="Auto" />
@@ -113,7 +113,7 @@
                  controls:M3Field.ShowLeadingIcon="True" />
       </Grid>
 
-      <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top" Margin="0,20,0,0"
+      <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top" Margin="0,12,0,0"
                   AutomationProperties.Name="应用排序方式">
         <controls:M3SegmentedButton Content="最近使用" Tag="recent" GroupName="AppSort" Position="First"
                                     Checked="Sort_Checked"
@@ -127,11 +127,11 @@
       </StackPanel>
 
       <controls:M3Button Grid.Column="2"
-                         Style="{StaticResource M3OutlinedButton}"
+                         Style="{StaticResource M3FilledTonalButton}"
                          Content="分类管理"
                          AutomationProperties.Name="管理应用分类"
                          VerticalAlignment="Top"
-                         Margin="12,20,0,0"
+                         Margin="12,12,0,0"
                          Click="CategoryManage_Click" />
     </Grid>
 
@@ -192,11 +192,12 @@
                   </Grid>
 
                   <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,4,0">
-                    <TextBlock Text="{Binding DisplayName}" Style="{StaticResource ItemTitle}"
+                    <TextBlock Text="{Binding DisplayName}" FontSize="15" FontWeight="SemiBold"
                                Foreground="{DynamicResource BrushOnSurface}"
                                TextTrimming="CharacterEllipsis" />
-                    <TextBlock Text="{Binding CategoryDisplayName}" Style="{StaticResource ItemSupporting}"
-                               Margin="0,2,0,0" />
+                    <TextBlock Text="{Binding CategoryDisplayName}" FontSize="13.5"
+                               Foreground="{DynamicResource BrushOnSurfaceVariant}"
+                               Margin="0,3,0,0" />
                   </StackPanel>
                 </Grid>
               </DataTemplate>

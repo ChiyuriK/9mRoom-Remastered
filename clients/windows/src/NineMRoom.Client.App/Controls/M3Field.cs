@@ -95,7 +95,7 @@ public static class M3Field
 
     private sealed class FieldChrome
     {
-        private const double InsideTop = 29;
+        private const double InsideTop = 22;
         private const double FloatedTop = 0;
         private static readonly TimeSpan FloatDuration = TimeSpan.FromMilliseconds(180);
 
@@ -188,12 +188,23 @@ public static class M3Field
 
             UpdateClearButton();
 
+            if (string.IsNullOrWhiteSpace(GetLabel(_textBox)))
+            {
+                _label.Visibility = Visibility.Collapsed;
+                _label.Padding = new Thickness(0);
+                _label.Background = Brushes.Transparent;
+                _initialized = true;
+                return;
+            }
+
+            _label.Visibility = Visibility.Visible;
+
             var floating = _textBox.IsKeyboardFocusWithin ||
                            !string.IsNullOrEmpty(_textBox.Text) ||
                            _textBox.IsReadOnly;
             var leading = GetShowLeadingIcon(_textBox);
-            var small = ResourceDouble("TypeBodySmallSize", 12);
-            var large = ResourceDouble("TypeBodyLargeSize", 16);
+            var small = 12.5;
+            var large = ResourceDouble("TypeBodyLargeSize", 15);
 
             var top = floating ? FloatedTop : InsideTop;
             var left = floating ? 12d : leading ? 46d : 16d;

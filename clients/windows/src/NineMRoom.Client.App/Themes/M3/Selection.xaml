@@ -434,7 +434,7 @@
             </Trigger>
             <Trigger Property="IsChecked" Value="True">
               <Setter TargetName="Segment" Property="Background" Value="{DynamicResource BrushSecondaryContainer}" />
-              <Setter TargetName="Segment" Property="BorderBrush" Value="{DynamicResource BrushSecondaryContainer}" />
+              <Setter TargetName="Segment" Property="BorderBrush" Value="{DynamicResource BrushOutline}" />
               <Setter TargetName="CheckIcon" Property="Visibility" Value="Visible" />
               <Setter Property="Foreground" Value="{DynamicResource BrushOnSecondaryContainer}" />
               <Setter Property="Panel.ZIndex" Value="2" />

@@ -34,7 +34,8 @@ public sealed class DisciplineAutomation
         }
 
         // 本机 9mRoom 客户端本身永远不触发违规
-        if (string.Equals(currentSample.AppId, "ninemroom", StringComparison.OrdinalIgnoreCase) ||
+        if (string.Equals(currentSample.AppId, "9mroom", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(currentSample.AppId, "ninemroom", StringComparison.OrdinalIgnoreCase) ||
             currentSample.AppId.Contains("ninemroom", StringComparison.OrdinalIgnoreCase))
         {
             ResetFocusGuardStreak();

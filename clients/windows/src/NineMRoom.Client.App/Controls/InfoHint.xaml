@@ -6,15 +6,15 @@
              Focusable="False">
   <controls:M3Button x:Name="HintButton"
           Style="{StaticResource M3IconButton}"
-          Width="18" Height="18"
+          Width="26" Height="26"
           MinWidth="0" MinHeight="0"
           Padding="0"
           VerticalContentAlignment="Center" HorizontalContentAlignment="Center"
           Background="Transparent"
-          ToolTipService.InitialShowDelay="220"
+          ToolTipService.InitialShowDelay="180"
           AutomationProperties.Name="查看说明"
           Click="HintButton_Click">
-    <materialDesign:PackIcon Kind="HelpCircleOutline" Width="14" Height="14"
+    <materialDesign:PackIcon Kind="HelpCircleOutline" Width="19" Height="19"
                              Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=controls:M3Button}}" />
   </controls:M3Button>
 </UserControl>

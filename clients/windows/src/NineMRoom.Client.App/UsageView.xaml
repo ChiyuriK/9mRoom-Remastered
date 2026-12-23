@@ -38,19 +38,19 @@
         </StackPanel>
 
         <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-          <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,12,0"
+          <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,14,0"
                       Visibility="{Binding HasSyncKey, Converter={StaticResource BoolToVisibility}}">
-            <TextBlock Text="合并多设备" FontSize="12.5" Foreground="{DynamicResource BrushOnSurfaceVariant}"
+            <TextBlock Text="合并多设备" FontSize="14" Foreground="{DynamicResource BrushOnSurfaceVariant}"
                        VerticalAlignment="Center" Margin="0,0,8,0" />
             <CheckBox Style="{StaticResource M3Switch}" IsChecked="{Binding ShowMergedDevices}" />
           </StackPanel>
-          <controls:M3Button Style="{StaticResource M3TextButtonNeutral}" Content="刷新"
-                             Click="Refresh_Click" />
-          <controls:M3Button Style="{StaticResource M3TextButtonNeutral}" Content="立即同步"
-                             IsBusy="{Binding IsSyncing}"
+          <controls:M3Button Style="{StaticResource M3OutlinedButton}" Content="刷新"
+                             Margin="0,0,8,0" Click="Refresh_Click" />
+          <controls:M3Button Style="{StaticResource M3OutlinedButton}" Content="立即同步"
+                             IsBusy="{Binding IsSyncing}" Margin="0,0,8,0"
                              Visibility="{Binding HasSyncKey, Converter={StaticResource BoolToVisibility}}"
                              Click="SyncNow_Click" />
-          <controls:M3Button Style="{StaticResource M3TextButton}" Content="全部规则 →"
+          <controls:M3Button Style="{StaticResource M3FilledTonalButton}" Content="应用与规则"
                              Click="OpenAppRules_Click" />
         </StackPanel>
       </Grid>
@@ -64,21 +64,21 @@
                 Background="{DynamicResource BrushCanvasGlass}"
                 BorderBrush="{DynamicResource BrushOutlineVariant}" BorderThickness="1">
           <StackPanel>
-            <!-- 1. 专注热力（近 90 天，跟随当前主题色） -->
-            <Grid Margin="0,0,0,12">
+            <!-- 1. 专注热力（近 90 天） -->
+            <Grid Margin="0,0,0,14">
               <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
               </Grid.ColumnDefinitions>
-              <TextBlock Text="专注热力" FontSize="15" FontWeight="SemiBold" VerticalAlignment="Center" />
+              <TextBlock Text="专注热力" FontSize="16.5" FontWeight="SemiBold" VerticalAlignment="Center" />
               <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                <TextBlock Text="低" FontSize="11.5" Foreground="{DynamicResource BrushOnSurfaceVariant}" Margin="0,0,6,0" />
-                <Border Width="12" Height="12" CornerRadius="3" Background="{Binding HeatLegend0}" Margin="0,0,3,0" />
-                <Border Width="12" Height="12" CornerRadius="3" Background="{Binding HeatLegend1}" Margin="0,0,3,0" />
-                <Border Width="12" Height="12" CornerRadius="3" Background="{Binding HeatLegend2}" Margin="0,0,3,0" />
-                <Border Width="12" Height="12" CornerRadius="3" Background="{Binding HeatLegend3}" Margin="0,0,3,0" />
-                <Border Width="12" Height="12" CornerRadius="3" Background="{Binding HeatLegend4}" Margin="0,0,6,0" />
-                <TextBlock Text="高" FontSize="11.5" Foreground="{DynamicResource BrushOnSurfaceVariant}" />
+                <TextBlock Text="低" FontSize="13.5" Foreground="{DynamicResource BrushOnSurfaceVariant}" Margin="0,0,7,0" VerticalAlignment="Center" />
+                <Border Width="13" Height="13" CornerRadius="3" Background="{Binding HeatLegend0}" Margin="0,0,4,0" />
+                <Border Width="13" Height="13" CornerRadius="3" Background="{Binding HeatLegend1}" Margin="0,0,4,0" />
+                <Border Width="13" Height="13" CornerRadius="3" Background="{Binding HeatLegend2}" Margin="0,0,4,0" />
+                <Border Width="13" Height="13" CornerRadius="3" Background="{Binding HeatLegend3}" Margin="0,0,4,0" />
+                <Border Width="13" Height="13" CornerRadius="3" Background="{Binding HeatLegend4}" Margin="0,0,7,0" />
+                <TextBlock Text="高" FontSize="13.5" Foreground="{DynamicResource BrushOnSurfaceVariant}" VerticalAlignment="Center" />
               </StackPanel>
             </Grid>
 
@@ -90,7 +90,7 @@
               </ItemsControl.ItemsPanel>
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
-                  <Border Height="15" Margin="2.5" CornerRadius="3"
+                  <Border Height="16" Margin="2.5" CornerRadius="3"
                           Background="{Binding FillBrush}"
                           ToolTip="{Binding ToolTipText}" />
                 </DataTemplate>
@@ -106,30 +106,31 @@
                 <ColumnDefinition Width="Auto" />
               </Grid.ColumnDefinitions>
               <StackPanel>
-                <StackPanel Orientation="Horizontal">
-                  <TextBlock Text="屏幕时长" FontSize="13" FontWeight="Medium" Foreground="{DynamicResource BrushOnSurfaceVariant}" />
-                  <TextBlock Text="{Binding LocalVsMergedHint, StringFormat=' · {0}'}" FontSize="12"
-                             Foreground="{DynamicResource BrushOnSurfaceVariant}" Opacity="0.85" />
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                  <TextBlock Text="屏幕时长" FontSize="15.5" FontWeight="SemiBold" Foreground="{DynamicResource BrushOnSurfaceVariant}" />
+                  <TextBlock Text="{Binding LocalVsMergedHint}" FontSize="13.5"
+                             Foreground="{DynamicResource BrushOnSurfaceVariant}" Opacity="0.85"
+                             Margin="10,0,0,0" VerticalAlignment="Center" />
                 </StackPanel>
-                <TextBlock Text="{Binding TotalDurationText}" FontSize="30" FontWeight="Bold"
+                <TextBlock Text="{Binding TotalDurationText}" FontSize="34" FontWeight="Bold"
                            FontFamily="{StaticResource FontMono}" Margin="0,4,0,0" />
               </StackPanel>
               <StackPanel Grid.Column="1" VerticalAlignment="Bottom" HorizontalAlignment="Right">
-                <TextBlock Text="{Binding StudyPercentText}" FontSize="15" FontWeight="SemiBold"
+                <TextBlock Text="{Binding StudyPercentText}" FontSize="17" FontWeight="SemiBold"
                            Foreground="{DynamicResource BrushPrimary}" HorizontalAlignment="Right" />
-                <TextBlock Text="{Binding TopCategoryText}" FontSize="12"
-                           Foreground="{DynamicResource BrushOnSurfaceVariant}" HorizontalAlignment="Right" Margin="0,2,0,0" />
+                <TextBlock Text="{Binding TopCategoryText}" FontSize="14"
+                           Foreground="{DynamicResource BrushOnSurfaceVariant}" HorizontalAlignment="Right" Margin="0,3,0,0" />
               </StackPanel>
             </Grid>
 
-            <!-- 100% 铺满等比分类占比条（由 code-behind 按真实比例 Star 列生成） -->
-            <Border Margin="0,14,0,0" Height="11" CornerRadius="5.5" ClipToBounds="True"
+            <!-- 100% 铺满等比分类占比条 -->
+            <Border Margin="0,14,0,0" Height="12" CornerRadius="6" ClipToBounds="True"
                     Background="{DynamicResource BrushSurfaceContainerHigh}">
               <Grid x:Name="CategoryBarGrid" />
             </Border>
 
-            <!-- 分类图例小条 -->
-            <ItemsControl ItemsSource="{Binding CategoryItems}" Margin="0,10,0,0">
+            <!-- 分类图例 -->
+            <ItemsControl ItemsSource="{Binding CategoryItems}" Margin="0,12,0,0">
               <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>
                   <WrapPanel />
@@ -137,10 +138,10 @@
               </ItemsControl.ItemsPanel>
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
-                  <StackPanel Orientation="Horizontal" Margin="0,0,16,4">
-                    <Ellipse Width="8" Height="8" Fill="{Binding AccentBrush}" VerticalAlignment="Center" Margin="0,0,6,0" />
-                    <TextBlock Text="{Binding Name}" FontSize="12.5" Foreground="{DynamicResource BrushOnSurface}" Margin="0,0,4,0" />
-                    <TextBlock Text="{Binding PercentText}" FontSize="12" FontFamily="{StaticResource FontMono}"
+                  <StackPanel Orientation="Horizontal" Margin="0,0,18,6">
+                    <Ellipse Width="9" Height="9" Fill="{Binding AccentBrush}" VerticalAlignment="Center" Margin="0,0,7,0" />
+                    <TextBlock Text="{Binding Name}" FontSize="14" Foreground="{DynamicResource BrushOnSurface}" Margin="0,0,5,0" />
+                    <TextBlock Text="{Binding PercentText}" FontSize="13.5" FontFamily="{StaticResource FontMono}"
                                Foreground="{DynamicResource BrushOnSurfaceVariant}" />
                   </StackPanel>
                 </DataTemplate>
@@ -149,11 +150,11 @@
 
             <Border Height="1" Background="{DynamicResource BrushOutlineVariant}" Margin="0,16,0,6" />
 
-            <!-- 3. 应用明细列表（点击分类胶囊弹框改分类，学习占比实时重算） -->
+            <!-- 3. 应用明细列表 -->
             <ItemsControl ItemsSource="{Binding AppItems}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
-                  <Border BorderBrush="{DynamicResource BrushOutlineVariant}" BorderThickness="0,0,0,1" Padding="2,10">
+                  <Border BorderBrush="{DynamicResource BrushOutlineVariant}" BorderThickness="0,0,0,1" Padding="4,11">
                     <Grid>
                       <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="Auto" />
@@ -161,21 +162,22 @@
                         <ColumnDefinition Width="Auto" />
                         <ColumnDefinition Width="Auto" />
                       </Grid.ColumnDefinitions>
-                      <Ellipse Width="8" Height="8" Fill="{Binding AccentBrush}" VerticalAlignment="Center" Margin="0,0,10,0" />
-                      <TextBlock Grid.Column="1" Text="{Binding Name}" FontSize="14" FontWeight="Medium"
+                      <Ellipse Width="9" Height="9" Fill="{Binding AccentBrush}" VerticalAlignment="Center" Margin="0,0,12,0" />
+                      <TextBlock Grid.Column="1" Text="{Binding Name}" FontSize="15" FontWeight="Medium"
                                  VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-                      <TextBlock Grid.Column="2" Text="{Binding DurationText}" FontSize="12.5"
+                      <TextBlock Grid.Column="2" Text="{Binding DurationText}" FontSize="14"
                                  FontFamily="{StaticResource FontMono}"
                                  Foreground="{DynamicResource BrushOnSurfaceVariant}"
-                                 VerticalAlignment="Center" Margin="12,0,12,0" />
-                      <Border Grid.Column="3" CornerRadius="7" Padding="9,3"
+                                 VerticalAlignment="Center" Margin="14,0,14,0" />
+                      <Border Grid.Column="3" CornerRadius="8" Padding="11,4"
                               Background="{DynamicResource BrushSurfaceContainerHigh}"
+                              BorderBrush="{DynamicResource BrushOutlineVariant}" BorderThickness="1"
                               Cursor="Hand" Tag="{Binding}"
                               MouseLeftButtonUp="AppCategoryPill_Click"
-                              ToolTip="点击选择分类">
-                        <TextBlock FontSize="12" FontWeight="Medium" Foreground="{Binding AccentBrush}">
+                              ToolTip="点击修改分类">
+                        <TextBlock FontSize="13.5" FontWeight="Medium" Foreground="{Binding AccentBrush}">
                           <Run Text="{Binding CategoryName, Mode=OneWay}" />
-                          <Run Text=" ▾" FontSize="10" />
+                          <Run Text=" ▾" FontSize="11" />
                         </TextBlock>
                       </Border>
                     </Grid>
@@ -186,28 +188,28 @@
           </StackPanel>
         </Border>
 
-        <!-- 今日 24 小时分布（紧凑单卡） -->
-        <Border CornerRadius="16" Padding="20,16" Margin="0,0,0,18"
+        <!-- 今日 24 小时分布 -->
+        <Border CornerRadius="16" Padding="22,18" Margin="0,0,0,18"
                 Background="{DynamicResource BrushCanvasGlass}"
                 BorderBrush="{DynamicResource BrushOutlineVariant}" BorderThickness="1"
                 Visibility="{Binding IsTodayRange, Converter={StaticResource BoolToVisibility}}">
           <StackPanel>
-            <Grid Margin="0,0,0,10">
+            <Grid Margin="0,0,0,12">
               <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
               </Grid.ColumnDefinitions>
-              <TextBlock Text="今日 24 小时分布" FontSize="14.5" FontWeight="SemiBold" />
+              <TextBlock Text="今日 24 小时分布" FontSize="16" FontWeight="SemiBold" />
               <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                <TextBlock Text="低" FontSize="11" Foreground="{DynamicResource BrushOnSurfaceVariant}" Margin="0,0,5,0" />
-                <Border Width="10" Height="10" CornerRadius="2" Background="#60A5FA" Margin="0,0,3,0" />
-                <Border Width="10" Height="10" CornerRadius="2" Background="#4F8CFF" Margin="0,0,3,0" />
-                <Border Width="10" Height="10" CornerRadius="2" Background="#8B5CF6" Margin="0,0,3,0" />
-                <Border Width="10" Height="10" CornerRadius="2" Background="#FF785A" Margin="0,0,5,0" />
-                <TextBlock Text="高" FontSize="11" Foreground="{DynamicResource BrushOnSurfaceVariant}" />
+                <TextBlock Text="低" FontSize="13" Foreground="{DynamicResource BrushOnSurfaceVariant}" Margin="0,0,6,0" />
+                <Border Width="12" Height="12" CornerRadius="2.5" Background="#60A5FA" Margin="0,0,4,0" />
+                <Border Width="12" Height="12" CornerRadius="2.5" Background="#4F8CFF" Margin="0,0,4,0" />
+                <Border Width="12" Height="12" CornerRadius="2.5" Background="#8B5CF6" Margin="0,0,4,0" />
+                <Border Width="12" Height="12" CornerRadius="2.5" Background="#FF785A" Margin="0,0,6,0" />
+                <TextBlock Text="高" FontSize="13" Foreground="{DynamicResource BrushOnSurfaceVariant}" />
               </StackPanel>
             </Grid>
-            <ItemsControl ItemsSource="{Binding HourlyBars}" Height="74">
+            <ItemsControl ItemsSource="{Binding HourlyBars}" Height="78">
               <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>
                   <UniformGrid Columns="24" />
@@ -215,7 +217,7 @@
               </ItemsControl.ItemsPanel>
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
-                  <Grid Margin="1.5,0" Height="74" ToolTip="{Binding ToolTipText}">
+                  <Grid Margin="1.5,0" Height="78" ToolTip="{Binding ToolTipText}">
                     <Border Height="{Binding BarHeight}" VerticalAlignment="Bottom"
                             CornerRadius="3,3,0,0" Background="{Binding FillBrush}" />
                   </Grid>
@@ -223,7 +225,7 @@
               </ItemsControl.ItemTemplate>
             </ItemsControl>
             <Border Height="1" Background="{DynamicResource BrushOutlineVariant}" />
-            <ItemsControl ItemsSource="{Binding HourlyBars}" Margin="0,5,0,0">
+            <ItemsControl ItemsSource="{Binding HourlyBars}" Margin="0,6,0,0">
               <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>
                   <UniformGrid Columns="24" />
@@ -231,7 +233,7 @@
               </ItemsControl.ItemsPanel>
               <ItemsControl.ItemTemplate>
                 <DataTemplate>
-                  <TextBlock Text="{Binding HourLabel}" FontSize="10.5"
+                  <TextBlock Text="{Binding HourLabel}" FontSize="12.5"
                              Foreground="{DynamicResource BrushOnSurfaceVariant}"
                              HorizontalAlignment="Center" />
                 </DataTemplate>
@@ -240,55 +242,55 @@
           </StackPanel>
         </Border>
 
-        <!-- 个人同步码与记录设置 -->
-        <Border CornerRadius="16" Padding="20,18"
+        <!-- 跨设备同步 -->
+        <Border CornerRadius="16" Padding="22,20"
                 Background="{DynamicResource BrushCanvasGlass}"
                 BorderBrush="{DynamicResource BrushOutlineVariant}" BorderThickness="1">
           <StackPanel>
-            <TextBlock Text="跨设备同步（Sync Key）" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,10" />
-            <Grid MinHeight="40">
+            <TextBlock Text="跨设备同步" FontSize="16" FontWeight="SemiBold" Margin="0,0,0,12" />
+            <Grid MinHeight="44">
               <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
               </Grid.ColumnDefinitions>
-              <TextBlock Text="记录本机屏幕使用时间" FontSize="13.5" VerticalAlignment="Center" />
+              <TextBlock Text="记录本机屏幕使用时间" FontSize="14.5" VerticalAlignment="Center" />
               <CheckBox Grid.Column="1" Style="{StaticResource M3Switch}" IsChecked="{Binding UsageTrackingEnabled}" />
             </Grid>
-            <Grid MinHeight="40">
+            <Grid MinHeight="44">
               <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
               </Grid.ColumnDefinitions>
-              <TextBlock Text="同步每日分类摘要到服务端" FontSize="13.5" VerticalAlignment="Center" />
+              <TextBlock Text="自动同步每日统计" FontSize="14.5" VerticalAlignment="Center" />
               <CheckBox Grid.Column="1" Style="{StaticResource M3Switch}" IsChecked="{Binding SyncUsageEnabled}" />
             </Grid>
             <Grid Margin="0,12,0,0">
               <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="12" />
+                <ColumnDefinition Width="14" />
                 <ColumnDefinition Width="*" />
               </Grid.ColumnDefinitions>
               <TextBox Grid.Column="0" Text="{Binding SyncServerInput, UpdateSourceTrigger=LostFocus}"
                        Style="{StaticResource M3TextBoxCompact}"
-                       controls:M3Field.Label="独立同步服务器（留空复用房间服务器）" />
+                       controls:M3Field.Label="同步服务器（留空使用当前服务器）" />
               <TextBox Grid.Column="2" Text="{Binding SyncKeyInput, UpdateSourceTrigger=PropertyChanged}"
                        Style="{StaticResource M3TextBoxCompact}"
-                       controls:M3Field.Label="个人同步码（9mr_...）" />
+                       controls:M3Field.Label="同步码" />
             </Grid>
-            <WrapPanel Margin="0,12,0,0">
+            <WrapPanel Margin="0,14,0,0">
               <controls:M3Button Style="{StaticResource M3FilledButton}" Content="生成新同步码"
-                                 IsBusy="{Binding IsSyncing}" Click="GenerateKey_Click" Margin="0,0,8,0" />
+                                 IsBusy="{Binding IsSyncing}" Click="GenerateKey_Click" Margin="0,0,10,0" />
               <controls:M3Button Style="{StaticResource M3FilledTonalButton}" Content="校验并绑定"
-                                 IsBusy="{Binding IsSyncing}" Click="BindKey_Click" Margin="0,0,8,0" />
-              <controls:M3Button Style="{StaticResource M3TextButtonNeutral}" Content="复制同步码"
+                                 IsBusy="{Binding IsSyncing}" Click="BindKey_Click" Margin="0,0,10,0" />
+              <controls:M3Button Style="{StaticResource M3OutlinedButton}" Content="复制同步码"
                                  Visibility="{Binding HasSyncKey, Converter={StaticResource BoolToVisibility}}"
-                                 Click="CopyKey_Click" Margin="0,0,8,0" />
-              <controls:M3Button Style="{StaticResource M3TextButtonNeutral}" Content="解绑"
+                                 Click="CopyKey_Click" Margin="0,0,10,0" />
+              <controls:M3Button Style="{StaticResource M3OutlinedButton}" Content="解绑"
                                  Visibility="{Binding HasSyncKey, Converter={StaticResource BoolToVisibility}}"
                                  Click="UnbindKey_Click" />
             </WrapPanel>
-            <TextBlock Text="{Binding SyncStatusText}" FontSize="12"
-                       Foreground="{DynamicResource BrushOnSurfaceVariant}" Margin="0,8,0,0" />
+            <TextBlock Text="{Binding SyncStatusText}" FontSize="13.5"
+                       Foreground="{DynamicResource BrushOnSurfaceVariant}" Margin="0,10,0,0" />
           </StackPanel>
         </Border>
       </StackPanel>

@@ -885,6 +885,7 @@ public partial class MainWindow : Window
         {
             System.Windows.Clipboard.SetText(_viewModel.Room);
             _viewModel.ShowRoomCodeNotice("房间码已复制到剪贴板");
+            _viewModel.ShowNoticeText("房间码已复制到剪贴板");
         }
         catch
         {

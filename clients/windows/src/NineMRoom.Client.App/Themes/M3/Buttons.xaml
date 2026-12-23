@@ -169,14 +169,16 @@
   <Style x:Key="M3FilledTonalButton" TargetType="{x:Type controls:M3Button}" BasedOn="{StaticResource M3FilledButton}">
     <Setter Property="Background" Value="{DynamicResource BrushSecondaryContainer}" />
     <Setter Property="Foreground" Value="{DynamicResource BrushOnSecondaryContainer}" />
+    <Setter Property="BorderBrush" Value="{DynamicResource BrushOutlineVariant}" />
+    <Setter Property="BorderThickness" Value="1" />
   </Style>
 
   <!-- Outlined: important but bounded secondary action. -->
   <Style x:Key="M3OutlinedButton" TargetType="{x:Type controls:M3Button}" BasedOn="{StaticResource M3FilledButton}">
-    <Setter Property="Background" Value="Transparent" />
+    <Setter Property="Background" Value="{DynamicResource BrushCanvasGlass}" />
     <Setter Property="Foreground" Value="{DynamicResource BrushPrimary}" />
-    <Setter Property="BorderBrush" Value="Transparent" />
-    <Setter Property="BorderThickness" Value="0" />
+    <Setter Property="BorderBrush" Value="{DynamicResource BrushOutline}" />
+    <Setter Property="BorderThickness" Value="1" />
   </Style>
 
   <!-- Text: low emphasis action, also used for dialog actions. -->

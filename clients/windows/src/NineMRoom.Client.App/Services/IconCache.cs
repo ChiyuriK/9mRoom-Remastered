@@ -119,6 +119,45 @@ public static class IconCache
         }
     }
 
+    public static ImageSource? GetOrCreateFromPath(string appId, string? executablePath, string? processName)
+    {
+        var cached = Load(appId);
+        if (cached is not null)
+        {
+            return cached;
+        }
+
+        lock (Gate)
+        {
+            try
+            {
+                var file = FilePath(appId);
+                string? source = null;
+                if (!string.IsNullOrWhiteSpace(executablePath) && File.Exists(executablePath))
+                {
+                    source = executablePath;
+                }
+                else if (!string.IsNullOrWhiteSpace(processName))
+                {
+                    source = TryGetExecutablePath(0, processName);
+                }
+
+                if (source is not null &&
+                    (!File.Exists(file) || File.GetLastWriteTimeUtc(file) < File.GetLastWriteTimeUtc(source)))
+                {
+                    Extract(source, file);
+                    UpdateIndex(appId, source);
+                }
+            }
+            catch
+            {
+                // 图标提取失败时回退到首字母占位
+            }
+
+            return Load(appId);
+        }
+    }
+
     public static ImageSource? GetOrCreate(string appId, uint processId, string processName)
     {
         lock (Gate)

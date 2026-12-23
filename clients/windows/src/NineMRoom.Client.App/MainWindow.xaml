@@ -140,32 +140,28 @@
             </Button.Template>
           </Button>
 
-          <!-- 持久状态：已连接 · N 人在线 / 正在重连… / 未连接。不使用 Snackbar。 -->
-          <Border CornerRadius="999" Padding="12,5"
-                  Background="{DynamicResource BrushSurfaceContainerLow}"
-                  BorderBrush="{DynamicResource BrushOutlineVariant}" BorderThickness="1"
-                  ToolTip="连接状态会持续显示，直到连接状态真实改变。">
-            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-              <Ellipse Width="8" Height="8" VerticalAlignment="Center">
-                <Ellipse.Style>
-                  <Style TargetType="Ellipse">
-                    <Setter Property="Fill" Value="{DynamicResource BrushStatusOffline}" />
-                    <Style.Triggers>
-                      <DataTrigger Binding="{Binding ConnectionState}" Value="connected">
-                        <Setter Property="Fill" Value="{DynamicResource BrushStatusFocus}" />
-                      </DataTrigger>
-                      <DataTrigger Binding="{Binding ConnectionState}" Value="reconnecting">
-                        <Setter Property="Fill" Value="{DynamicResource BrushStatusBreak}" />
-                      </DataTrigger>
-                    </Style.Triggers>
-                  </Style>
-                </Ellipse.Style>
-              </Ellipse>
-              <TextBlock Text="{Binding ConnectionText}" Style="{DynamicResource M3BodySmall}"
-                         Foreground="{DynamicResource BrushOnSurfaceVariant}"
-                         VerticalAlignment="Center" Margin="8,0,0,0" />
-            </StackPanel>
-          </Border>
+          <!-- 持久状态：无外框纯圆点 + 文字 -->
+          <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="4,0"
+                      ToolTip="连接状态会持续显示，直到连接状态真实改变。">
+            <Ellipse Width="8" Height="8" VerticalAlignment="Center">
+              <Ellipse.Style>
+                <Style TargetType="Ellipse">
+                  <Setter Property="Fill" Value="{DynamicResource BrushStatusOffline}" />
+                  <Style.Triggers>
+                    <DataTrigger Binding="{Binding ConnectionState}" Value="connected">
+                      <Setter Property="Fill" Value="{DynamicResource BrushStatusFocus}" />
+                    </DataTrigger>
+                    <DataTrigger Binding="{Binding ConnectionState}" Value="reconnecting">
+                      <Setter Property="Fill" Value="{DynamicResource BrushStatusBreak}" />
+                    </DataTrigger>
+                  </Style.Triggers>
+                </Style>
+              </Ellipse.Style>
+            </Ellipse>
+            <TextBlock Text="{Binding ConnectionText}" FontSize="13.5"
+                       Foreground="{DynamicResource BrushOnSurfaceVariant}"
+                       VerticalAlignment="Center" Margin="8,0,0,0" />
+          </StackPanel>
         </StackPanel>
 
         <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,8,0">
@@ -413,10 +409,16 @@
                       </Style>
                     </TextBlock.Style>
                   </TextBlock>
-                  <TextBlock Text="{Binding MemberCountText}" FontSize="13" FontFamily="{StaticResource FontMono}"
+                  <TextBlock Text="{Binding MemberCountText}" FontSize="14" FontFamily="{StaticResource FontMono}"
                              Foreground="{DynamicResource BrushOnSurfaceVariant}"
-                             VerticalAlignment="Bottom" Margin="10,0,0,3"
+                             VerticalAlignment="Center" Margin="10,2,0,0"
                              Visibility="{Binding IsInRoom, Converter={StaticResource BoolToVisibility}}" />
+                  <controls:M3Button Style="{StaticResource M3OutlinedButton}"
+                                     Content="复制房间码"
+                                     Height="30" MinWidth="84" Padding="12,0" FontSize="12.5"
+                                     Margin="12,2,0,0" VerticalAlignment="Center"
+                                     Visibility="{Binding IsInRoom, Converter={StaticResource BoolToVisibility}}"
+                                     Click="CopyRoomCode_Click" />
                 </StackPanel>
 
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
@@ -440,8 +442,8 @@
             <ScrollViewer Grid.Row="1" Style="{StaticResource M3PageScroll}">
               <StackPanel Margin="0,0,12,24">
 
-                <!-- 服务器连接与房间切换面板（未进房时默认展示；进房后点击右上角「连接管理」展开） -->
-                <Border x:Name="RoomConnectionBar" CornerRadius="16" Padding="18,16" Margin="0,0,0,16"
+                <!-- 服务器连接与房间切换面板（紧凑单行） -->
+                <Border x:Name="RoomConnectionBar" CornerRadius="16" Padding="16,12" Margin="0,0,0,16"
                         Background="{DynamicResource BrushCanvasGlass}"
                         BorderBrush="{DynamicResource BrushOutlineVariant}" BorderThickness="1">
                   <Border.Style>
@@ -454,38 +456,33 @@
                       </Style.Triggers>
                     </Style>
                   </Border.Style>
-                  <StackPanel>
-                    <Grid>
-                      <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                      </Grid.ColumnDefinitions>
-                      <TextBox x:Name="ServerBox" Grid.Column="0"
-                               Text="{Binding ServerBase, UpdateSourceTrigger=PropertyChanged}"
-                               Style="{StaticResource M3TextBox}"
-                               controls:M3Field.Label="服务器地址"
-                               IsReadOnly="{Binding IsConnected}"
-                               Margin="0,0,14,0" />
-                      <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top" Margin="0,20,0,0">
-                        <controls:M3Button x:Name="ConnectButton"
-                                           Style="{StaticResource M3FilledButton}"
-                                           Content="{Binding ConnectButtonText}"
-                                           IsBusy="{Binding IsConnecting}"
-                                           Click="Connect_Click" />
-                        <controls:M3Button Style="{StaticResource M3FilledTonalButton}"
-                                           Content="加入房间" Margin="8,0,0,0"
-                                           Click="OpenJoin_Click"
-                                           Visibility="{Binding IsConnected, Converter={StaticResource BoolToVisibility}}" />
-                        <controls:M3Button Style="{StaticResource M3OutlinedButton}"
-                                           Content="离开房间" Margin="8,0,0,0"
-                                           Click="LeaveRoom_Click"
-                                           Visibility="{Binding IsInRoom, Converter={StaticResource BoolToVisibility}}" />
-                      </StackPanel>
-                    </Grid>
-                    <TextBlock Text="{Binding RoomCodeDisplayText}" FontSize="12.5"
-                               Foreground="{DynamicResource BrushOnSurfaceVariant}" Margin="0,8,0,0"
-                               Visibility="{Binding IsInRoom, Converter={StaticResource BoolToVisibility}}" />
-                  </StackPanel>
+                  <Grid>
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="*" />
+                      <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBox x:Name="ServerBox" Grid.Column="0"
+                             Text="{Binding ServerBase, UpdateSourceTrigger=PropertyChanged}"
+                             Style="{StaticResource M3TextBox}"
+                             controls:M3Field.Label="服务器地址"
+                             IsReadOnly="{Binding IsConnected}"
+                             Margin="0,0,14,0" />
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top" Margin="0,12,0,0">
+                      <controls:M3Button x:Name="ConnectButton"
+                                         Style="{StaticResource M3FilledButton}"
+                                         Content="{Binding ConnectButtonText}"
+                                         IsBusy="{Binding IsConnecting}"
+                                         Click="Connect_Click" />
+                      <controls:M3Button Style="{StaticResource M3FilledTonalButton}"
+                                         Content="加入房间" Margin="8,0,0,0"
+                                         Click="OpenJoin_Click"
+                                         Visibility="{Binding IsConnected, Converter={StaticResource BoolToVisibility}}" />
+                      <controls:M3Button Style="{StaticResource M3OutlinedButton}"
+                                         Content="离开房间" Margin="8,0,0,0"
+                                         Click="LeaveRoom_Click"
+                                         Visibility="{Binding IsInRoom, Converter={StaticResource BoolToVisibility}}" />
+                    </StackPanel>
+                  </Grid>
                 </Border>
 
                 <!-- 未进房空态 -->
@@ -644,18 +641,19 @@
                                 </TextBlock>
                               </StackPanel>
                               <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-                                <TextBlock Text="{Binding TodayFocusText}" FontSize="13" FontFamily="{StaticResource FontMono}"
+                                <TextBlock Text="{Binding TodayFocusText}" FontSize="13.5" FontFamily="{StaticResource FontMono}"
                                            Foreground="{DynamicResource BrushOnSurfaceVariant}" />
-                                <TextBlock Text="{Binding AgoText, StringFormat=' · {0}'}" FontSize="12"
-                                           Foreground="{DynamicResource BrushOnSurfaceVariant}" Opacity="0.8" />
+                                <TextBlock Text="{Binding AgoText}" FontSize="12.5"
+                                           Foreground="{DynamicResource BrushOnSurfaceVariant}" Opacity="0.8"
+                                           Margin="10,0,0,0" />
                               </StackPanel>
                             </Grid>
 
                             <Border Margin="0,6,0,0" Padding="10,2,0,2"
                                     BorderBrush="{DynamicResource BrushPrimary}" BorderThickness="2,0,0,0">
-                              <TextBlock Text="{Binding StatusText}" FontSize="13.5"
+                              <TextBlock Text="{Binding StatusText}" FontSize="14" LineHeight="21"
                                          Foreground="{DynamicResource BrushOnSurface}"
-                                         TextTrimming="CharacterEllipsis" />
+                                         TextWrapping="Wrap" />
                             </Border>
                           </StackPanel>
                         </Grid>
@@ -718,14 +716,14 @@
                     </Button>
 
                     <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
-                      <TextBlock Text="{Binding MyStatusText}" FontSize="13.5" FontWeight="Medium"
+                      <TextBlock Text="{Binding MyStatusText}" FontSize="14" FontWeight="Medium"
                                  Foreground="{DynamicResource BrushOnSurface}" TextTrimming="CharacterEllipsis" />
-                      <TextBlock FontSize="12" Foreground="{DynamicResource BrushOnSurfaceVariant}" Margin="0,2,0,0"
+                      <TextBlock FontSize="12.5" Foreground="{DynamicResource BrushOnSurfaceVariant}" Margin="0,2,0,0"
                                  TextTrimming="CharacterEllipsis">
                         <Run Text="{Binding MyAppText, Mode=OneWay}" />
-                        <Run Text=" · " />
+                        <Run Text=" / " />
                         <Run Text="{Binding MyMediaText, Mode=OneWay}" />
-                        <Run Text=" · " />
+                        <Run Text="  " />
                         <Run Text="{Binding LastSyncText, Mode=OneWay}" />
                       </TextBlock>
                     </StackPanel>

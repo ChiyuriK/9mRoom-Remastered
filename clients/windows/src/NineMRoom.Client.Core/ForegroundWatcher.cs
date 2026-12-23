@@ -38,8 +38,9 @@ public sealed class ForegroundWatcher : IDisposable
                 return;
             }
 
-            // 自己的窗口（包括叠加层与主窗）不参与状态，避免“正在用 9mRoom”覆盖真实应用
-            if (current.ProcessName.Equals(_selfProcessName, StringComparison.OrdinalIgnoreCase))
+            // 仅忽略悬浮叠加层窗口，主窗口正常参与 9mRoom 应用识别
+            if (current.ProcessName.Equals(_selfProcessName, StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(current.WindowTitle, "9mRoom HUD", StringComparison.OrdinalIgnoreCase))
             {
                 return;
             }

@@ -52,7 +52,7 @@ public partial class ImmersiveFocusWindow : Window
         var todo = _viewModel.ActiveTodoText;
         CaptionText.Text = string.IsNullOrWhiteSpace(todo)
             ? _viewModel.TimerPhaseText
-            : $"{_viewModel.TimerPhaseText} · {todo}";
+            : $"{_viewModel.TimerPhaseText}  {todo}";
     }
 
     private void UpdateProgressArc()
@@ -64,9 +64,9 @@ public partial class ImmersiveFocusWindow : Window
             return;
         }
 
-        const double cx = 170;
-        const double cy = 170;
-        const double r = 152;
+        const double cx = 210;
+        const double cy = 210;
+        const double r = 190;
 
         if (fraction >= 0.999)
         {

@@ -70,17 +70,33 @@ public partial class InfoHint : UserControl
 
         _toolTip = new ToolTip
         {
-            Placement = PlacementMode.Bottom,
+            Placement = PlacementMode.Custom,
             PlacementTarget = HintButton,
+            CustomPopupPlacementCallback = PlaceTopRight,
             Content = new TextBlock
             {
                 Text = Text,
                 TextWrapping = TextWrapping.Wrap,
-                MaxWidth = 320
+                FontSize = 13.5,
+                LineHeight = 20,
+                MaxWidth = 340
             }
         };
 
         HintButton.ToolTip = _toolTip;
+    }
+
+    private static CustomPopupPlacement[] PlaceTopRight(System.Windows.Size popupSize, System.Windows.Size targetSize, System.Windows.Point offset)
+    {
+        return new[]
+        {
+            new CustomPopupPlacement(
+                new System.Windows.Point(targetSize.Width + 4, -popupSize.Height - 4),
+                PopupPrimaryAxis.Horizontal),
+            new CustomPopupPlacement(
+                new System.Windows.Point(targetSize.Width - popupSize.Width, -popupSize.Height - 4),
+                PopupPrimaryAxis.Horizontal)
+        };
     }
 
     private void UpdateToolTip()

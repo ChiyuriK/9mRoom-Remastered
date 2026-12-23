@@ -229,6 +229,6 @@
     { "id": "sf", "name": "顺丰速运", "category": "life", "aliases": { "windows": [], "android": ["com.sf.activity"] } },
 
     { "id": "explorer", "name": "文件资源管理器", "category": "other", "aliases": { "windows": ["explorer.exe"], "android": [] } },
-    { "id": "9mroom", "name": "9mRoom", "category": "other", "aliases": { "windows": ["ninemroom.client.app.exe"], "android": ["com.ninemroom.app", "com.ninemroom.app.debug"] } }
+    { "id": "9mroom", "name": "9mRoom", "category": "other", "aliases": { "windows": ["ninemroom.client.app.exe", "9mroom.exe"], "android": ["com.ninemroom.app", "com.ninemroom.app.debug", "com.ninemroom.remastered", "com.ninemroom.remastered.debug"] } }
   ]
 }

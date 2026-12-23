@@ -28,38 +28,48 @@
 
     <!-- 3. 右上角控制条：背景自定义 + 退出沉浸 (Esc) -->
     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top"
-                Margin="0,24,28,0" Panel.ZIndex="20">
-      <Button x:Name="BgToggleButton" Click="ToggleBgMenu_Click" Cursor="Hand"
-              Padding="14,8" Margin="0,0,10,0"
-              Background="#6614141A" Foreground="White" BorderBrush="#44FFFFFF" BorderThickness="1">
+                Margin="0,28,32,0" Panel.ZIndex="20">
+      <Button x:Name="BgToggleButton" Style="{x:Null}" Click="ToggleBgMenu_Click" Cursor="Hand"
+              MinHeight="40" Padding="16,9" Margin="0,0,12,0"
+              Background="#7714141A" Foreground="White" BorderBrush="#66FFFFFF" BorderThickness="1">
         <Button.Template>
           <ControlTemplate TargetType="Button">
-            <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                    BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="10"
+            <Border x:Name="BtnBg" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                    BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="12"
                     Padding="{TemplateBinding Padding}">
-              <StackPanel Orientation="Horizontal">
-                <materialDesign:PackIcon Kind="ImageOutline" Width="16" Height="16" VerticalAlignment="Center" Margin="0,0,6,0" />
-                <TextBlock Text="背景" FontSize="13.5" FontWeight="Medium" VerticalAlignment="Center" />
+              <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <materialDesign:PackIcon Kind="ImageOutline" Width="18" Height="18" VerticalAlignment="Center" Margin="0,0,7,0" />
+                <TextBlock Text="背景" FontSize="15" FontWeight="Medium" VerticalAlignment="Center" />
               </StackPanel>
             </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="BtnBg" Property="Background" Value="#991E1E28" />
+              </Trigger>
+            </ControlTemplate.Triggers>
           </ControlTemplate>
         </Button.Template>
       </Button>
 
-      <Button Click="Exit_Click" Cursor="Hand"
-              Padding="16,8"
-              Background="#6614141A" Foreground="White" BorderBrush="#44FFFFFF" BorderThickness="1">
+      <Button Style="{x:Null}" Click="Exit_Click" Cursor="Hand"
+              MinHeight="40" Padding="18,9"
+              Background="#7714141A" Foreground="White" BorderBrush="#66FFFFFF" BorderThickness="1">
         <Button.Template>
           <ControlTemplate TargetType="Button">
-            <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                    BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="10"
+            <Border x:Name="BtnBg" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                    BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="12"
                     Padding="{TemplateBinding Padding}">
-              <StackPanel Orientation="Horizontal">
-                <TextBlock Text="退出沉浸" FontSize="13.5" FontWeight="Medium" VerticalAlignment="Center" />
-                <TextBlock Text="Esc" FontSize="11.5" FontFamily="{StaticResource FontMono}" Opacity="0.7"
+              <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <TextBlock Text="退出沉浸" FontSize="15" FontWeight="Medium" VerticalAlignment="Center" />
+                <TextBlock Text="Esc" FontSize="13" FontFamily="{StaticResource FontMono}" Opacity="0.75"
                            VerticalAlignment="Center" Margin="8,0,0,0" />
               </StackPanel>
             </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="BtnBg" Property="Background" Value="#991E1E28" />
+              </Trigger>
+            </ControlTemplate.Triggers>
           </ControlTemplate>
         </Button.Template>
       </Button>
@@ -112,47 +122,62 @@
 
     <!-- 5. 居中大表盘 -->
     <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Panel.ZIndex="10">
-      <TextBlock x:Name="CaptionText" Text="专注中" FontSize="15" Opacity="0.82"
-                 HorizontalAlignment="Center" Margin="0,0,0,22" />
+      <TextBlock x:Name="CaptionText" Text="专注中" FontSize="20" FontWeight="Medium" Opacity="0.9"
+                 HorizontalAlignment="Center" Margin="0,0,0,26" />
 
-      <Grid Width="340" Height="340" HorizontalAlignment="Center">
-        <Ellipse Stroke="#38FFFFFF" StrokeThickness="7" Margin="18" />
-        <Path x:Name="ProgressArc" Stroke="White" StrokeThickness="9"
+      <Grid Width="420" Height="420" HorizontalAlignment="Center">
+        <Ellipse Stroke="#42FFFFFF" StrokeThickness="8" Margin="20" />
+        <Path x:Name="ProgressArc" Stroke="White" StrokeThickness="10"
               StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
 
         <!-- 主计时数字绝对居中于圆心 -->
-        <TextBlock Text="{Binding TimerText}" FontSize="72" FontWeight="SemiBold"
+        <TextBlock Text="{Binding TimerText}" FontSize="92" FontWeight="SemiBold"
                    FontFamily="{StaticResource FontMono}" Foreground="White"
                    HorizontalAlignment="Center" VerticalAlignment="Center" />
 
-        <TextBlock Text="{Binding TimerTargetText}" FontSize="16" FontFamily="{StaticResource FontMono}"
-                   Foreground="#B8FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Bottom"
-                   Margin="0,0,0,74" />
+        <TextBlock Text="{Binding TimerTargetText}" FontSize="20" FontFamily="{StaticResource FontMono}"
+                   Foreground="#CCFFFFFF" HorizontalAlignment="Center" VerticalAlignment="Bottom"
+                   Margin="0,0,0,86" />
       </Grid>
 
-      <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,30,0,0">
-        <Button Click="ToggleTimer_Click" Cursor="Hand" MinWidth="132" Padding="24,11"
-                Background="#EBFFFFFF" Foreground="#18181D" BorderThickness="0">
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,36,0,0">
+        <Button Style="{x:Null}" Click="ToggleTimer_Click" Cursor="Hand"
+                MinWidth="156" MinHeight="48" Padding="28,12"
+                Background="#F2FFFFFF" Foreground="#18181D" BorderThickness="0">
           <Button.Template>
             <ControlTemplate TargetType="Button">
-              <Border Background="{TemplateBinding Background}" CornerRadius="999" Padding="{TemplateBinding Padding}">
-                <TextBlock Text="{Binding TimerButtonText}" FontSize="15" FontWeight="SemiBold"
+              <Border x:Name="BtnBg" Background="{TemplateBinding Background}" CornerRadius="24"
+                      MinHeight="{TemplateBinding MinHeight}" Padding="{TemplateBinding Padding}">
+                <TextBlock Text="{Binding TimerButtonText}" FontSize="17" FontWeight="SemiBold"
+                           Foreground="{TemplateBinding Foreground}"
                            HorizontalAlignment="Center" VerticalAlignment="Center" />
               </Border>
+              <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                  <Setter TargetName="BtnBg" Property="Background" Value="White" />
+                </Trigger>
+              </ControlTemplate.Triggers>
             </ControlTemplate>
           </Button.Template>
         </Button>
 
-        <Button Click="ResetTimer_Click" Cursor="Hand" Padding="18,11" Margin="12,0,0,0"
-                Background="#5514141A" Foreground="White" BorderBrush="#44FFFFFF" BorderThickness="1">
+        <Button Style="{x:Null}" Click="ResetTimer_Click" Cursor="Hand"
+                MinWidth="112" MinHeight="48" Padding="24,12" Margin="16,0,0,0"
+                Background="#6614141A" Foreground="White" BorderBrush="#77FFFFFF" BorderThickness="1.2">
           <Button.Template>
             <ControlTemplate TargetType="Button">
-              <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                      BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="999"
-                      Padding="{TemplateBinding Padding}">
-                <TextBlock Text="重置" FontSize="14.5" FontWeight="Medium"
+              <Border x:Name="BtnBg" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
+                      BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="24"
+                      MinHeight="{TemplateBinding MinHeight}" Padding="{TemplateBinding Padding}">
+                <TextBlock Text="重置" FontSize="17" FontWeight="Medium"
+                           Foreground="{TemplateBinding Foreground}"
                            HorizontalAlignment="Center" VerticalAlignment="Center" />
               </Border>
+              <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                  <Setter TargetName="BtnBg" Property="Background" Value="#991E1E28" />
+                </Trigger>
+              </ControlTemplate.Triggers>
             </ControlTemplate>
           </Button.Template>
         </Button>

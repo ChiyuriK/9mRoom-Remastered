@@ -96,10 +96,14 @@
   </Style>
   <Style x:Key="SectionTitle" TargetType="TextBlock" BasedOn="{StaticResource M3TitleLarge}" />
   <Style x:Key="SectionSupporting" TargetType="TextBlock" BasedOn="{StaticResource M3BodySmall}">
+    <Setter Property="FontSize" Value="13.5" />
+    <Setter Property="LineHeight" Value="20" />
     <Setter Property="Foreground" Value="{DynamicResource BrushOnSurfaceVariant}" />
   </Style>
   <Style x:Key="ItemTitle" TargetType="TextBlock" BasedOn="{StaticResource M3TitleMedium}" />
   <Style x:Key="ItemSupporting" TargetType="TextBlock" BasedOn="{StaticResource M3BodySmall}">
+    <Setter Property="FontSize" Value="13.5" />
+    <Setter Property="LineHeight" Value="20" />
     <Setter Property="Foreground" Value="{DynamicResource BrushOnSurfaceVariant}" />
   </Style>
   <Style x:Key="BodyText" TargetType="TextBlock" BasedOn="{StaticResource M3BodyMedium}" />
@@ -108,6 +112,8 @@
   </Style>
   <Style x:Key="ValueText" TargetType="TextBlock" BasedOn="{StaticResource M3BodyLarge}" />
   <Style x:Key="HintText" TargetType="TextBlock" BasedOn="{StaticResource M3BodySmall}">
+    <Setter Property="FontSize" Value="13.5" />
+    <Setter Property="LineHeight" Value="20" />
     <Setter Property="Foreground" Value="{DynamicResource BrushOnSurfaceVariant}" />
     <Setter Property="TextWrapping" Value="Wrap" />
   </Style>

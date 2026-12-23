@@ -466,6 +466,41 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     public string RoomDisplayName =>
         string.IsNullOrWhiteSpace(_settings.RoomName) ? _settings.Room : _settings.RoomName;
 
+    public bool HasHomeRoom => !string.IsNullOrWhiteSpace(_settings.HomeRoom);
+
+    public string HomeRoomDisplayText =>
+        string.IsNullOrWhiteSpace(_settings.HomeRoom)
+            ? "未设置家房间"
+            : $"当前家房间码：{_settings.HomeRoom}";
+
+    public void SetCurrentRoomAsHome()
+    {
+        if (!IsInRoom || string.IsNullOrWhiteSpace(_settings.Room))
+        {
+            return;
+        }
+
+        _settings.HomeRoom = _settings.Room;
+        SettingsStore.Save(_settings);
+        OnPropertyChanged(nameof(HasHomeRoom));
+        OnPropertyChanged(nameof(HomeRoomDisplayText));
+        ShowNotice($"已将当前房间（{_settings.Room}）设为家房间");
+    }
+
+    public void ClearHomeRoom()
+    {
+        if (string.IsNullOrWhiteSpace(_settings.HomeRoom))
+        {
+            return;
+        }
+
+        _settings.HomeRoom = string.Empty;
+        SettingsStore.Save(_settings);
+        OnPropertyChanged(nameof(HasHomeRoom));
+        OnPropertyChanged(nameof(HomeRoomDisplayText));
+        ShowNotice("已清除家房间设置");
+    }
+
     public string RoomCodeNotice => _roomCodeNotice;
 
     public bool HasRoomCodeNotice => !string.IsNullOrWhiteSpace(_roomCodeNotice);
@@ -1198,11 +1233,11 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             var today = TodaySeconds();
             if (today >= goal)
             {
-                return $"今日目标 {_settings.DailyGoalMinutes} 分 · 已达成";
+                return $"今日目标 {_settings.DailyGoalMinutes} 分（已达成）";
             }
 
             var remaining = Math.Max(0, (int)Math.Ceiling((goal - today) / 60.0));
-            return $"今日目标 {_settings.DailyGoalMinutes} 分 · 还差 {remaining} 分";
+            return $"今日目标 {_settings.DailyGoalMinutes} 分（还差 {remaining} 分）";
         }
     }
 
@@ -3026,8 +3061,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             data.LastSeenAt)
         {
             Icon = !string.IsNullOrEmpty(data.CustomIconPath)
-                ? IconCache.LoadFile(data.CustomIconPath) ?? IconCache.Load(id)
-                : IconCache.Load(id)
+                ? IconCache.LoadFile(data.CustomIconPath) ?? IconCache.GetOrCreateFromPath(id, data.ExecutablePath, data.ProcessName)
+                : IconCache.GetOrCreateFromPath(id, data.ExecutablePath, data.ProcessName)
         };
 
         _appRuleMap[id] = item;
@@ -4061,11 +4096,11 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
             if (_client is null)
             {
-                return "已连接服务器 · 未进入房间";
+                return "已连接服务器，未进入房间";
             }
 
             return _client.IsConnected
-                ? $"已连接 · {_client.OnlineCount} 人在线"
+                ? $"已连接  {_client.OnlineCount} 人在线"
                 : "已断开，正在重连…";
         }
     }
@@ -4918,7 +4953,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
         MyAppText = foreground is null
             ? "-"
-            : $"{ResolveAppName(match.Id)} · {CategoryName(match.Category)}";
+            : $"{ResolveAppName(match.Id)} / {CategoryName(match.Category)}";
         MyMediaText = media is null || string.IsNullOrEmpty(media.Title)
             ? "未在播放"
             : $"{media.Title} - {media.Artist}";

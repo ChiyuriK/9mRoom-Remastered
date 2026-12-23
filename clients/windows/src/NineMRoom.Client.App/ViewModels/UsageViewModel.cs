@@ -79,11 +79,11 @@ public sealed class UsageViewModel : ObservableObject, IDisposable
     private bool _serverSupportsHeatmap = true;
     private string _selectedRange = "today";
     private string _syncKeyInput;
-    private string _syncStatusText = "未绑定同步码（纯本地模式）";
+    private string _syncStatusText = "未绑定同步码";
     private bool _isSyncing;
     private string _totalDurationText = "0 分钟";
     private string _studyPercentText = "学习 0%";
-    private string _localVsMergedHint = "仅展示本机数据";
+    private string _localVsMergedHint = "本机数据";
     private string _topCategoryText = "-";
     private string _activeAppsText = "0 个应用";
     private string _trackingStatusText = "记录中";
@@ -399,8 +399,8 @@ public sealed class UsageViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(HeatLegend3));
         OnPropertyChanged(nameof(HeatLegend4));
         LocalVsMergedHint = relevantRemote.Length > 0
-            ? $"已合并本机与其他 {relevantRemote.Select(r => r.DeviceId).Distinct().Count()} 台设备（本机 {FormatDuration(localSummary.TotalSeconds)}）"
-            : (HasSyncKey ? "当前仅本机有记录" : "仅展示本机数据");
+            ? $"已合并 {relevantRemote.Select(r => r.DeviceId).Distinct().Count() + 1} 台设备（本机 {FormatDuration(localSummary.TotalSeconds)}）"
+            : (HasSyncKey ? "仅本机有记录" : "本机数据");
 
         var sortedCats = categoryMap
             .Where(kv => kv.Value > 0)
@@ -430,7 +430,7 @@ public sealed class UsageViewModel : ObservableObject, IDisposable
             {
                 CategorySegments.Add(new UsageCategorySegmentItem(
                     label,
-                    $"{label} · {FormatDuration(kv.Value)} ({pct:0.#}%)",
+                    $"{label} {FormatDuration(kv.Value)} ({pct:0.#}%)",
                     Math.Max(12, pct * 4.0),
                     brush));
             }
@@ -483,12 +483,12 @@ public sealed class UsageViewModel : ObservableObject, IDisposable
                 _ => 4
             };
             var tip = studySec > 0
-                ? $"{dateKey} · 学习专注 {FormatDuration(studySec)}（总计 {FormatDuration(totalSec)}）"
-                : $"{dateKey} · 暂无专注记录";
+                ? $"{dateKey}  学习 {FormatDuration(studySec)}（总计 {FormatDuration(totalSec)}）"
+                : $"{dateKey}  无专注记录";
             HeatmapCells.Add(new UsageHeatmapCellItem(dateKey, lvl, tip, HeatmapBrush(lvl)));
         }
 
-        // 24 小时分布（本机当日 · 四档热力色阶）
+        // 24 小时分布（本机当日）
         HourlyBars.Clear();
         var maxHourSec = Math.Max(60L, localSummary.HourlySeconds.Max());
         for (var hour = 0; hour < 24; hour++)
@@ -498,7 +498,7 @@ public sealed class UsageViewModel : ObservableObject, IDisposable
             HourlyBars.Add(new UsageHourBarItem(
                 hour % 3 == 0 ? $"{hour:00}" : string.Empty,
                 height,
-                $"{hour:00}:00 – {hour:00}:59 · {FormatDuration(sec)}",
+                $"{hour:00}:00–{hour:00}:59  {FormatDuration(sec)}",
                 HourIntensityBrush(sec)));
         }
 

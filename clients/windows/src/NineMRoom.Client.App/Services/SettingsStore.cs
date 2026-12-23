@@ -140,7 +140,7 @@ public static class SettingsStore
 
             if (hasLegacyLocal && !string.IsNullOrEmpty(targetLocal))
             {
-                foreach (var sub in new[] { "avatar", "wallpapers" })
+                foreach (var sub in new[] { "avatar", "wallpapers", "icons" })
                 {
                     var srcSub = Path.Combine(legacyLocal, sub);
                     if (!Directory.Exists(srcSub))

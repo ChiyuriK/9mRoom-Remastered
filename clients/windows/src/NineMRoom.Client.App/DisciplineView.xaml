@@ -92,24 +92,24 @@
       <StackPanel Margin="0,0,0,24">
 
         <!-- 首次进入 2 页克制说明卡（可勾选不再提示） -->
-        <Border Style="{StaticResource M3CardFilled}" Margin="0,0,0,16" Padding="18"
+        <Border Style="{StaticResource M3CardFilled}" Margin="0,0,0,16" Padding="20"
                 BorderBrush="{DynamicResource BrushPrimary}" BorderThickness="1.2"
                 Visibility="{Binding ShowFirstRunGuide, Converter={StaticResource BoolToVisibility}}">
           <StackPanel>
             <StackPanel Visibility="{Binding IsGuidePage1, Converter={StaticResource BoolToVisibility}}">
-              <TextBlock Text="CTDP 任务链 · 1/2" FontSize="12" FontWeight="SemiBold"
+              <TextBlock Text="CTDP 任务链（1/2）" FontSize="13.5" FontWeight="SemiBold"
                          Foreground="{DynamicResource BrushPrimary}" />
-              <TextBlock Text="以固定仪式与预约机制启动专注" Style="{StaticResource SectionTitle}" Margin="0,4,0,6" />
+              <TextBlock Text="以固定仪式与预约机制启动专注" Style="{StaticResource SectionTitle}" Margin="0,4,0,8" />
               <TextBlock Text="为任务链设定一项固定动作作为进入专注的信号（神圣座位）。暂时无法立即开始时，可通过「15 分钟预约」锁定启动时间。任务链建立后遵循「下必为例」原则：遇客观中断可登记为允许例外，其余中断将重置当前主链编号。"
-                         Style="{StaticResource ItemSupporting}" TextWrapping="Wrap" LineHeight="21" />
+                         FontSize="14.5" Foreground="{DynamicResource BrushOnSurfaceVariant}" TextWrapping="Wrap" LineHeight="24" />
             </StackPanel>
 
             <StackPanel Visibility="{Binding IsGuidePage2, Converter={StaticResource BoolToVisibility}}">
-              <TextBlock Text="RSIP 国策树 · 2/2" FontSize="12" FontWeight="SemiBold"
+              <TextBlock Text="RSIP 国策树（2/2）" FontSize="13.5" FontWeight="SemiBold"
                          Foreground="{DynamicResource BrushPrimary}" />
-              <TextBlock Text="循序建立规则树与剪枝内化" Style="{StaticResource SectionTitle}" Margin="0,4,0,6" />
+              <TextBlock Text="循序建立规则树与剪枝内化" Style="{StaticResource SectionTitle}" Margin="0,4,0,8" />
               <TextBlock Text="建议先建立一条较易维持的根国策，稳定后再逐级扩展子国策。与应用使用限制相关的条目支持按屏幕统计自动判定。若某条国策违约，仅剪除该节点及其下游分支，上游节点不受影响，已累计的内化等级永久保留。"
-                         Style="{StaticResource ItemSupporting}" TextWrapping="Wrap" LineHeight="21" />
+                         FontSize="14.5" Foreground="{DynamicResource BrushOnSurfaceVariant}" TextWrapping="Wrap" LineHeight="24" />
             </StackPanel>
 
             <Grid Margin="0,14,0,0">
@@ -195,7 +195,7 @@
             <StackPanel>
               <StackPanel Orientation="Horizontal">
                 <materialDesign:PackIcon Kind="ScaleBalance" Width="18" Height="18" VerticalAlignment="Center" Margin="0,0,8,0" />
-                <TextBlock Text="下必为例 · 例外裁决" Style="{StaticResource SectionTitle}" VerticalAlignment="Center" />
+                <TextBlock Text="下必为例 / 例外裁决" Style="{StaticResource SectionTitle}" VerticalAlignment="Center" />
               </StackPanel>
               <TextBlock Text="{Binding VerdictTriggerDetail}" Style="{StaticResource ValueText}" TextWrapping="Wrap" Margin="0,6,0,10" />
 
@@ -247,15 +247,16 @@
           </Grid>
 
           <!-- 新用户空态向导（无预置假任务链，支持预设 + 自定义） -->
-          <Border Style="{StaticResource M3CardFilled}" Margin="0,0,0,16" Padding="20"
+          <Border Style="{StaticResource M3CardFilled}" Margin="0,0,0,16" Padding="22"
                   Visibility="{Binding IsChainsEmpty, Converter={StaticResource BoolToVisibility}}">
             <StackPanel>
               <TextBlock Text="新建第一条任务链" Style="{StaticResource SectionTitle}" />
               <TextBlock Text="设定启动仪式与单节时长，建立链条 #1。"
-                         Style="{StaticResource ItemSupporting}" Margin="0,4,0,14" />
+                         FontSize="14.5" Foreground="{DynamicResource BrushOnSurfaceVariant}" Margin="0,6,0,16" />
 
-              <TextBlock Text="1. 启动仪式（神圣座位）" Style="{StaticResource ItemSupporting}" Margin="0,0,0,8" />
-              <WrapPanel Margin="0,0,0,8">
+              <TextBlock Text="1. 启动仪式（神圣座位）" FontSize="14.5" FontWeight="Medium"
+                         Foreground="{DynamicResource BrushOnSurface}" Margin="0,0,0,10" />
+              <WrapPanel Margin="0,0,0,10">
                 <controls:M3Button Style="{StaticResource M3OutlinedButton}" Content="戴上降噪耳机" Tag="戴上降噪耳机"
                                    Margin="0,0,8,6" Click="WizardRitual_Click" />
                 <controls:M3Button Style="{StaticResource M3OutlinedButton}" Content="倒一杯温水" Tag="倒一杯温水"
@@ -268,10 +269,11 @@
               <TextBox x:Name="WizardRitualBox" Style="{StaticResource M3TextBoxCompact}"
                        controls:M3Field.Label="启动仪式"
                        Text="戴上降噪耳机"
-                       Margin="0,0,0,14" />
+                       Margin="0,0,0,18" />
 
-              <TextBlock Text="2. 单节专注时长（分钟）" Style="{StaticResource ItemSupporting}" Margin="0,0,0,8" />
-              <WrapPanel Margin="0,0,0,8">
+              <TextBlock Text="2. 单节专注时长（分钟）" FontSize="14.5" FontWeight="Medium"
+                         Foreground="{DynamicResource BrushOnSurface}" Margin="0,0,0,10" />
+              <WrapPanel Margin="0,0,0,10">
                 <controls:M3Button Style="{StaticResource M3OutlinedButton}" Content="25 分钟" Tag="25"
                                    Margin="0,0,8,6" Click="WizardDuration_Click" />
                 <controls:M3Button Style="{StaticResource M3OutlinedButton}" Content="35 分钟" Tag="35"
@@ -281,18 +283,20 @@
                 <controls:M3Button Style="{StaticResource M3FilledTonalButton}" Content="自定义"
                                    Margin="0,0,8,6" Click="WizardCustomDuration_Click" />
               </WrapPanel>
-              <TextBox x:Name="WizardDurationBox" Style="{StaticResource M3TextBoxCompact}"
-                       controls:M3Field.Label="单节时长（5–180 分钟）"
-                       Text="45"
-                       MaxWidth="220"
-                       HorizontalAlignment="Left"
-                       Margin="0,0,0,14" />
+              <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,18">
+                <TextBlock Text="单节时长（5–180 分钟）" FontSize="14.5"
+                           Foreground="{DynamicResource BrushOnSurfaceVariant}" VerticalAlignment="Center" Margin="0,0,12,0" />
+                <TextBox x:Name="WizardDurationBox" Style="{StaticResource M3NumberBox}"
+                         Text="45" Width="116" Height="38" />
+                <TextBlock Text="分钟" FontSize="14" Foreground="{DynamicResource BrushOnSurfaceVariant}"
+                           VerticalAlignment="Center" Margin="8,0,0,0" />
+              </StackPanel>
 
               <StackPanel Orientation="Horizontal">
                 <controls:M3Button Style="{StaticResource M3FilledButton}" Content="建立任务链 #1"
                                    Click="WizardCreateChain_Click" />
-                <controls:M3Button Style="{StaticResource M3TextButtonNeutral}" Content="高级编辑器"
-                                   Margin="8,0,0,0" Click="NewChain_Click" />
+                <controls:M3Button Style="{StaticResource M3OutlinedButton}" Content="高级编辑器"
+                                   Margin="10,0,0,0" Click="NewChain_Click" />
               </StackPanel>
             </StackPanel>
           </Border>

@@ -100,6 +100,59 @@ public partial class SettingsView : UserControl
         }
     }
 
+    private async void ConnectServer_Click(object sender, RoutedEventArgs e)
+    {
+        if (ViewModel is null)
+        {
+            return;
+        }
+
+        await ViewModel.ToggleConnectionAsync();
+    }
+
+    private void OpenJoinRoom_Click(object sender, RoutedEventArgs e)
+    {
+        ViewModel?.OpenJoinDialog();
+    }
+
+    private void CopyRoomCode_Click(object sender, RoutedEventArgs e)
+    {
+        if (ViewModel is null || !ViewModel.IsInRoom || string.IsNullOrWhiteSpace(ViewModel.Room))
+        {
+            return;
+        }
+
+        try
+        {
+            System.Windows.Clipboard.SetText(ViewModel.Room);
+            ViewModel.ShowNoticeText("房间码已复制到剪贴板");
+        }
+        catch
+        {
+            // 剪贴板占用时忽略
+        }
+    }
+
+    private async void LeaveRoom_Click(object sender, RoutedEventArgs e)
+    {
+        if (ViewModel is null)
+        {
+            return;
+        }
+
+        await ViewModel.LeaveRoomAsync();
+    }
+
+    private void SetHomeRoom_Click(object sender, RoutedEventArgs e)
+    {
+        ViewModel?.SetCurrentRoomAsHome();
+    }
+
+    private void ClearHomeRoom_Click(object sender, RoutedEventArgs e)
+    {
+        ViewModel?.ClearHomeRoom();
+    }
+
     private void ClearWallpaper_Click(object sender, RoutedEventArgs e)
     {
         ViewModel?.ClearBackgroundImage();
@@ -213,12 +266,12 @@ public partial class SettingsView : UserControl
 
     private void UpdateSummaries()
     {
-        FontSummary.Text = _fontFamily + " · " + WeightLabel(_fontWeight) + " · " +
+        FontSummary.Text = _fontFamily + " / " + WeightLabel(_fontWeight) + " / " +
                            _fontSize.ToString("0.#", CultureInfo.InvariantCulture) + "px";
-        BorderSummary.Text = "不透明度 " + AlphaPercent(_background) + "% · " +
-                             _width.ToString("0.#", CultureInfo.InvariantCulture) + "px · 圆角 " +
-                             _radius.ToString("0.#", CultureInfo.InvariantCulture) + " · " +
-                             (_layout == "oneLine" ? "单行" : "双行") + " · " +
+        BorderSummary.Text = "不透明度 " + AlphaPercent(_background) + "% / " +
+                             _width.ToString("0.#", CultureInfo.InvariantCulture) + "px / 圆角 " +
+                             _radius.ToString("0.#", CultureInfo.InvariantCulture) + " / " +
+                             (_layout == "oneLine" ? "单行" : "双行") + " / " +
                              (_position == "bottomCenter" ? "底部居中" : "右下");
     }
 
