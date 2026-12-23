@@ -18,9 +18,11 @@ public sealed record RoomRecord(
 public sealed class ServerDatabase
 {
     private readonly string _connectionString;
+    private readonly string _databasePath;
 
     public ServerDatabase(string path)
     {
+        _databasePath = path;
         var directory = Path.GetDirectoryName(path);
         if (!string.IsNullOrEmpty(directory))
         {
@@ -381,6 +383,89 @@ public sealed class ServerDatabase
         command.CommandText = "DELETE FROM rooms WHERE code = $code COLLATE NOCASE";
         command.Parameters.AddWithValue("$code", code.Trim());
         return command.ExecuteNonQuery() > 0;
+    }
+
+    public bool RenameRoom(string code, string newName)
+    {
+        var trimmed = newName.Trim();
+        if (trimmed.Length is 0 or > 40)
+        {
+            return false;
+        }
+
+        using var connection = Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "UPDATE rooms SET name = $name WHERE code = $code COLLATE NOCASE";
+        command.Parameters.AddWithValue("$code", code.Trim());
+        command.Parameters.AddWithValue("$name", trimmed);
+        return command.ExecuteNonQuery() > 0;
+    }
+
+    public int CountUserRooms()
+    {
+        using var connection = Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "SELECT COUNT(*) FROM rooms WHERE kind = 'user'";
+        return Convert.ToInt32(command.ExecuteScalar(), CultureInfo.InvariantCulture);
+    }
+
+    public List<string> PruneInactiveUserRooms(int inactiveDays = 30)
+    {
+        var cutoff = DateTimeOffset.UtcNow.AddDays(-Math.Max(1, inactiveDays)).ToString("O");
+        var expiredCodes = new List<string>();
+        using var connection = Open();
+        using (var select = connection.CreateCommand())
+        {
+            select.CommandText = """
+                SELECT code FROM rooms
+                WHERE kind = 'user' AND last_active_at < $cutoff
+                """;
+            select.Parameters.AddWithValue("$cutoff", cutoff);
+            using var reader = select.ExecuteReader();
+            while (reader.Read())
+            {
+                expiredCodes.Add(reader.GetString(0));
+            }
+        }
+
+        if (expiredCodes.Count == 0)
+        {
+            return expiredCodes;
+        }
+
+        using (var delete = connection.CreateCommand())
+        {
+            delete.CommandText = """
+                DELETE FROM rooms
+                WHERE kind = 'user' AND last_active_at < $cutoff
+                """;
+            delete.Parameters.AddWithValue("$cutoff", cutoff);
+            delete.ExecuteNonQuery();
+        }
+
+        return expiredCodes;
+    }
+
+    public long GetDatabaseSizeBytes()
+    {
+        long total = 0;
+        foreach (var suffix in new[] { string.Empty, "-wal", "-shm" })
+        {
+            var path = _databasePath + suffix;
+            try
+            {
+                if (File.Exists(path))
+                {
+                    total += new FileInfo(path).Length;
+                }
+            }
+            catch
+            {
+                // 忽略瞬时文件访问异常
+            }
+        }
+
+        return total;
     }
 
     public void TouchRoom(string code)

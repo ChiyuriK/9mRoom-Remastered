@@ -52,6 +52,13 @@ public sealed record UsageDailyEntry(
     IReadOnlyList<UsageTopAppDto> TopApps,
     string UpdatedAt);
 
+public sealed record HeatmapDayEntry(
+    string Date,
+    long FocusSeconds,
+    long StudySeconds,
+    long TotalScreenSeconds,
+    int Level);
+
 public sealed class SyncStore
 {
     public const int MaxBlobBytes = 256 * 1024;
@@ -62,7 +69,19 @@ public sealed class SyncStore
         "ctdp",
         "rsip",
         "discipline_rules",
-        "preferences"
+        "preferences",
+        "todos",
+        "focus_history",
+        "app_rules"
+    };
+    private static readonly HashSet<string> StudyCategories = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "study",
+        "coding",
+        "dev",
+        "reading",
+        "work",
+        "productivity"
     };
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
@@ -437,7 +456,7 @@ public sealed class SyncStore
 
     public IReadOnlyList<UsageDailyEntry> GetUsageDaily(string spaceId, int days)
     {
-        var clampedDays = Math.Clamp(days, 1, 30);
+        var clampedDays = Math.Clamp(days, 1, 90);
         // 留出 1 天时区余量，避免东半球（如 UTC+8）丢掉边界日期。
         var minDate = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-clampedDays).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 
@@ -472,6 +491,101 @@ public sealed class SyncStore
         }
 
         return list;
+    }
+
+    public IReadOnlyList<HeatmapDayEntry> GetHeatmap(string spaceId, int days)
+    {
+        var clampedDays = Math.Clamp(days, 7, 180);
+        var minDate = DateOnly.FromDateTime(DateTime.UtcNow)
+            .AddDays(-clampedDays)
+            .ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+
+        var focusByDate = new Dictionary<string, long>(StringComparer.Ordinal);
+        var studyByDate = new Dictionary<string, long>(StringComparer.Ordinal);
+        var screenByDate = new Dictionary<string, long>(StringComparer.Ordinal);
+
+        var focusBlob = GetBlob(spaceId, "focus_history");
+        if (focusBlob is { Payload.ValueKind: JsonValueKind.Object })
+        {
+            var source = focusBlob.Payload.TryGetProperty("days", out var daysEl) && daysEl.ValueKind == JsonValueKind.Object
+                ? daysEl
+                : focusBlob.Payload;
+            foreach (var prop in source.EnumerateObject())
+            {
+                if (!IsValidDate(prop.Name) || string.CompareOrdinal(prop.Name, minDate) < 0)
+                {
+                    continue;
+                }
+
+                if (prop.Value.ValueKind == JsonValueKind.Number && prop.Value.TryGetInt64(out var sec) && sec > 0)
+                {
+                    focusByDate[prop.Name] = Math.Min(sec, 86_400);
+                }
+            }
+        }
+
+        using var connection = Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = """
+            SELECT date, total_seconds, category_json
+            FROM sync_usage_daily
+            WHERE space_id = $space AND date >= $minDate
+            ORDER BY date ASC
+            """;
+        command.Parameters.AddWithValue("$space", spaceId);
+        command.Parameters.AddWithValue("$minDate", minDate);
+
+        using var reader = command.ExecuteReader();
+        while (reader.Read())
+        {
+            var date = reader.GetString(0);
+            var total = Math.Max(0, reader.GetInt64(1));
+            screenByDate[date] = screenByDate.GetValueOrDefault(date) + total;
+
+            var categories = JsonSerializer.Deserialize<Dictionary<string, long>>(reader.GetString(2), Json);
+            if (categories is not null)
+            {
+                long study = 0;
+                foreach (var (cat, sec) in categories)
+                {
+                    if (StudyCategories.Contains(cat) && sec > 0)
+                    {
+                        study += sec;
+                    }
+                }
+
+                if (study > 0)
+                {
+                    studyByDate[date] = studyByDate.GetValueOrDefault(date) + study;
+                }
+            }
+        }
+
+        var allDates = focusByDate.Keys
+            .Concat(studyByDate.Keys)
+            .Concat(screenByDate.Keys)
+            .Distinct(StringComparer.Ordinal)
+            .OrderBy(d => d, StringComparer.Ordinal);
+
+        var entries = new List<HeatmapDayEntry>();
+        foreach (var date in allDates)
+        {
+            var focusSec = focusByDate.GetValueOrDefault(date);
+            var studySec = studyByDate.GetValueOrDefault(date);
+            var screenSec = screenByDate.GetValueOrDefault(date);
+            var scoreSec = focusSec > 0 ? focusSec : studySec;
+            var level = scoreSec switch
+            {
+                <= 0 => 0,
+                < 1800 => 1,
+                < 5400 => 2,
+                < 10800 => 3,
+                _ => 4
+            };
+            entries.Add(new HeatmapDayEntry(date, focusSec, studySec, screenSec, level));
+        }
+
+        return entries;
     }
 
     private static void UpsertDeviceInternal(

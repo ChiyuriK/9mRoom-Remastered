@@ -23,6 +23,8 @@ public sealed class Member
     public bool Online { get; set; } = true;
     public long ConnectionId { get; set; }
     public string ConnectionState { get; set; } = "online";
+    public bool IsLocked { get; set; }
+    public string? SyncSpaceId { get; set; }
     public bool ExplicitLeave { get; set; }
     public long UpdatedAt { get; set; }
     public long ExpiresAt { get; set; }
@@ -58,20 +60,27 @@ public sealed class RoomRegistry
     private const int MaxMessageBytes = 256 * 1024;
     private const long MaxAvatarBytes = 128 * 1024;
     private const int DefaultReconnectGraceMs = 120_000;
+    private const int DefaultLockReconnectGraceMs = 15 * 60_000;
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
     private readonly ConcurrentDictionary<string, Room> _rooms = new();
     private readonly long _reconnectGraceMs;
+    private readonly long _lockReconnectGraceMs;
     private readonly Action<string>? _log;
 
-    public RoomRegistry(long reconnectGraceMs = DefaultReconnectGraceMs, Action<string>? log = null)
+    public RoomRegistry(
+        long reconnectGraceMs = DefaultReconnectGraceMs,
+        Action<string>? log = null,
+        long lockReconnectGraceMs = DefaultLockReconnectGraceMs)
     {
         _reconnectGraceMs = Math.Max(1_000, reconnectGraceMs);
+        _lockReconnectGraceMs = Math.Max(_reconnectGraceMs, lockReconnectGraceMs);
         _log = log;
     }
 
     public int RoomCount => _rooms.Count;
     public int MemberCount => _rooms.Values.Sum(room => room.Members.Count);
+    public int OnlineMemberCount => _rooms.Values.Sum(room => room.Members.Values.Count(m => m.Online));
 
     public Member Add(string roomId, string name, string device, string role, WebSocket socket, string clientId = "")
     {
@@ -108,6 +117,7 @@ public sealed class RoomRegistry
                 existing.Socket = socket;
                 existing.ConnectionId++;
                 existing.Online = true;
+                existing.IsLocked = false;
                 existing.ConnectionState = "online";
                 existing.ExplicitLeave = false;
                 existing.UpdatedAt = now;
@@ -406,6 +416,7 @@ public sealed class RoomRegistry
             return;
         }
 
+        string nextState;
         lock (room.SyncRoot)
         {
             if (!room.Members.TryGetValue(member.Id, out var current) ||
@@ -418,12 +429,13 @@ public sealed class RoomRegistry
             }
 
             member.Online = false;
-            member.ConnectionState = "reconnecting";
+            nextState = member.IsLocked ? "locked" : "reconnecting";
+            member.ConnectionState = nextState;
             member.UpdatedAt = Now();
-            member.ExpiresAt = member.UpdatedAt + _reconnectGraceMs;
+            member.ExpiresAt = member.UpdatedAt + (member.IsLocked ? _lockReconnectGraceMs : _reconnectGraceMs);
         }
 
-        Log($"event=reconnecting room={member.RoomId} clientId={member.ClientId} memberId={member.Id} connectionId={connectionId}");
+        Log($"event={nextState} room={member.RoomId} clientId={member.ClientId} memberId={member.Id} connectionId={connectionId}");
         await BroadcastMemberAsync(member, includeSelf: false);
     }
 
@@ -500,9 +512,9 @@ public sealed class RoomRegistry
                     if (member.Online)
                     {
                         member.Online = false;
-                        member.ConnectionState = "reconnecting";
+                        member.ConnectionState = member.IsLocked ? "locked" : "reconnecting";
                         member.UpdatedAt = now;
-                        member.ExpiresAt = now + _reconnectGraceMs;
+                        member.ExpiresAt = now + (member.IsLocked ? _lockReconnectGraceMs : _reconnectGraceMs);
                         reconnecting = true;
                     }
                     else
@@ -644,6 +656,10 @@ public sealed class RoomRegistry
 
                 case "poke.send":
                     await HandlePokeAsync(member, connectionId, root);
+                    break;
+
+                case "sync.subscribe":
+                    await HandleSyncSubscribeAsync(member, connectionId, root);
                     break;
 
                 case "leave":
@@ -951,18 +967,128 @@ public sealed class RoomRegistry
             member.FocusSecondsToday = 0;
         }
 
+        if (payload.TryGetProperty("locked", out var lockedElement) &&
+            lockedElement.ValueKind is JsonValueKind.True or JsonValueKind.False)
+        {
+            member.IsLocked = lockedElement.GetBoolean();
+        }
+        else if (member.Status is { } currentStatus)
+        {
+            member.IsLocked = HasLockedBlock(currentStatus);
+        }
+
         if (string.Equals(member.Mode, "invisible", StringComparison.Ordinal))
         {
             member.Status = null;
             member.WindowTitle = null;
             member.FocusSecondsToday = 0;
+            member.IsLocked = false;
         }
 
         member.Online = true;
-        member.ConnectionState = "online";
+        member.ConnectionState = member.IsLocked ? "locked" : "online";
         member.UpdatedAt = Now();
-        member.ExpiresAt = member.UpdatedAt + _reconnectGraceMs;
+        member.ExpiresAt = member.UpdatedAt + (member.IsLocked ? _lockReconnectGraceMs : _reconnectGraceMs);
         await BroadcastMemberAsync(member, includeSelf: true);
+    }
+
+    private static bool HasLockedBlock(JsonElement status)
+    {
+        if (status.ValueKind != JsonValueKind.Object ||
+            !status.TryGetProperty("blocks", out var blocks) ||
+            blocks.ValueKind != JsonValueKind.Array)
+        {
+            return false;
+        }
+
+        foreach (var block in blocks.EnumerateArray())
+        {
+            if (block.ValueKind != JsonValueKind.Object)
+            {
+                continue;
+            }
+
+            if (block.TryGetProperty("type", out var typeEl) &&
+                string.Equals(typeEl.GetString(), "app", StringComparison.OrdinalIgnoreCase) &&
+                block.TryGetProperty("data", out var dataEl) &&
+                dataEl.ValueKind == JsonValueKind.Object &&
+                dataEl.TryGetProperty("appId", out var appIdEl) &&
+                string.Equals(appIdEl.GetString(), "locked", StringComparison.OrdinalIgnoreCase))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private async Task HandleSyncSubscribeAsync(Member member, long connectionId, JsonElement root)
+    {
+        if (!IsCurrent(member, connectionId))
+        {
+            return;
+        }
+
+        if (!root.TryGetProperty("payload", out var payload) || payload.ValueKind != JsonValueKind.Object)
+        {
+            await SendErrorAsync(member, "bad_sync_subscribe", "payload object is required");
+            return;
+        }
+
+        var rawKey = payload.TryGetProperty("syncKey", out var keyEl) && keyEl.ValueKind == JsonValueKind.String
+            ? keyEl.GetString()
+            : null;
+        if (string.IsNullOrWhiteSpace(rawKey))
+        {
+            member.SyncSpaceId = null;
+            await SendJsonAsync(member, Envelope("sync.subscribed", new { subscribed = false }));
+            return;
+        }
+
+        var spaceId = SyncStore.HashSyncKey(rawKey);
+        if (spaceId is null)
+        {
+            await SendErrorAsync(member, "invalid_sync_key", "syncKey format is invalid");
+            return;
+        }
+
+        member.SyncSpaceId = spaceId;
+        await SendJsonAsync(member, Envelope("sync.subscribed", new { subscribed = true }));
+    }
+
+    public async Task BroadcastSyncUpdatedAsync(
+        string spaceId,
+        string ns,
+        long revision,
+        string updatedByDeviceId)
+    {
+        if (string.IsNullOrWhiteSpace(spaceId))
+        {
+            return;
+        }
+
+        var json = Envelope("sync.updated", new
+        {
+            @namespace = ns,
+            revision,
+            updatedBy = updatedByDeviceId
+        });
+
+        foreach (var room in _rooms.Values)
+        {
+            foreach (var member in room.Members.Values.ToArray())
+            {
+                if (!member.Online ||
+                    !string.Equals(member.SyncSpaceId, spaceId, StringComparison.Ordinal) ||
+                    (!string.IsNullOrWhiteSpace(updatedByDeviceId) &&
+                     string.Equals(member.ClientId, updatedByDeviceId, StringComparison.Ordinal)))
+                {
+                    continue;
+                }
+
+                await SendJsonAsync(member, json);
+            }
+        }
     }
 
     private static string? ValidateStatus(JsonElement status)
@@ -1047,6 +1173,7 @@ public sealed class RoomRegistry
         role = member.Role,
         online = member.Online,
         connectionState = member.ConnectionState,
+        locked = member.IsLocked,
         mode = member.Mode,
         status = member.Status,
         windowTitle = member.WindowTitle,

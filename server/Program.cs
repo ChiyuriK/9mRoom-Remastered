@@ -3,8 +3,7 @@ using System.Reflection;
 using System.Security.Cryptography;
 using NineMRoom.Server;
 
-const string AdminCookie = "nm_admin";
-var serverVersion = Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "1.0.0";
+var serverVersion = Assembly.GetExecutingAssembly().GetName().Version?.ToString(3) ?? "2.0.0";
 
 var builder = WebApplication.CreateBuilder(args);
 builder.Logging.ClearProviders();
@@ -23,19 +22,25 @@ if (string.IsNullOrWhiteSpace(databasePath))
 
 var database = new ServerDatabase(databasePath);
 var syncStore = new SyncStore(databasePath);
-var reconnectGraceMs = 120_000L;
-if (long.TryParse(
-        Environment.GetEnvironmentVariable("NINEMROOM_RECONNECT_GRACE_MS"),
-        out var configuredGrace) &&
-    configuredGrace >= 1_000)
-{
-    reconnectGraceMs = configuredGrace;
-}
+
+var reconnectGraceMs = ReadEnvLong("NINEMROOM_RECONNECT_GRACE_MS", 120_000L, min: 1_000L);
+var lockGraceMs = ReadEnvLong("NINEMROOM_LOCK_GRACE_MS", 15 * 60_000L, min: reconnectGraceMs);
+var friendRoomIpLimit = (int)ReadEnvLong("NINEMROOM_FRIEND_ROOM_IP_LIMIT", 3L, min: 1L);
+var friendRoomMaxTotal = (int)ReadEnvLong("NINEMROOM_FRIEND_ROOM_MAX_TOTAL", 500L, min: 10L);
+var friendRoomInactiveDays = (int)ReadEnvLong("NINEMROOM_FRIEND_ROOM_INACTIVE_DAYS", 30L, min: 1L);
 
 var registry = new RoomRegistry(
     reconnectGraceMs,
-    message => app.Logger.LogInformation("{Event}", message));
-app.Logger.LogInformation("database={Path} reconnectGraceMs={Grace}", databasePath, reconnectGraceMs);
+    message => app.Logger.LogInformation("{Event}", message),
+    lockGraceMs);
+var friendRoomLimiter = new FriendRoomLimiter(friendRoomIpLimit, friendRoomMaxTotal);
+
+app.Logger.LogInformation(
+    "version={Version} database={Path} reconnectGraceMs={Grace} lockGraceMs={LockGrace}",
+    serverVersion,
+    databasePath,
+    reconnectGraceMs,
+    lockGraceMs);
 
 if (!database.HasAdmins())
 {
@@ -66,261 +71,18 @@ if (!database.HasAdmins())
     }
 }
 
-AdminRecord? CurrentAdmin(HttpContext context) =>
-    database.SessionAdmin(context.Request.Cookies[AdminCookie]);
-
 app.UseWebSockets(new WebSocketOptions { KeepAliveInterval = TimeSpan.FromSeconds(20) });
 app.UseStaticFiles();
 
-// 调试台不再占用站点根路径，统一走 /debug；静态资源也在 /debug/ 下。
 var debugIndex = Path.Combine(
     app.Environment.WebRootPath ?? Path.Combine(app.Environment.ContentRootPath, "wwwroot"),
     "debug",
     "index.html");
 app.MapGet("/debug", () => Results.File(debugIndex, "text/html; charset=utf-8"));
 
-app.MapGet("/healthz", () => Results.Ok(new
-{
-    ok = true,
-    version = serverVersion,
-    serverTime = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
-    rooms = database.ListRooms().Count,
-    members = registry.MemberCount
-}));
-
-var debugEnabled = app.Environment.IsDevelopment() ||
-    string.Equals(
-        Environment.GetEnvironmentVariable("NINEMROOM_DEBUG"),
-        "1",
-        StringComparison.OrdinalIgnoreCase);
-if (debugEnabled)
-{
-    app.MapGet("/debug/room/{id}", (string id) =>
-    {
-        var room = registry.DebugRoom(id);
-        return room is null ? Results.NotFound() : Results.Ok(room);
-    });
-}
-
-app.MapGet("/api/rooms/{code}", (string code) =>
-{
-    var normalized = code.Trim().ToLowerInvariant();
-    if (normalized.Length is 0 or > 64)
-    {
-        return Results.BadRequest(new { error = "invalid room code" });
-    }
-
-    var room = database.GetRoom(normalized);
-    return Results.Ok(new
-    {
-        code = normalized,
-        exists = room is not null,
-        kind = room?.Kind ?? string.Empty,
-        name = room?.Name ?? string.Empty,
-        online = registry.OnlineCount(normalized)
-    });
-});
-
-app.MapSyncEndpoints(syncStore);
-
-app.MapGet("/admin", (HttpContext context) =>
-{
-    var admin = CurrentAdmin(context);
-    if (admin is null)
-    {
-        return Results.Content(
-            AdminPage.Login(context.Request.Query["error"]),
-            "text/html; charset=utf-8");
-    }
-
-    return Results.Content(
-        AdminPage.Rooms(
-            admin,
-            database.ListRooms(),
-            registry.OnlineCount,
-            database.ListAdmins(),
-            context.Request.Query["error"]),
-        "text/html; charset=utf-8");
-});
-
-app.MapPost("/admin/login", async (HttpContext context) =>
-{
-    var form = await context.Request.ReadFormAsync();
-    var admin = database.Authenticate(
-        form["username"].ToString(),
-        form["password"].ToString());
-
-    if (admin is null)
-    {
-        return Results.Redirect("/admin?error=" + Uri.EscapeDataString("用户名或密码错误"));
-    }
-
-    var token = database.CreateSession(admin.Id);
-    var forceSecure = string.Equals(
-        Environment.GetEnvironmentVariable("NINEMROOM_COOKIE_SECURE"),
-        "1",
-        StringComparison.OrdinalIgnoreCase);
-    context.Response.Cookies.Append(AdminCookie, token, new CookieOptions
-    {
-        HttpOnly = true,
-        Secure = forceSecure || context.Request.IsHttps,
-        SameSite = SameSiteMode.Lax,
-        Path = "/",
-        Expires = DateTimeOffset.UtcNow.AddHours(12)
-    });
-    return Results.Redirect("/admin");
-});
-
-app.MapPost("/admin/logout", (HttpContext context) =>
-{
-    database.DeleteSession(context.Request.Cookies[AdminCookie]);
-    context.Response.Cookies.Delete(AdminCookie);
-    return Results.Redirect("/admin");
-});
-
-app.MapPost("/admin/rooms/create", async (HttpContext context) =>
-{
-    if (CurrentAdmin(context) is null)
-    {
-        return Results.Redirect("/admin");
-    }
-
-    var form = await context.Request.ReadFormAsync();
-    var code = form["code"].ToString().Trim().ToLowerInvariant();
-    var name = form["name"].ToString().Trim();
-    if (code.Length is 0 or > 64 ||
-        !code.All(character => char.IsAsciiLetterOrDigit(character) || character == '-') ||
-        name.Length is 0 or > 40)
-    {
-        return Results.Redirect("/admin?error=" + Uri.EscapeDataString("房间码或名称不合法"));
-    }
-
-    if (!database.CreateRoom(code, name, "server", CurrentAdmin(context)?.Id))
-    {
-        return Results.Redirect("/admin?error=" + Uri.EscapeDataString("房间码已存在"));
-    }
-
-    return Results.Redirect("/admin");
-});
-
-app.MapPost("/admin/rooms/delete", async (HttpContext context) =>
-{
-    if (CurrentAdmin(context) is null)
-    {
-        return Results.Redirect("/admin");
-    }
-
-    var form = await context.Request.ReadFormAsync();
-    var code = form["code"].ToString().Trim().ToLowerInvariant();
-    if (database.DeleteRoom(code))
-    {
-        await registry.DropRoomAsync(code);
-    }
-
-    return Results.Redirect("/admin");
-});
-
-app.MapPost("/admin/admins/create", async (HttpContext context) =>
-{
-    var current = CurrentAdmin(context);
-    if (current is null)
-    {
-        return Results.Redirect("/admin");
-    }
-
-    if (!current.IsSuper)
-    {
-        return Results.Redirect("/admin?error=" + Uri.EscapeDataString("只有超级管理员可以创建管理员"));
-    }
-
-    var form = await context.Request.ReadFormAsync();
-    var username = form["username"].ToString().Trim();
-    var password = form["password"].ToString();
-    if (username.Length is 0 or > 32 ||
-        username.Any(char.IsWhiteSpace) ||
-        password.Length is < 8 or > 128)
-    {
-        return Results.Redirect("/admin?error=" + Uri.EscapeDataString("用户名需为 1–32 位且不含空格，密码至少 8 位"));
-    }
-
-    if (database.CreateAdmin(username, password, isSuper: false) is null)
-    {
-        return Results.Redirect("/admin?error=" + Uri.EscapeDataString("用户名已存在"));
-    }
-
-    return Results.Redirect("/admin");
-});
-
-app.MapPost("/admin/admins/password", async (HttpContext context) =>
-{
-    var current = CurrentAdmin(context);
-    if (current is null)
-    {
-        return Results.Redirect("/admin");
-    }
-
-    if (!current.IsSuper)
-    {
-        return Results.Redirect("/admin?error=" + Uri.EscapeDataString("只有超级管理员可以修改管理员密码"));
-    }
-
-    var form = await context.Request.ReadFormAsync();
-    if (!long.TryParse(form["id"].ToString(), out var id))
-    {
-        return Results.Redirect("/admin?error=" + Uri.EscapeDataString("管理员不存在"));
-    }
-
-    var password = form["password"].ToString();
-    if (password.Length is < 8 or > 128)
-    {
-        return Results.Redirect("/admin?error=" + Uri.EscapeDataString("密码至少 8 位"));
-    }
-
-    if (database.AdminById(id) is null || !database.SetAdminPassword(id, password))
-    {
-        return Results.Redirect("/admin?error=" + Uri.EscapeDataString("管理员不存在"));
-    }
-
-    return Results.Redirect("/admin");
-});
-
-app.MapPost("/admin/admins/delete", async (HttpContext context) =>
-{
-    var current = CurrentAdmin(context);
-    if (current is null)
-    {
-        return Results.Redirect("/admin");
-    }
-
-    if (!current.IsSuper)
-    {
-        return Results.Redirect("/admin?error=" + Uri.EscapeDataString("只有超级管理员可以删除管理员"));
-    }
-
-    var form = await context.Request.ReadFormAsync();
-    if (!long.TryParse(form["id"].ToString(), out var id))
-    {
-        return Results.Redirect("/admin?error=" + Uri.EscapeDataString("管理员不存在"));
-    }
-
-    var target = database.AdminById(id);
-    if (target is null)
-    {
-        return Results.Redirect("/admin?error=" + Uri.EscapeDataString("管理员不存在"));
-    }
-
-    if (target.IsSuper)
-    {
-        return Results.Redirect("/admin?error=" + Uri.EscapeDataString("超级管理员不能被删除"));
-    }
-
-    if (!database.DeleteAdmin(id))
-    {
-        return Results.Redirect("/admin?error=" + Uri.EscapeDataString("删除管理员失败"));
-    }
-
-    return Results.Redirect("/admin");
-});
+app.MapRoomEndpoints(database, registry, friendRoomLimiter, serverVersion, friendRoomInactiveDays);
+app.MapSyncEndpoints(syncStore, registry);
+app.MapAdminEndpoints(database, registry);
 
 app.Map("/v1/ws", async context =>
 {
@@ -411,16 +173,11 @@ app.Map("/v1/ws", async context =>
     }
 });
 
+// 后台维护循环：清理超时成员 + 每 6 小时自动回收 30 天无活跃的好友自建房
 _ = Task.Run(async () =>
 {
-    var sweepMs = 5_000;
-    if (int.TryParse(
-            Environment.GetEnvironmentVariable("NINEMROOM_SWEEP_MS"),
-            out var configuredSweep) &&
-        configuredSweep >= 100)
-    {
-        sweepMs = configuredSweep;
-    }
+    var sweepMs = (int)ReadEnvLong("NINEMROOM_SWEEP_MS", 5_000L, min: 100L);
+    var nextRoomPruneAt = DateTimeOffset.UtcNow.AddMinutes(1);
 
     while (!app.Lifetime.ApplicationStopping.IsCancellationRequested)
     {
@@ -434,10 +191,39 @@ _ = Task.Run(async () =>
         }
 
         await registry.SweepAsync();
+
+        var now = DateTimeOffset.UtcNow;
+        if (now >= nextRoomPruneAt)
+        {
+            nextRoomPruneAt = now.AddHours(6);
+            try
+            {
+                var pruned = database.PruneInactiveUserRooms(friendRoomInactiveDays);
+                foreach (var code in pruned)
+                {
+                    await registry.DropRoomAsync(code);
+                    app.Logger.LogInformation("event=prune-inactive-room room={Room}", code);
+                }
+            }
+            catch (Exception ex)
+            {
+                app.Logger.LogWarning(ex, "prune inactive rooms failed");
+            }
+        }
     }
 });
 
 app.Run();
+
+static long ReadEnvLong(string name, long fallback, long min)
+{
+    if (long.TryParse(Environment.GetEnvironmentVariable(name), out var parsed) && parsed >= min)
+    {
+        return parsed;
+    }
+
+    return fallback;
+}
 
 static string Clean(Microsoft.Extensions.Primitives.StringValues value, string fallback)
 {

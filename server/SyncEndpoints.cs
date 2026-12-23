@@ -7,7 +7,7 @@ public static class SyncEndpoints
 {
     public const string SyncKeyHeader = "X-Sync-Key";
 
-    public static void MapSyncEndpoints(this WebApplication app, SyncStore store)
+    public static void MapSyncEndpoints(this WebApplication app, SyncStore store, RoomRegistry? registry = null)
     {
         SyncSpaceInfo? Authenticate(HttpContext context)
         {
@@ -125,6 +125,15 @@ public static class SyncEndpoints
                         error = "revision_conflict",
                         current = result.Record
                     });
+                }
+
+                if (registry is not null)
+                {
+                    _ = registry.BroadcastSyncUpdatedAsync(
+                        space.SpaceId,
+                        result.Record.Namespace,
+                        result.Record.Revision,
+                        deviceId);
                 }
 
                 return Results.Ok(new
@@ -261,10 +270,28 @@ public static class SyncEndpoints
             var days = 7;
             if (int.TryParse(context.Request.Query["days"], out var parsedDays))
             {
-                days = Math.Clamp(parsedDays, 1, 30);
+                days = Math.Clamp(parsedDays, 1, 90);
             }
 
             var entries = store.GetUsageDaily(space.SpaceId, days);
+            return Results.Ok(new { days, entries });
+        });
+
+        app.MapGet("/api/sync/heatmap", (HttpContext context) =>
+        {
+            var space = Authenticate(context);
+            if (space is null)
+            {
+                return Results.Json(new { error = "invalid_sync_key" }, statusCode: StatusCodes.Status401Unauthorized);
+            }
+
+            var days = 90;
+            if (int.TryParse(context.Request.Query["days"], out var parsedDays))
+            {
+                days = Math.Clamp(parsedDays, 7, 180);
+            }
+
+            var entries = store.GetHeatmap(space.SpaceId, days);
             return Results.Ok(new { days, entries });
         });
     }

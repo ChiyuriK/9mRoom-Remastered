@@ -26,8 +26,21 @@ public static class AdminPage
         .actions{display:flex;gap:8px;align-items:center}
         .admin-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
         .admin-actions input{margin:0;width:150px}
+        .stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:18px}
+        .stat{background:#1b1b20;border:1px solid #303038;border-radius:12px;padding:14px 16px}
+        .stat .k{color:#9b9ba4;font-size:12px;margin-bottom:4px}
+        .stat .v{font-size:22px;font-weight:600}
+        .inline-rename{display:flex;gap:6px;align-items:center}
+        .inline-rename input{margin:0;width:150px;padding:5px 8px;font-size:13px}
         .login{max-width:380px;margin:120px auto}
         """;
+
+    private static string FormatBytes(long bytes)
+    {
+        if (bytes < 1024) return $"{bytes} B";
+        if (bytes < 1024 * 1024) return $"{bytes / 1024.0:F1} KB";
+        return $"{bytes / (1024.0 * 1024.0):F2} MB";
+    }
 
     public static string Login(string? error = null) => $"""
         <!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
@@ -48,6 +61,8 @@ public static class AdminPage
         IReadOnlyList<RoomRecord> rooms,
         Func<string, int> onlineCount,
         IReadOnlyList<AdminRecord> admins,
+        int totalOnlineMembers,
+        long dbSizeBytes,
         string? error = null) => $"""
         <!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
         <meta name="viewport" content="width=device-width,initial-scale=1">
@@ -56,6 +71,12 @@ public static class AdminPage
         <div class="actions" style="justify-content:space-between;margin-bottom:24px">
           <div><h1>房间管理</h1><p class="muted" style="margin:0">管理员：{WebUtility.HtmlEncode(admin.Username)}（{(admin.IsSuper ? "超级管理员" : "普通管理员")}）</p></div>
           <form method="post" action="/admin/logout"><button class="ghost" type="submit">退出登录</button></form>
+        </div>
+        <div class="stats-grid">
+          <div class="stat"><div class="k">总房间数</div><div class="v">{rooms.Count}</div></div>
+          <div class="stat"><div class="k">好友自建房</div><div class="v">{rooms.Count(r => r.Kind == "user")}</div></div>
+          <div class="stat"><div class="k">当前在线成员</div><div class="v">{totalOnlineMembers}</div></div>
+          <div class="stat"><div class="k">数据库占用</div><div class="v">{FormatBytes(dbSizeBytes)}</div></div>
         </div>
         {(string.IsNullOrEmpty(error) ? string.Empty : $"<p class=\"error\">{WebUtility.HtmlEncode(error)}</p>")}
         <div class="card"><h2>新建房间</h2>
@@ -68,14 +89,20 @@ public static class AdminPage
           </form>
         </div>
         <div class="card"><h2>房间列表</h2>
-        <table><thead><tr><th>房间码</th><th>名称</th><th>类型</th><th>在线</th><th>创建时间</th><th></th></tr></thead><tbody>
+        <table><thead><tr><th>房间码</th><th>名称</th><th>类型</th><th>在线</th><th>最近活跃</th><th>操作</th></tr></thead><tbody>
         {string.Join(Environment.NewLine, rooms.Select(room => $"""
           <tr>
             <td><code>{WebUtility.HtmlEncode(room.Code)}</code></td>
-            <td>{WebUtility.HtmlEncode(room.Name)}</td>
-            <td><span class="tag">{(room.Kind == "server" ? "服务端房间" : "用户房间")}</span></td>
+            <td>
+              <form class="inline-rename" method="post" action="/admin/rooms/rename">
+                <input type="hidden" name="code" value="{WebUtility.HtmlEncode(room.Code)}">
+                <input name="name" maxlength="40" value="{WebUtility.HtmlEncode(room.Name)}" required>
+                <button class="ghost" type="submit">改名</button>
+              </form>
+            </td>
+            <td><span class="tag">{(room.Kind == "server" ? "服务端房间" : "好友房间")}</span></td>
             <td>{onlineCount(room.Code)}</td>
-            <td>{WebUtility.HtmlEncode(room.CreatedAt)}</td>
+            <td>{WebUtility.HtmlEncode(room.LastActiveAt.Length >= 16 ? room.LastActiveAt[..16].Replace('T', ' ') : room.LastActiveAt)}</td>
             <td><form method="post" action="/admin/rooms/delete" onsubmit="return confirm('确认删除房间？');">
               <input type="hidden" name="code" value="{WebUtility.HtmlEncode(room.Code)}">
               <button class="danger" type="submit">删除</button>
