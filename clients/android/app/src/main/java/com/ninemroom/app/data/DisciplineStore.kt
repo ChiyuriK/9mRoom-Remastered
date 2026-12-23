@@ -915,10 +915,9 @@ class DisciplineStore(context: Context) {
                 return parseCtdpState(JSONObject(ctdpFile.readText()))
             }
         }
-        val presets = DisciplineCatalog.ctdpPresets()
         val initial = CtdpState(
             updatedAt = System.currentTimeMillis(),
-            chains = presets.take(2).mapIndexed { i, p -> p.chain.copy(id = "chain-${i + 1}") },
+            chains = emptyList(),
         )
         runCatching { ctdpFile.writeText(initial.toJson().toString()) }
         return initial

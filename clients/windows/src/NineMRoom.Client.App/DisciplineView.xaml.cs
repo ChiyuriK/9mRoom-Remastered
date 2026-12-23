@@ -10,9 +10,54 @@ public partial class DisciplineView : UserControl
     public DisciplineView()
     {
         InitializeComponent();
+        IsVisibleChanged += (_, _) =>
+        {
+            if (IsVisible)
+            {
+                Vm?.EnsureFirstRunGuideShown();
+            }
+        };
     }
 
     private DisciplineViewModel? Vm => DataContext as DisciplineViewModel;
+
+    private void GuideNext_Click(object sender, RoutedEventArgs e) => Vm?.NextGuidePage();
+    private void GuideClose_Click(object sender, RoutedEventArgs e) => Vm?.CloseFirstRunGuide();
+
+    private void WizardRitual_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { Tag: string ritual })
+        {
+            WizardRitualBox.Text = ritual;
+        }
+    }
+
+    private void WizardCustomRitual_Click(object sender, RoutedEventArgs e)
+    {
+        WizardRitualBox.Focus();
+        WizardRitualBox.SelectAll();
+    }
+
+    private void WizardDuration_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { Tag: string mins })
+        {
+            WizardDurationBox.Text = mins;
+        }
+    }
+
+    private void WizardCustomDuration_Click(object sender, RoutedEventArgs e)
+    {
+        WizardDurationBox.Focus();
+        WizardDurationBox.SelectAll();
+    }
+
+    private void WizardCreateChain_Click(object sender, RoutedEventArgs e)
+    {
+        var ritual = WizardRitualBox.Text;
+        var mins = int.TryParse(WizardDurationBox.Text?.Trim(), out var parsed) ? parsed : 45;
+        Vm?.CreateChainFromWizard(ritual, mins);
+    }
 
     private void Section_Checked(object sender, RoutedEventArgs e)
     {

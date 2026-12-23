@@ -1,9 +1,15 @@
 package com.ninemroom.app.feature.focus
 
+import android.graphics.BitmapFactory
+import android.net.Uri
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -25,52 +31,72 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Fullscreen
+import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Pause
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ninemroom.app.NineRoomApplication
+import com.ninemroom.app.data.AppSettings
 import com.ninemroom.app.data.FocusPhase
+import java.io.File
+import kotlin.math.roundToInt
 
 @Composable
 fun FocusScreen(onTimerChanged: () -> Unit) {
     val context = LocalContext.current
     val focusTimer = (context.applicationContext as NineRoomApplication).focusTimer
+    val settings = remember { AppSettings(context) }
     val state by focusTimer.state.collectAsStateWithLifecycle()
     var showDurationDialog by remember { mutableStateOf(false) }
+    var immersiveOpen by remember { mutableStateOf(false) }
 
     LazyColumn(
         contentPadding = PaddingValues(20.dp),
@@ -146,6 +172,9 @@ fun FocusScreen(onTimerChanged: () -> Unit) {
                     Spacer(Modifier.size(6.dp))
                     Text("重置")
                 }
+                IconButton(onClick = { immersiveOpen = true }) {
+                    Icon(Icons.Outlined.Fullscreen, contentDescription = "全屏沉浸")
+                }
             }
         }
 
@@ -187,6 +216,291 @@ fun FocusScreen(onTimerChanged: () -> Unit) {
                 showDurationDialog = false
             },
         )
+    }
+
+    if (immersiveOpen) {
+        ImmersiveFocusDialog(
+            settings = settings,
+            remainingSeconds = state.remainingSeconds,
+            totalSeconds = state.durationSeconds,
+            running = state.running,
+            phase = state.phase,
+            phaseName = state.phaseName,
+            onToggle = {
+                when {
+                    state.running -> focusTimer.pause()
+                    state.remainingSeconds in 1 until state.durationSeconds -> focusTimer.resume()
+                    else -> focusTimer.startCurrent()
+                }
+                onTimerChanged()
+            },
+            onReset = {
+                focusTimer.reset()
+                onTimerChanged()
+            },
+            onDismiss = { immersiveOpen = false },
+        )
+    }
+}
+
+@Composable
+private fun ImmersiveFocusDialog(
+    settings: AppSettings,
+    remainingSeconds: Int,
+    totalSeconds: Int,
+    running: Boolean,
+    phase: FocusPhase,
+    phaseName: String,
+    onToggle: () -> Unit,
+    onReset: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val context = LocalContext.current
+    var bgMenuOpen by remember { mutableStateOf(false) }
+    var bgMode by remember { mutableStateOf(settings.immersiveBgMode) }
+    var bgPath by remember { mutableStateOf(settings.immersiveCustomImagePath) }
+    var dimPct by remember { mutableIntStateOf(settings.immersiveDimPercent) }
+    var blurPx by remember { mutableIntStateOf(settings.immersiveBlurPx) }
+
+    val imagePicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.GetContent(),
+    ) { uri: Uri? ->
+        if (uri != null) {
+            runCatching {
+                val dir = File(context.filesDir, "wallpapers").apply { mkdirs() }
+                val dest = File(dir, "immersive-${System.currentTimeMillis()}.jpg")
+                context.contentResolver.openInputStream(uri)?.use { input ->
+                    dest.outputStream().use { output -> input.copyTo(output) }
+                }
+                settings.immersiveCustomImagePath = dest.absolutePath
+                settings.immersiveBgMode = "uploaded"
+                bgPath = dest.absolutePath
+                bgMode = "uploaded"
+            }
+        }
+    }
+
+    val customBitmap = remember(bgMode, bgPath) {
+        if (bgMode == "uploaded" && bgPath.isNotBlank()) {
+            runCatching {
+                val f = File(bgPath)
+                if (f.exists()) BitmapFactory.decodeFile(f.absolutePath) else null
+            }.getOrNull()
+        } else {
+            null
+        }
+    }
+
+    val progress = if (totalSeconds <= 0) 0f else remainingSeconds / totalSeconds.toFloat()
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(
+            usePlatformDefaultWidth = false,
+            decorFitsSystemWindows = false,
+        ),
+    ) {
+        Box(modifier = Modifier.fillMaxSize().background(Color(0xFF111216))) {
+            val bgMod = Modifier
+                .fillMaxSize()
+                .then(
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && blurPx > 0 && bgMode != "minimal") {
+                        Modifier.blur(blurPx.dp)
+                    } else {
+                        Modifier
+                    },
+                )
+            if (customBitmap != null) {
+                Image(
+                    bitmap = customBitmap.asImageBitmap(),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = bgMod,
+                )
+            } else {
+                val bgBrush = when (bgMode) {
+                    "midnight" -> Brush.linearGradient(listOf(Color(0xFF050914), Color(0xFF0F1D3A), Color(0xFF1B3158)))
+                    "minimal" -> Brush.linearGradient(listOf(Color(0xFF111216), Color(0xFF111216)))
+                    else -> Brush.linearGradient(listOf(Color(0xFF1D112B), Color(0xFF4B2554), Color(0xFFB45B74), Color(0xFFF0A594)))
+                }
+                Box(modifier = bgMod.background(bgBrush))
+            }
+
+            if (bgMode != "minimal") {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color.Black.copy(alpha = dimPct / 100f)),
+                )
+            }
+
+            Row(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = 42.dp, end = 20.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = Color(0x6614141A),
+                    contentColor = Color.White,
+                    modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable { bgMenuOpen = !bgMenuOpen },
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(5.dp),
+                    ) {
+                        Icon(Icons.Outlined.Image, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Text("背景", fontSize = 13.sp)
+                    }
+                }
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = Color(0x6614141A),
+                    contentColor = Color.White,
+                    modifier = Modifier.clip(RoundedCornerShape(10.dp)).clickable(onClick = onDismiss),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        Icon(Icons.Outlined.Close, contentDescription = "退出沉浸", modifier = Modifier.size(16.dp))
+                        Text("退出", fontSize = 13.sp)
+                    }
+                }
+            }
+
+            Column(
+                modifier = Modifier.align(Alignment.Center),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Text(
+                    if (phase == FocusPhase.BREAK) "休息中" else "沉浸专注中",
+                    color = Color.White.copy(alpha = 0.78f),
+                    style = MaterialTheme.typography.titleSmall,
+                    modifier = Modifier.padding(bottom = 20.dp),
+                )
+
+                Box(modifier = Modifier.size(280.dp), contentAlignment = Alignment.Center) {
+                    Canvas(Modifier.fillMaxSize()) {
+                        val stroke = 11.dp.toPx()
+                        val inset = stroke / 2
+                        drawArc(
+                            color = Color.White.copy(alpha = 0.22f),
+                            startAngle = -90f,
+                            sweepAngle = 360f,
+                            useCenter = false,
+                            topLeft = Offset(inset, inset),
+                            size = Size(size.width - stroke, size.height - stroke),
+                            style = Stroke(width = stroke, cap = StrokeCap.Round),
+                        )
+                        drawArc(
+                            color = Color.White,
+                            startAngle = -90f,
+                            sweepAngle = 360f * progress,
+                            useCenter = false,
+                            topLeft = Offset(inset, inset),
+                            size = Size(size.width - stroke, size.height - stroke),
+                            style = Stroke(width = stroke, cap = StrokeCap.Round),
+                        )
+                    }
+                    Text(
+                        "%02d:%02d".format(remainingSeconds / 60, remainingSeconds % 60),
+                        fontSize = 60.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Color.White,
+                    )
+                    Text(
+                        "%02d:00".format((totalSeconds / 60).coerceAtLeast(1)),
+                        fontSize = 15.sp,
+                        color = Color.White.copy(alpha = 0.68f),
+                        modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 56.dp),
+                    )
+                }
+
+                Spacer(Modifier.height(28.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Button(
+                        onClick = onToggle,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = Color.White.copy(alpha = 0.92f),
+                            contentColor = Color(0xFF18181D),
+                        ),
+                    ) {
+                        Text(if (running) "暂停$phaseName" else "继续$phaseName")
+                    }
+                    OutlinedButton(
+                        onClick = onReset,
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = Color.White),
+                    ) {
+                        Text("重置")
+                    }
+                }
+            }
+
+            if (bgMenuOpen) {
+                Surface(
+                    shape = RoundedCornerShape(18.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(top = 92.dp, end = 20.dp)
+                        .width(290.dp),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text("自定义沉浸背景", style = MaterialTheme.typography.titleSmall)
+                            TextButton(onClick = { imagePicker.launch("image/*") }) {
+                                Text("选本地图")
+                            }
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            listOf("twilight" to "暮樱晚霞", "midnight" to "深夜星海", "minimal" to "极简暗幕").forEach { (id, lbl) ->
+                                FilterChip(
+                                    selected = bgMode == id,
+                                    onClick = {
+                                        bgMode = id
+                                        settings.immersiveBgMode = id
+                                    },
+                                    label = { Text(lbl, fontSize = 12.sp) },
+                                )
+                            }
+                        }
+                        Text("遮罩暗度 $dimPct%", style = MaterialTheme.typography.labelMedium)
+                        Slider(
+                            value = dimPct.toFloat(),
+                            onValueChange = {
+                                val snapped = ((it / 5f).roundToInt() * 5).coerceIn(0, 75)
+                                dimPct = snapped
+                                settings.immersiveDimPercent = snapped
+                            },
+                            valueRange = 0f..75f,
+                            steps = 14,
+                        )
+                        Text("背景模糊 ${blurPx}px", style = MaterialTheme.typography.labelMedium)
+                        Slider(
+                            value = blurPx.toFloat(),
+                            onValueChange = {
+                                val snapped = ((it / 2f).roundToInt() * 2).coerceIn(0, 24)
+                                blurPx = snapped
+                                settings.immersiveBlurPx = snapped
+                            },
+                            valueRange = 0f..24f,
+                            steps = 11,
+                        )
+                    }
+                }
+            }
+        }
     }
 }
 
@@ -331,13 +645,20 @@ private fun TimerRing(
             )
         }
 
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(
-                "%02d:%02d".format(remainingSeconds / 60, remainingSeconds % 60),
-                fontSize = 54.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onBackground,
-            )
+        // 主数字严格居中于圆心，状态副标题与提示独立置于下方，避免把数字顶偏
+        Text(
+            "%02d:%02d".format(remainingSeconds / 60, remainingSeconds % 60),
+            fontSize = 54.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onBackground,
+        )
+
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = 44.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
             Text(
                 when {
                     running && phase == FocusPhase.BREAK -> "休息中"
@@ -353,10 +674,10 @@ private fun TimerRing(
             )
             if (!running) {
                 Text(
-                    "点击时钟设置专注与休息",
+                    "点击表盘调整时长",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(top = 4.dp),
+                    modifier = Modifier.padding(top = 2.dp),
                 )
             }
         }

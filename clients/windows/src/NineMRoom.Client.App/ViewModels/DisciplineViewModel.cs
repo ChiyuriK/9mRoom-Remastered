@@ -113,7 +113,11 @@ public sealed record RsipGraphNodeItem(
     bool HasSubtree,
     string FaultBadge,
     bool HasFault,
-    bool IsSelected);
+    bool IsSelected,
+    MediaBrush CardBackgroundBrush,
+    MediaBrush TitleBrush,
+    MediaBrush MutedBrush,
+    bool WillPrune);
 
 public sealed record RsipGraphEdgeItem(
     Geometry LineGeometry,
@@ -375,6 +379,124 @@ public sealed class DisciplineViewModel : ObservableObject, IDisposable
     public ObservableCollection<string> ColorSwatches { get; } = new();
     public ObservableCollection<CtdpChainPreset> CtdpPresetItems { get; } = new();
     public ObservableCollection<RsipNodePreset> RsipPresetItems { get; } = new();
+
+    private readonly HashSet<string> _pendingPruneIds = new(StringComparer.Ordinal);
+    private bool _showFirstRunGuide;
+    private int _guidePageIndex;
+    private bool _guideDontShowAgain;
+
+    public bool IsChainsEmpty => Chains.Count == 0;
+
+    public bool ShowFirstRunGuide
+    {
+        get => _showFirstRunGuide;
+        private set => SetProperty(ref _showFirstRunGuide, value);
+    }
+
+    public int GuidePageIndex
+    {
+        get => _guidePageIndex;
+        private set
+        {
+            if (SetProperty(ref _guidePageIndex, value))
+            {
+                OnPropertyChanged(nameof(IsGuidePage1));
+                OnPropertyChanged(nameof(IsGuidePage2));
+            }
+        }
+    }
+
+    public bool IsGuidePage1 => _guidePageIndex == 0;
+    public bool IsGuidePage2 => _guidePageIndex == 1;
+
+    public bool GuideDontShowAgain
+    {
+        get => _guideDontShowAgain;
+        set => SetProperty(ref _guideDontShowAgain, value);
+    }
+
+    public void EnsureFirstRunGuideShown()
+    {
+        if (!_settings.DisciplineGuideDismissed && !_showFirstRunGuide)
+        {
+            GuidePageIndex = 0;
+            ShowFirstRunGuide = true;
+        }
+    }
+
+    public void NextGuidePage() => GuidePageIndex = 1;
+
+    public void CloseFirstRunGuide()
+    {
+        ShowFirstRunGuide = false;
+        if (_guideDontShowAgain)
+        {
+            _settings.DisciplineGuideDismissed = true;
+            SettingsStore.Save(_settings, notify: false);
+        }
+    }
+
+    private sealed record RsipPalette(
+        string CanvasBg,
+        string FrameBorder,
+        string NodeBg,
+        string NodeBgActive,
+        string NodeBorder,
+        string NodeBorderActive,
+        string Accent,
+        string Line,
+        string LineMuted,
+        string Text,
+        string Muted,
+        string PruneBg);
+
+    private RsipPalette ActiveRsipPalette => (_settings.RsipTheme?.Trim().ToLowerInvariant()) switch
+    {
+        "tactical" => new RsipPalette("#0D1016", "#3C362B", "#151A23", "#211D15", "#5E533E", "#F3C766", "#F3C766", "#E5B85B", "#7B6943", "#F5F0E4", "#A39A88", "#2C1216"),
+        "blueprint" => new RsipPalette("#071324", "#1E4266", "#0C1D35", "#112B4E", "#2C638F", "#38BDF8", "#38BDF8", "#38BDF8", "#2E6285", "#EAF6FF", "#8EB3CE", "#2C1216"),
+        "emerald" => new RsipPalette("#081410", "#1C4A3A", "#0E201A", "#133026", "#296E55", "#34D399", "#34D399", "#34D399", "#2B6952", "#E6FAF2", "#8AB8A6", "#2C1216"),
+        _ => new RsipPalette("#F4ECD8", "#B79C73", "#FCF8EE", "#FFF4E0", "#8E6F46", "#A43714", "#A43714", "#A43714", "#8D6F47", "#231A10", "#6D583F", "#FDE8E8"),
+    };
+
+    public MediaBrush RsipCanvasBgBrush => BrushFromHex(ActiveRsipPalette.CanvasBg);
+    public MediaBrush RsipCanvasBorderBrush => BrushFromHex(ActiveRsipPalette.FrameBorder);
+
+    public void RefreshRsipTheme()
+    {
+        OnPropertyChanged(nameof(RsipCanvasBgBrush));
+        OnPropertyChanged(nameof(RsipCanvasBorderBrush));
+        RefreshAll();
+    }
+
+    public void CreateChainFromWizard(string ritual, int durationMinutes)
+    {
+        var cleanRitual = string.IsNullOrWhiteSpace(ritual) ? "戴上降噪耳机" : ritual.Trim();
+        var cleanDuration = Math.Clamp(durationMinutes, 5, 180);
+        var chain = new CtdpChain
+        {
+            Id = Guid.NewGuid().ToString("N")[..10],
+            Name = "核心专注主链",
+            Icon = "⚔️",
+            UnitType = "专注",
+            Role = "elite",
+            SacredSeat = cleanRitual,
+            DurationMinutes = cleanDuration,
+            AllowProbeMode = true,
+            ProbeMinutes = 5,
+            BookingEnabled = true,
+            BookingSignal = "设定 15 分钟预约",
+            BookingDelayMinutes = 15,
+            FocusGuard = new CtdpFocusGuard
+            {
+                Mode = "blacklist",
+                Categories = ["game", "media", "social"],
+                GraceSeconds = 15
+            }
+        };
+        _ctdp.SaveChain(chain);
+        ToastRequested?.Invoke("任务链已建立", $"已创建「{chain.Name}」({cleanDuration} 分钟)", ToastKind.Success);
+        StatusChanged?.Invoke();
+    }
 
     public bool HasSyncKey => !string.IsNullOrWhiteSpace(_settings.SyncKey);
     public bool IsSyncing { get => _isSyncing; private set => SetProperty(ref _isSyncing, value); }
@@ -1027,9 +1149,11 @@ public sealed class DisciplineViewModel : ObservableObject, IDisposable
         }
 
         _pruneNodeId = nodeId;
+        _pendingPruneIds.Clear();
         PruneAffectedTitles.Clear();
         foreach (var item in affected)
         {
+            _pendingPruneIds.Add(item.Id);
             PruneAffectedTitles.Add($"• {item.Title}（已坚持 {item.ConsecutiveDays} 天）");
         }
 
@@ -1038,6 +1162,7 @@ public sealed class DisciplineViewModel : ObservableObject, IDisposable
             ? $"栈式连坐剪枝将移除「{affected[0].Title}」及其下属 {affected.Count - 1} 个子节点（共 {affected.Count} 项），历史内化天数永久保留："
             : $"将移除国策「{affected[0].Title}」，其历史内化天数将永久保留：";
         HasPendingPrune = true;
+        RefreshAll();
     }
 
     public void ConfirmPrune()
@@ -1049,6 +1174,7 @@ public sealed class DisciplineViewModel : ObservableObject, IDisposable
 
         if (_rsip.ReportViolation(_pruneNodeId, _pruneReasonInput, out var msg))
         {
+            _pendingPruneIds.Clear();
             HasPendingPrune = false;
             EvaluateRsipAutomation(notify: false);
             ToastRequested?.Invoke("国策树结算", msg, ToastKind.Warning);
@@ -1056,7 +1182,12 @@ public sealed class DisciplineViewModel : ObservableObject, IDisposable
         }
     }
 
-    public void CancelPrune() => HasPendingPrune = false;
+    public void CancelPrune()
+    {
+        _pendingPruneIds.Clear();
+        HasPendingPrune = false;
+        RefreshAll();
+    }
 
     public void SettleToday()
     {
@@ -1356,6 +1487,7 @@ public sealed class DisciplineViewModel : ObservableObject, IDisposable
         }
 
         OnPropertyChanged(nameof(HasPrecedents));
+        OnPropertyChanged(nameof(IsChainsEmpty));
     }
 
     private void UpdateActiveSessionTick(CtdpState state)
@@ -1699,24 +1831,27 @@ public sealed class DisciplineViewModel : ObservableObject, IDisposable
 
                 arrowGeo.Freeze();
 
+                var pal = ActiveRsipPalette;
                 _lastEvaluations.TryGetValue(kid.Id, out var kidEval);
+                var willPruneEdge = _hasPendingPrune && _pendingPruneIds.Contains(kid.Id);
                 var inSelectedBranch = selectedSubtree.Contains(parentId) && selectedSubtree.Contains(kid.Id);
-                var strokeHex = kidEval?.Status == "violated"
-                    ? "#FF5A65"
-                    : (inSelectedBranch ? pNode.ColorHex : "#8899AA");
-                var strokeBrush = BrushFromHex(strokeHex, inSelectedBranch || kidEval?.Status == "violated" ? 0.95 : 0.55);
+                var strokeHex = willPruneEdge || kidEval?.Status == "violated"
+                    ? "#DC2626"
+                    : (inSelectedBranch ? pal.Line : pal.LineMuted);
+                var strokeBrush = BrushFromHex(strokeHex, willPruneEdge || inSelectedBranch || kidEval?.Status == "violated" ? 1.0 : 0.85);
 
                 GraphEdges.Add(new RsipGraphEdgeItem(
                     lineGeo,
                     arrowGeo,
                     strokeBrush,
-                    inSelectedBranch ? 2.6 : 1.8,
+                    willPruneEdge || inSelectedBranch ? 2.4 : 1.8,
                     pCenterX - 3.5,
                     pBottomY - 3.5));
             }
         }
 
-        // 再放置每个国策节点勋章卡片
+        // 再放置每个国策节点勋章卡片（采用独立高对比 RSIP 主题 + 清晰实线边框 + 连坐剪枝标红）
+        var themePal = ActiveRsipPalette;
         foreach (var row in ordered)
         {
             var n = row.Node;
@@ -1726,6 +1861,7 @@ public sealed class DisciplineViewModel : ObservableObject, IDisposable
             }
 
             var isSelected = n.Id == _selectedRsipNodeId;
+            var willPrune = _hasPendingPrune && _pendingPruneIds.Contains(n.Id);
             var inSubtree = !isSelected && selectedSubtree.Contains(n.Id);
             _lastEvaluations.TryGetValue(n.Id, out var eval);
 
@@ -1740,16 +1876,18 @@ public sealed class DisciplineViewModel : ObservableObject, IDisposable
 
             var (dotHex, statusText) = (eval?.Status ?? "none") switch
             {
-                "violated" => ("#FF5A65", "触线待裁决"),
-                "warning" => ("#FFB340", "接近上限"),
-                "safe" => ("#34D399", "自动监控合规"),
-                _ => ("#94A3B8", "手动打卡")
+                "violated" => ("#DC2626", "触线待裁决"),
+                "warning" => ("#D97706", "接近上限"),
+                "safe" => ("#1E7A4C", "自动监控合规"),
+                _ => (themePal.Muted, "手动打卡")
             };
 
-            var borderHex = eval?.Status == "violated"
-                ? "#FF5A65"
-                : (isSelected ? n.ColorHex : (inSubtree ? n.ColorHex : "#448899AA"));
-            var borderAlpha = isSelected || eval?.Status == "violated" ? 1.0 : (inSubtree ? 0.65 : 0.35);
+            var borderHex = willPrune || eval?.Status == "violated"
+                ? "#DC2626"
+                : (isSelected ? themePal.NodeBorderActive : (inSubtree ? themePal.Accent : themePal.NodeBorder));
+            var cardBgHex = willPrune
+                ? themePal.PruneBg
+                : (isSelected ? themePal.NodeBgActive : themePal.NodeBg);
 
             var internPct = InternalizationProgressPercent(row.InternalizationDays);
             var shortDesc = string.IsNullOrWhiteSpace(n.Description)
@@ -1770,11 +1908,11 @@ public sealed class DisciplineViewModel : ObservableObject, IDisposable
                 shortDesc,
                 typeIconKind,
                 typeBadge,
-                BrushFromHex(n.ColorHex),
-                BrushFromHex(n.ColorHex, isSelected ? 0.24 : 0.14),
-                BrushFromHex(borderHex, borderAlpha),
-                new Thickness(isSelected ? 2.5 : (inSubtree ? 1.6 : 1.0)),
-                BrushFromHex(dotHex),
+                BrushFromHex(willPrune ? "#DC2626" : themePal.Accent),
+                BrushFromHex(willPrune ? "#DC2626" : themePal.Accent, isSelected || willPrune ? 0.16 : 0.08),
+                BrushFromHex(borderHex, 1.0),
+                new Thickness(willPrune || isSelected ? 2.2 : 1.5),
+                BrushFromHex(willPrune ? "#DC2626" : dotHex),
                 statusText,
                 $"稳态 {n.ConsecutiveDays}d",
                 $"内化 Lv.{row.InternalizationLevel} · {row.InternalizationDays}天",
@@ -1783,7 +1921,11 @@ public sealed class DisciplineViewModel : ObservableObject, IDisposable
                 row.DescendantCount > 0,
                 faultBadge,
                 !string.IsNullOrEmpty(faultBadge),
-                isSelected));
+                isSelected,
+                BrushFromHex(cardBgHex),
+                BrushFromHex(themePal.Text),
+                BrushFromHex(themePal.Muted),
+                willPrune));
         }
     }
 

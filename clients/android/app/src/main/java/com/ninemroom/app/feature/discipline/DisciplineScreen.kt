@@ -25,6 +25,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -61,6 +62,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
@@ -140,6 +142,15 @@ fun DisciplineScreen(
     var pruneTarget by remember { mutableStateOf<Pair<String, String>?>(null) } // nodeId, defaultReason
     var showGuide by remember { mutableStateOf(false) }
     var showHistory by remember { mutableStateOf(false) }
+    var showFirstRunGuide by rememberSaveable { mutableStateOf(!settings.disciplineGuideDismissed) }
+    var firstRunPage by rememberSaveable { mutableStateOf(0) }
+    var firstRunDontShowAgain by rememberSaveable { mutableStateOf(true) }
+    var rsipTheme by remember { mutableStateOf(settings.rsipTheme) }
+
+    val pendingPruneIds = remember(pruneTarget, rsip.nodes) {
+        val targetId = pruneTarget?.first ?: return@remember emptySet<String>()
+        store.previewCascadeDelete(targetId).map { it.id }.toSet()
+    }
 
     LaunchedEffect(ctdp.activeSession) {
         while (ctdp.activeSession != null) {
@@ -245,12 +256,87 @@ fun DisciplineScreen(
                 store = store,
                 state = rsip,
                 evaluations = evaluations,
+                rsipTheme = rsipTheme,
+                pendingPruneIds = pendingPruneIds,
                 onStatusChanged = onStatusChanged,
                 onMessage = onMessage,
                 onCreateOrEditNode = { node, isNew -> editingNode = node to isNew },
                 onRequestPrune = { id, reason -> pruneTarget = id to reason },
             )
         }
+    }
+
+    // ==================== 首次进入自律页 2 页简洁教程 ====================
+    if (showFirstRunGuide) {
+        AlertDialog(
+            onDismissRequest = {
+                showFirstRunGuide = false
+                if (firstRunDontShowAgain) settings.disciplineGuideDismissed = true
+            },
+            title = {
+                Text(
+                    if (firstRunPage == 0) "自律引擎：CTDP 任务链" else "自律引擎：RSIP 国策树",
+                    fontWeight = FontWeight.SemiBold,
+                )
+            },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (firstRunPage == 0) {
+                        Text(
+                            "CTDP 通过「预约启动 + 连续链条」降低开始门槛。",
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                        Text(
+                            "1. 先设定一个简单的启动仪式（如戴上耳机）与单节时长。\n" +
+                                "2. 每次完成专注节次，链编号递增；若中途遇例外情况，需裁决「写为判例」或「清零断链」。",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    } else {
+                        Text(
+                            "RSIP 将长期作息与约束组织为树状节点，逐日稳态成长。",
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                        Text(
+                            "1. 每次只新增少量核心规则作为根节点，稳定后再向下扩展子国策。\n" +
+                                "2. 违约时执行连坐剪枝，受影响子树将同步标红移除，已累计的内化等级永久保留。",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.clickable { firstRunDontShowAgain = !firstRunDontShowAgain },
+                    ) {
+                        Checkbox(
+                            checked = firstRunDontShowAgain,
+                            onCheckedChange = { firstRunDontShowAgain = it },
+                        )
+                        Text("不再提示（之后可点右上角「图解」查看）", style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+            },
+            confirmButton = {
+                if (firstRunPage == 0) {
+                    Button(onClick = { firstRunPage = 1 }) { Text("下一页 (1/2)") }
+                } else {
+                    Button(
+                        onClick = {
+                            showFirstRunGuide = false
+                            if (firstRunDontShowAgain) settings.disciplineGuideDismissed = true
+                        },
+                    ) { Text("开始使用") }
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    onClick = {
+                        showFirstRunGuide = false
+                        if (firstRunDontShowAgain) settings.disciplineGuideDismissed = true
+                    },
+                ) { Text("跳过") }
+            },
+        )
     }
 
     // ==================== CTDP & RSIP 历史复盘面板 ====================
@@ -568,6 +654,117 @@ private fun CtdpTab(
             }
         }
 
+        if (state.chains.isEmpty()) {
+            item {
+                var wizardRitual by rememberSaveable { mutableStateOf("戴上降噪耳机") }
+                var customRitualMode by rememberSaveable { mutableStateOf(false) }
+                var wizardDuration by rememberSaveable { mutableStateOf("45") }
+                var customDurationMode by rememberSaveable { mutableStateOf(false) }
+                val ritualPresets = listOf("戴上降噪耳机", "桌面放好水杯", "打开笔记软件")
+                val durationPresets = listOf("25", "45", "60")
+
+                Card(
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text("建立第一条任务链", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+                        Text(
+                            "暂无预设任务链。先选一个启动仪式与专注时长，两步即可开始。",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Text("1. 神圣座位启动仪式", style = MaterialTheme.typography.labelMedium)
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            ritualPresets.forEach { preset ->
+                                FilterChip(
+                                    selected = !customRitualMode && wizardRitual == preset,
+                                    onClick = {
+                                        customRitualMode = false
+                                        wizardRitual = preset
+                                    },
+                                    label = { Text(preset, fontSize = 12.sp) },
+                                )
+                            }
+                            FilterChip(
+                                selected = customRitualMode,
+                                onClick = { customRitualMode = true },
+                                label = { Text("自定义", fontSize = 12.sp) },
+                            )
+                        }
+                        if (customRitualMode) {
+                            OutlinedTextField(
+                                value = wizardRitual,
+                                onValueChange = { wizardRitual = it },
+                                label = { Text("自定义启动仪式") },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+                        Text("2. 单节专注时长（分钟）", style = MaterialTheme.typography.labelMedium)
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                            durationPresets.forEach { mins ->
+                                FilterChip(
+                                    selected = !customDurationMode && wizardDuration == mins,
+                                    onClick = {
+                                        customDurationMode = false
+                                        wizardDuration = mins
+                                    },
+                                    label = { Text("${mins} 分钟", fontSize = 12.sp) },
+                                )
+                            }
+                            FilterChip(
+                                selected = customDurationMode,
+                                onClick = { customDurationMode = true },
+                                label = { Text("自定义", fontSize = 12.sp) },
+                            )
+                        }
+                        if (customDurationMode) {
+                            OutlinedTextField(
+                                value = wizardDuration,
+                                onValueChange = { wizardDuration = it.filter(Char::isDigit) },
+                                label = { Text("自定义专注分钟数 (5-180)") },
+                                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Button(
+                                onClick = {
+                                    val mins = wizardDuration.toIntOrNull()?.coerceIn(5, 180) ?: 45
+                                    val ritual = wizardRitual.trim().ifBlank { "戴上降噪耳机" }
+                                    val chain = CtdpChain(
+                                        name = "核心专注主链",
+                                        unitType = "专注",
+                                        role = "elite",
+                                        sacredSeat = ritual,
+                                        durationMinutes = mins,
+                                        allowProbeMode = true,
+                                        probeMinutes = 5,
+                                        bookingEnabled = true,
+                                        bookingSignal = "设定 15 分钟预约",
+                                        bookingDelayMinutes = 15,
+                                        focusGuard = CtdpFocusGuard(
+                                            mode = "blacklist",
+                                            categories = listOf("game", "media", "social"),
+                                            graceSeconds = 15,
+                                        ),
+                                    )
+                                    store.saveChain(chain)
+                                    onStatusChanged()
+                                    onMessage("已建立「${chain.name}」($mins 分钟)")
+                                },
+                            ) { Text("创建并启用") }
+                            OutlinedButton(onClick = { onEditChain(CtdpChain(name = "")) }) {
+                                Text("高级配置")
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         items(state.chains, key = { it.id }) { chain ->
             val accent = when (chain.role) {
                 "elite" -> Color(0xFF4F8CFF)
@@ -762,6 +959,8 @@ private fun RsipTab(
     store: DisciplineStore,
     state: RsipState,
     evaluations: Map<String, RsipRuleEvaluation>,
+    rsipTheme: String,
+    pendingPruneIds: Set<String>,
     onStatusChanged: () -> Unit,
     onMessage: (String) -> Unit,
     onCreateOrEditNode: (RsipNode, Boolean) -> Unit,
@@ -950,6 +1149,8 @@ private fun RsipTab(
                         ordered = ordered,
                         evaluations = evaluations,
                         selectedId = effectiveSelectedId,
+                        rsipTheme = rsipTheme,
+                        pendingPruneIds = pendingPruneIds,
                         zoom = zoom,
                         onSelect = { selectedNodeId = it },
                         onAddChild = { parent ->
@@ -1801,16 +2002,99 @@ private fun parseHexColor(hex: String): Color = runCatching {
     Color(android.graphics.Color.parseColor(hex))
 }.getOrElse { Color(0xFF4F8CFF) }
 
+private data class RsipTreePalette(
+    val canvasBg: Color,
+    val frameBorder: Color,
+    val grid: Color,
+    val nodeBg: Color,
+    val nodeBgActive: Color,
+    val nodeBorder: Color,
+    val nodeBorderActive: Color,
+    val accent: Color,
+    val line: Color,
+    val lineMuted: Color,
+    val text: Color,
+    val muted: Color,
+    val pruneBg: Color,
+)
+
+private fun resolveRsipTreePalette(themeKey: String): RsipTreePalette = when (themeKey.trim().lowercase()) {
+    "tactical" -> RsipTreePalette(
+        canvasBg = Color(0xFF0D1016),
+        frameBorder = Color(0xFF3C362B),
+        grid = Color(0x28F3C766),
+        nodeBg = Color(0xFF151A23),
+        nodeBgActive = Color(0xFF211D15),
+        nodeBorder = Color(0xFF5E533E),
+        nodeBorderActive = Color(0xFFF3C766),
+        accent = Color(0xFFF3C766),
+        line = Color(0xFFE5B85B),
+        lineMuted = Color(0xFF7B6943),
+        text = Color(0xFFF5F0E4),
+        muted = Color(0xFFA39A88),
+        pruneBg = Color(0xFF2C1216),
+    )
+    "blueprint" -> RsipTreePalette(
+        canvasBg = Color(0xFF071324),
+        frameBorder = Color(0xFF1E4266),
+        grid = Color(0x2638BDF8),
+        nodeBg = Color(0xFF0C1D35),
+        nodeBgActive = Color(0xFF112B4E),
+        nodeBorder = Color(0xFF2C638F),
+        nodeBorderActive = Color(0xFF38BDF8),
+        accent = Color(0xFF38BDF8),
+        line = Color(0xFF38BDF8),
+        lineMuted = Color(0xFF2E6285),
+        text = Color(0xFFEAF6FF),
+        muted = Color(0xFF8EB3CE),
+        pruneBg = Color(0xFF2C1216),
+    )
+    "emerald" -> RsipTreePalette(
+        canvasBg = Color(0xFF081410),
+        frameBorder = Color(0xFF1C4A3A),
+        grid = Color(0x2434D399),
+        nodeBg = Color(0xFF0E201A),
+        nodeBgActive = Color(0xFF133026),
+        nodeBorder = Color(0xFF296E55),
+        nodeBorderActive = Color(0xFF34D399),
+        accent = Color(0xFF34D399),
+        line = Color(0xFF34D399),
+        lineMuted = Color(0xFF2B6952),
+        text = Color(0xFFE6FAF2),
+        muted = Color(0xFF8AB8A6),
+        pruneBg = Color(0xFF2C1216),
+    )
+    else -> RsipTreePalette(
+        canvasBg = Color(0xFFF4ECD8),
+        frameBorder = Color(0xFFB79C73),
+        grid = Color(0x228E6F46),
+        nodeBg = Color(0xFFFCF8EE),
+        nodeBgActive = Color(0xFFFFF4E0),
+        nodeBorder = Color(0xFF8E6F46),
+        nodeBorderActive = Color(0xFFA43714),
+        accent = Color(0xFFA43714),
+        line = Color(0xFFA43714),
+        lineMuted = Color(0xFF8D6F47),
+        text = Color(0xFF231A10),
+        muted = Color(0xFF6D583F),
+        pruneBg = Color(0xFFFDE8E8),
+    )
+}
+
 @Composable
 private fun RsipFocusTreeCanvas(
     nodes: List<RsipNode>,
     ordered: List<com.ninemroom.app.data.RsipTreeRow>,
     evaluations: Map<String, RsipRuleEvaluation>,
     selectedId: String,
+    rsipTheme: String,
+    pendingPruneIds: Set<String>,
     zoom: Float,
     onSelect: (String) -> Unit,
     onAddChild: (RsipNode) -> Unit,
 ) {
+    val palette = remember(rsipTheme) { resolveRsipTreePalette(rsipTheme) }
+    val pruneRed = Color(0xFFDC2626)
     val cardW = 190f * zoom
     val cardH = 106f * zoom
     val hGap = 24f * zoom
@@ -1903,16 +2187,15 @@ private fun RsipFocusTreeCanvas(
     val (positions, canvasW, canvasH) = layout
     val hScroll = rememberScrollState()
     val vScroll = rememberScrollState()
-    val gridColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f)
-    val defaultEdgeColor = MaterialTheme.colorScheme.outline.copy(alpha = 0.55f)
+    val cardShape = CutCornerShape(topStart = 8.dp, bottomEnd = 8.dp)
 
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 300.dp, max = 440.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainerLowest)
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(10.dp))
+            .background(palette.canvasBg)
+            .border(1.5.dp, palette.frameBorder, RoundedCornerShape(10.dp))
             .horizontalScroll(hScroll)
             .verticalScroll(vScroll),
     ) {
@@ -1921,23 +2204,22 @@ private fun RsipFocusTreeCanvas(
                 .width(canvasW.dp)
                 .height(canvasH.dp),
         ) {
-            // 层 1：HoI4 / Vic3 战术网格底纹 + 直角折线与箭头连线
+            // 层 1：HoI4 / Vic3 战术网格底纹 + 直角折线与箭头连线（连坐剪枝同步标红）
             Canvas(modifier = Modifier.fillMaxSize()) {
                 val step = (24f * zoom).dp.toPx().coerceAtLeast(16f)
                 var gx = 0f
                 while (gx <= size.width) {
-                    drawLine(gridColor, Offset(gx, 0f), Offset(gx, size.height), strokeWidth = 1f)
+                    drawLine(palette.grid, Offset(gx, 0f), Offset(gx, size.height), strokeWidth = 1f)
                     gx += step
                 }
                 var gy = 0f
                 while (gy <= size.height) {
-                    drawLine(gridColor, Offset(0f, gy), Offset(size.width, gy), strokeWidth = 1f)
+                    drawLine(palette.grid, Offset(0f, gy), Offset(size.width, gy), strokeWidth = 1f)
                     gy += step
                 }
 
                 childrenMap.forEach { (pid, kids) ->
                     val pPos = positions[pid] ?: return@forEach
-                    val pNode = byId[pid] ?: return@forEach
                     val px = (pPos.first + cardW / 2f).dp.toPx()
                     val py = (pPos.second + cardH).dp.toPx()
                     val midY = (pPos.second + cardH + vGap / 2f).dp.toPx()
@@ -1947,13 +2229,14 @@ private fun RsipFocusTreeCanvas(
                         val cx = (cPos.first + cardW / 2f).dp.toPx()
                         val cy = cPos.second.dp.toPx()
                         val inBranch = pid in selectedSubtree && kid.id in selectedSubtree
+                        val willPruneEdge = kid.id in pendingPruneIds
                         val kidViolated = evaluations[kid.id]?.status == "violated"
                         val lineColor = when {
-                            kidViolated -> Color(0xFFFF5A65)
-                            inBranch -> parseHexColor(pNode.colorHex)
-                            else -> defaultEdgeColor
+                            willPruneEdge || kidViolated -> pruneRed
+                            inBranch -> palette.line
+                            else -> palette.lineMuted
                         }
-                        val strokePx = (if (inBranch || kidViolated) 2.6f else 1.8f).dp.toPx()
+                        val strokePx = (if (willPruneEdge || inBranch || kidViolated) 2.5f else 1.8f).dp.toPx()
                         val arrowH = (6f * zoom).dp.toPx()
                         val arrowW = (4.5f * zoom).dp.toPx()
 
@@ -1982,25 +2265,30 @@ private fun RsipFocusTreeCanvas(
                 }
             }
 
-            // 层 2：可交互 HoI4 / Vic3 国策勋章节点卡片
+            // 层 2：独立主题高对比切角国策卡片
             ordered.forEach { row ->
                 val n = row.node
                 val (nx, ny) = positions[n.id] ?: return@forEach
                 val isSelected = n.id == selectedId
+                val willPrune = n.id in pendingPruneIds
                 val inBranch = !isSelected && n.id in selectedSubtree
                 val eval = evaluations[n.id]
-                val accent = parseHexColor(n.colorHex)
                 val dotColor = when (eval?.status) {
-                    "violated" -> Color(0xFFFF5A65)
-                    "warning" -> Color(0xFFFFB340)
-                    "safe" -> Color(0xFF34D399)
-                    else -> Color(0xFF94A3B8)
+                    "violated" -> pruneRed
+                    "warning" -> Color(0xFFD97706)
+                    "safe" -> Color(0xFF1E7A4C)
+                    else -> palette.muted
                 }
                 val borderColor = when {
-                    eval?.status == "violated" -> Color(0xFFFF5A65)
-                    isSelected -> accent
-                    inBranch -> accent.copy(alpha = 0.6f)
-                    else -> MaterialTheme.colorScheme.outlineVariant
+                    willPrune || eval?.status == "violated" -> pruneRed
+                    isSelected -> palette.nodeBorderActive
+                    inBranch -> palette.accent
+                    else -> palette.nodeBorder
+                }
+                val cardBg = when {
+                    willPrune -> palette.pruneBg
+                    isSelected -> palette.nodeBgActive
+                    else -> palette.nodeBg
                 }
                 val typeIcon = when (n.nodeType) {
                     "semi_passive" -> Icons.Outlined.Anchor
@@ -2012,26 +2300,29 @@ private fun RsipFocusTreeCanvas(
                 val internProgress = internalizationProgress(row.internalizationDays)
 
                 Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    tonalElevation = if (isSelected) 4.dp else 1.dp,
+                    shape = cardShape,
+                    color = cardBg,
+                    tonalElevation = 0.dp,
                     modifier = Modifier
                         .offset(x = nx.dp, y = ny.dp)
                         .width(cardW.dp)
                         .height(cardH.dp)
                         .border(
-                            width = if (isSelected) 2.2.dp else 1.dp,
+                            width = if (isSelected || willPrune) 2.2.dp else 1.5.dp,
                             color = borderColor,
-                            shape = RoundedCornerShape(12.dp),
+                            shape = cardShape,
                         )
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(cardShape)
                         .clickable { onSelect(n.id) },
                 ) {
                     Column(modifier = Modifier.fillMaxSize()) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .background(accent.copy(alpha = if (isSelected) 0.24f else 0.14f))
+                                .background(
+                                    (if (willPrune) pruneRed else palette.accent)
+                                        .copy(alpha = if (isSelected || willPrune) 0.22f else 0.12f),
+                                )
                                 .padding(horizontal = 8.dp, vertical = 4.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically,
@@ -2043,18 +2334,32 @@ private fun RsipFocusTreeCanvas(
                                         .clip(CircleShape)
                                         .background(dotColor),
                                 )
-                                Icon(typeIcon, contentDescription = null, modifier = Modifier.size((12f * zoom).coerceIn(10f, 15f).dp), tint = accent)
-                                Text("稳态 ${n.consecutiveDays}d", fontSize = (10f * zoom).coerceIn(9f, 12f).sp)
+                                Icon(
+                                    typeIcon,
+                                    contentDescription = null,
+                                    modifier = Modifier.size((12f * zoom).coerceIn(10f, 15f).dp),
+                                    tint = if (willPrune) pruneRed else palette.accent,
+                                )
+                                Text(
+                                    "稳态 ${n.consecutiveDays}d",
+                                    fontSize = (10f * zoom).coerceIn(9f, 12f).sp,
+                                    color = palette.text,
+                                )
                             }
                             Box(
                                 modifier = Modifier
                                     .size((18f * zoom).dp)
                                     .clip(RoundedCornerShape(4.dp))
-                                    .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.5f))
+                                    .background(palette.canvasBg.copy(alpha = 0.65f))
                                     .clickable { onAddChild(n) },
                                 contentAlignment = Alignment.Center,
                             ) {
-                                Icon(Icons.Outlined.Add, contentDescription = "添加子国策", modifier = Modifier.size((12f * zoom).coerceIn(10f, 15f).dp))
+                                Icon(
+                                    Icons.Outlined.Add,
+                                    contentDescription = "添加子国策",
+                                    modifier = Modifier.size((12f * zoom).coerceIn(10f, 15f).dp),
+                                    tint = palette.text,
+                                )
                             }
                         }
 
@@ -2068,13 +2373,14 @@ private fun RsipFocusTreeCanvas(
                                 n.title,
                                 fontSize = (12.5f * zoom).coerceIn(10.5f, 15f).sp,
                                 fontWeight = FontWeight.Bold,
+                                color = if (willPrune) pruneRed else palette.text,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
                             Text(
                                 n.description.ifBlank { n.anchorTrigger.ifBlank { "点击查看详情" } },
                                 fontSize = (10f * zoom).coerceIn(8.5f, 12f).sp,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                color = palette.muted,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
@@ -2086,20 +2392,20 @@ private fun RsipFocusTreeCanvas(
                                     Text(
                                         "Lv.${row.internalizationLevel} · ${row.internalizationDays}天",
                                         fontSize = (9.5f * zoom).coerceIn(8.5f, 11.5f).sp,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        color = palette.muted,
                                     )
                                     if (row.descendantCount > 0) {
                                         Text(
                                             "连坐 ${row.descendantCount}",
                                             fontSize = (9.5f * zoom).coerceIn(8.5f, 11.5f).sp,
-                                            color = Color(0xFFFF6B75),
+                                            color = pruneRed,
                                         )
                                     }
                                 }
                                 LinearProgressIndicator(
                                     progress = { internProgress },
-                                    color = accent,
-                                    trackColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
+                                    color = if (willPrune) pruneRed else palette.accent,
+                                    trackColor = palette.frameBorder.copy(alpha = 0.35f),
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .height(3.5.dp)

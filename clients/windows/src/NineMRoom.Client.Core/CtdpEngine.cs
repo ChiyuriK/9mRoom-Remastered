@@ -510,8 +510,7 @@ public sealed class CtdpEngine
 
     private static CtdpState CreateDefaultState()
     {
-        var presets = DisciplinePresets.CtdpPresets();
-        var state = new CtdpState
+        return new CtdpState
         {
             Version = 1,
             UpdatedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
@@ -519,36 +518,6 @@ public sealed class CtdpEngine
             StatusTemplateFocus = StatusComposer.CtdpTemplate,
             StatusTemplateBooking = "⏳ 预约 {chain} {remaining}"
         };
-
-        // 预置 1 条精英主链 + 1 条储君链，用户可自由修改或删除
-        for (var i = 0; i < Math.Min(2, presets.Count); i++)
-        {
-            var p = presets[i];
-            state.Chains.Add(new CtdpChain
-            {
-                Id = $"chain-{i + 1}",
-                Name = p.Name,
-                Icon = p.Icon,
-                UnitType = p.UnitType,
-                Role = p.Role,
-                SacredSeat = p.SacredSeat,
-                DurationMinutes = p.DurationMinutes,
-                AllowProbeMode = true,
-                ProbeMinutes = p.ProbeMinutes,
-                BookingEnabled = true,
-                BookingSignal = p.BookingSignal,
-                BookingDelayMinutes = p.BookingDelayMinutes,
-                FocusGuard = new CtdpFocusGuard
-                {
-                    Mode = p.FocusGuard.Mode,
-                    Categories = new List<string>(p.FocusGuard.Categories),
-                    AppKeywords = new List<string>(p.FocusGuard.AppKeywords),
-                    GraceSeconds = p.FocusGuard.GraceSeconds
-                }
-            });
-        }
-
-        return state;
     }
 
     private void EnsureValidLocked()

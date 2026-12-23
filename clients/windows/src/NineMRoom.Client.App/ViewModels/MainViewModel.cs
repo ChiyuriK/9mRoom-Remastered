@@ -1381,12 +1381,124 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         _ => "自动在线"
     };
 
+    public double TimerProgressFraction
+    {
+        get
+        {
+            var total = Math.Max(1L, PhaseMinutes * 60_000L);
+            if (!_timerRunning && (_timerRemainingMs <= 0 || _timerRemainingMs >= total))
+            {
+                return 0.0;
+            }
+
+            var elapsed = Math.Clamp(total - _timerRemainingMs, 0L, total);
+            return elapsed / (double)total;
+        }
+    }
+
+    public string TimerTargetText => $"{PhaseMinutes:00}:00";
+
+    public string RsipTheme
+    {
+        get => string.IsNullOrWhiteSpace(_settings.RsipTheme) ? "parchment" : _settings.RsipTheme;
+        set
+        {
+            var normalized = string.IsNullOrWhiteSpace(value) ? "parchment" : value.Trim().ToLowerInvariant();
+            if (string.Equals(_settings.RsipTheme, normalized, StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            _settings.RsipTheme = normalized;
+            SettingsStore.Save(_settings);
+            OnPropertyChanged();
+            Discipline.RefreshRsipTheme();
+        }
+    }
+
+    public string ImmersiveBgMode
+    {
+        get => string.IsNullOrWhiteSpace(_settings.ImmersiveBgMode) ? "twilight" : _settings.ImmersiveBgMode;
+        set
+        {
+            var normalized = string.IsNullOrWhiteSpace(value) ? "twilight" : value.Trim().ToLowerInvariant();
+            if (string.Equals(_settings.ImmersiveBgMode, normalized, StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            _settings.ImmersiveBgMode = normalized;
+            SettingsStore.Save(_settings);
+            OnPropertyChanged();
+        }
+    }
+
+    public string ImmersiveCustomImagePath => _settings.ImmersiveCustomImagePath;
+
+    public int ImmersiveDimPercent
+    {
+        get => Math.Clamp(_settings.ImmersiveDimPercent, 0, 75);
+        set
+        {
+            var clamped = Math.Clamp(value, 0, 75);
+            if (_settings.ImmersiveDimPercent == clamped) return;
+            _settings.ImmersiveDimPercent = clamped;
+            SettingsStore.Save(_settings, notify: false);
+            OnPropertyChanged();
+        }
+    }
+
+    public int ImmersiveBlurPx
+    {
+        get => Math.Clamp(_settings.ImmersiveBlurPx, 0, 24);
+        set
+        {
+            var clamped = Math.Clamp(value, 0, 24);
+            if (_settings.ImmersiveBlurPx == clamped) return;
+            _settings.ImmersiveBlurPx = clamped;
+            SettingsStore.Save(_settings, notify: false);
+            OnPropertyChanged();
+        }
+    }
+
+    public void SetImmersiveCustomImageFromFile(string sourcePath)
+    {
+        if (string.IsNullOrWhiteSpace(sourcePath) || !System.IO.File.Exists(sourcePath))
+        {
+            return;
+        }
+
+        try
+        {
+            var dir = System.IO.Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                SettingsStore.AppFolderName,
+                "wallpapers");
+            System.IO.Directory.CreateDirectory(dir);
+            var ext = System.IO.Path.GetExtension(sourcePath);
+            if (string.IsNullOrWhiteSpace(ext)) ext = ".png";
+            var dest = System.IO.Path.Combine(dir, $"immersive-{DateTimeOffset.UtcNow.ToUnixTimeMilliseconds()}{ext}");
+            System.IO.File.Copy(sourcePath, dest, overwrite: true);
+            _settings.ImmersiveCustomImagePath = dest;
+            _settings.ImmersiveBgMode = "uploaded";
+            SettingsStore.Save(_settings);
+            OnPropertyChanged(nameof(ImmersiveCustomImagePath));
+            OnPropertyChanged(nameof(ImmersiveBgMode));
+        }
+        catch (Exception ex)
+        {
+            LogService.Write($"set immersive bg failed: {ex.Message}");
+        }
+    }
+
     private void NotifyMiniTimerChanged()
     {
         OnPropertyChanged(nameof(IsMiniTimerVisible));
         OnPropertyChanged(nameof(IsMiniTimerBreak));
         OnPropertyChanged(nameof(MiniTimerStateText));
         OnPropertyChanged(nameof(MiniTimerRemainingText));
+        OnPropertyChanged(nameof(TimerProgressFraction));
+        OnPropertyChanged(nameof(TimerTargetText));
     }
 
     public string ManualMode => _manualMode;

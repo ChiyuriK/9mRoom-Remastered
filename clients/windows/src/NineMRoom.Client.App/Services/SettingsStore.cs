@@ -14,6 +14,12 @@ public sealed class AppSettings
     public bool AutoStart { get; set; }
     public string Theme { get; set; } = "system";
     public string ThemePreset { get; set; } = "sakura";
+    public string RsipTheme { get; set; } = "parchment";
+    public bool DisciplineGuideDismissed { get; set; }
+    public string ImmersiveBgMode { get; set; } = "twilight";
+    public string ImmersiveCustomImagePath { get; set; } = string.Empty;
+    public int ImmersiveDimPercent { get; set; } = 35;
+    public int ImmersiveBlurPx { get; set; } = 4;
     public string AppIcon { get; set; } = "standard";
     public string BackgroundImagePath { get; set; } = string.Empty;
     public double BackgroundOpacity { get; set; } = 0.24;

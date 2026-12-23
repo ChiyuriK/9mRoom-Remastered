@@ -85,6 +85,30 @@ class AppSettings(context: Context) {
         get() = ThemePreset.fromId(preferences.getString("theme_preset", ThemePreset.SAKURA.id))
         set(value) = preferences.edit().putString("theme_preset", value.id).apply()
 
+    var rsipTheme: String
+        get() = preferences.getString("rsip_theme", "parchment").orEmpty().ifBlank { "parchment" }
+        set(value) = preferences.edit().putString("rsip_theme", value.trim().lowercase()).apply()
+
+    var disciplineGuideDismissed: Boolean
+        get() = preferences.getBoolean("discipline_guide_dismissed", false)
+        set(value) = preferences.edit().putBoolean("discipline_guide_dismissed", value).apply()
+
+    var immersiveBgMode: String
+        get() = preferences.getString("immersive_bg_mode", "twilight").orEmpty().ifBlank { "twilight" }
+        set(value) = preferences.edit().putString("immersive_bg_mode", value.trim().lowercase()).apply()
+
+    var immersiveCustomImagePath: String
+        get() = preferences.getString("immersive_custom_image_path", "").orEmpty()
+        set(value) = preferences.edit().putString("immersive_custom_image_path", value).apply()
+
+    var immersiveDimPercent: Int
+        get() = preferences.getInt("immersive_dim_percent", 35).coerceIn(0, 75)
+        set(value) = preferences.edit().putInt("immersive_dim_percent", value.coerceIn(0, 75)).apply()
+
+    var immersiveBlurPx: Int
+        get() = preferences.getInt("immersive_blur_px", 4).coerceIn(0, 24)
+        set(value) = preferences.edit().putInt("immersive_blur_px", value.coerceIn(0, 24)).apply()
+
     var appIcon: AppIconVariant
         get() = AppIconVariant.fromId(preferences.getString("app_icon", AppIconVariant.STANDARD.id))
         set(value) = preferences.edit().putString("app_icon", value.id).apply()

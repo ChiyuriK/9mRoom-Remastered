@@ -91,6 +91,45 @@
     <ScrollViewer Grid.Row="1" Style="{StaticResource M3PageScroll}">
       <StackPanel Margin="0,0,0,24">
 
+        <!-- 首次进入 2 页克制说明卡（可勾选不再提示） -->
+        <Border Style="{StaticResource M3CardFilled}" Margin="0,0,0,16" Padding="18"
+                BorderBrush="{DynamicResource BrushPrimary}" BorderThickness="1.2"
+                Visibility="{Binding ShowFirstRunGuide, Converter={StaticResource BoolToVisibility}}">
+          <StackPanel>
+            <StackPanel Visibility="{Binding IsGuidePage1, Converter={StaticResource BoolToVisibility}}">
+              <TextBlock Text="CTDP 任务链 · 1/2" FontSize="12" FontWeight="SemiBold"
+                         Foreground="{DynamicResource BrushPrimary}" />
+              <TextBlock Text="以固定仪式与预约机制启动专注" Style="{StaticResource SectionTitle}" Margin="0,4,0,6" />
+              <TextBlock Text="为任务链设定一项固定动作作为进入专注的信号（神圣座位）。暂时无法立即开始时，可通过「15 分钟预约」锁定启动时间。任务链建立后遵循「下必为例」原则：遇客观中断可登记为允许例外，其余中断将重置当前主链编号。"
+                         Style="{StaticResource ItemSupporting}" TextWrapping="Wrap" LineHeight="21" />
+            </StackPanel>
+
+            <StackPanel Visibility="{Binding IsGuidePage2, Converter={StaticResource BoolToVisibility}}">
+              <TextBlock Text="RSIP 国策树 · 2/2" FontSize="12" FontWeight="SemiBold"
+                         Foreground="{DynamicResource BrushPrimary}" />
+              <TextBlock Text="循序建立规则树与剪枝内化" Style="{StaticResource SectionTitle}" Margin="0,4,0,6" />
+              <TextBlock Text="建议先建立一条较易维持的根国策，稳定后再逐级扩展子国策。与应用使用限制相关的条目支持按屏幕统计自动判定。若某条国策违约，仅剪除该节点及其下游分支，上游节点不受影响，已累计的内化等级永久保留。"
+                         Style="{StaticResource ItemSupporting}" TextWrapping="Wrap" LineHeight="21" />
+            </StackPanel>
+
+            <Grid Margin="0,14,0,0">
+              <CheckBox Style="{StaticResource M3CheckBox}" Content="不再提示"
+                        IsChecked="{Binding GuideDontShowAgain}"
+                        HorizontalAlignment="Left" VerticalAlignment="Center" />
+              <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <controls:M3Button Style="{StaticResource M3TextButtonNeutral}" Content="详细图解"
+                                   Click="OpenGuide_Click" Margin="0,0,6,0" />
+                <controls:M3Button Style="{StaticResource M3FilledButton}" Content="下一页 ›"
+                                   Visibility="{Binding IsGuidePage1, Converter={StaticResource BoolToVisibility}}"
+                                   Click="GuideNext_Click" />
+                <controls:M3Button Style="{StaticResource M3FilledButton}" Content="开始使用"
+                                   Visibility="{Binding IsGuidePage2, Converter={StaticResource BoolToVisibility}}"
+                                   Click="GuideClose_Click" />
+              </StackPanel>
+            </Grid>
+          </StackPanel>
+        </Border>
+
         <!-- ============================================================ -->
         <!-- TAB 1: CTDP 任务链                                            -->
         <!-- ============================================================ -->
@@ -206,6 +245,57 @@
               </StackPanel>
             </controls:M3Button>
           </Grid>
+
+          <!-- 新用户空态向导（无预置假任务链，支持预设 + 自定义） -->
+          <Border Style="{StaticResource M3CardFilled}" Margin="0,0,0,16" Padding="20"
+                  Visibility="{Binding IsChainsEmpty, Converter={StaticResource BoolToVisibility}}">
+            <StackPanel>
+              <TextBlock Text="新建第一条任务链" Style="{StaticResource SectionTitle}" />
+              <TextBlock Text="设定启动仪式与单节时长，建立链条 #1。"
+                         Style="{StaticResource ItemSupporting}" Margin="0,4,0,14" />
+
+              <TextBlock Text="1. 启动仪式（神圣座位）" Style="{StaticResource ItemSupporting}" Margin="0,0,0,8" />
+              <WrapPanel Margin="0,0,0,8">
+                <controls:M3Button Style="{StaticResource M3OutlinedButton}" Content="戴上降噪耳机" Tag="戴上降噪耳机"
+                                   Margin="0,0,8,6" Click="WizardRitual_Click" />
+                <controls:M3Button Style="{StaticResource M3OutlinedButton}" Content="倒一杯温水" Tag="倒一杯温水"
+                                   Margin="0,0,8,6" Click="WizardRitual_Click" />
+                <controls:M3Button Style="{StaticResource M3OutlinedButton}" Content="清空桌面关微信" Tag="清空桌面关微信"
+                                   Margin="0,0,8,6" Click="WizardRitual_Click" />
+                <controls:M3Button Style="{StaticResource M3FilledTonalButton}" Content="自定义"
+                                   Margin="0,0,8,6" Click="WizardCustomRitual_Click" />
+              </WrapPanel>
+              <TextBox x:Name="WizardRitualBox" Style="{StaticResource M3TextBoxCompact}"
+                       controls:M3Field.Label="启动仪式"
+                       Text="戴上降噪耳机"
+                       Margin="0,0,0,14" />
+
+              <TextBlock Text="2. 单节专注时长（分钟）" Style="{StaticResource ItemSupporting}" Margin="0,0,0,8" />
+              <WrapPanel Margin="0,0,0,8">
+                <controls:M3Button Style="{StaticResource M3OutlinedButton}" Content="25 分钟" Tag="25"
+                                   Margin="0,0,8,6" Click="WizardDuration_Click" />
+                <controls:M3Button Style="{StaticResource M3OutlinedButton}" Content="35 分钟" Tag="35"
+                                   Margin="0,0,8,6" Click="WizardDuration_Click" />
+                <controls:M3Button Style="{StaticResource M3OutlinedButton}" Content="45 分钟" Tag="45"
+                                   Margin="0,0,8,6" Click="WizardDuration_Click" />
+                <controls:M3Button Style="{StaticResource M3FilledTonalButton}" Content="自定义"
+                                   Margin="0,0,8,6" Click="WizardCustomDuration_Click" />
+              </WrapPanel>
+              <TextBox x:Name="WizardDurationBox" Style="{StaticResource M3TextBoxCompact}"
+                       controls:M3Field.Label="单节时长（5–180 分钟）"
+                       Text="45"
+                       MaxWidth="220"
+                       HorizontalAlignment="Left"
+                       Margin="0,0,0,14" />
+
+              <StackPanel Orientation="Horizontal">
+                <controls:M3Button Style="{StaticResource M3FilledButton}" Content="建立任务链 #1"
+                                   Click="WizardCreateChain_Click" />
+                <controls:M3Button Style="{StaticResource M3TextButtonNeutral}" Content="高级编辑器"
+                                   Margin="8,0,0,0" Click="NewChain_Click" />
+              </StackPanel>
+            </StackPanel>
+          </Border>
 
           <!-- 任务链自定义编辑器（全部采用统一 M3ComboBox + M3TextBox） -->
           <Border Style="{StaticResource M3CardFilled}" Margin="0,0,0,14"
@@ -771,16 +861,17 @@
               </StackPanel>
             </Grid>
 
-            <!-- ==================== HoI4 / Vic3 国策树图画布 ==================== -->
+            <!-- ==================== HoI4 / Vic3 独立高技术感国策树画布 ==================== -->
             <StackPanel Visibility="{Binding IsRsipTreeMode, Converter={StaticResource BoolToVisibility}}">
-              <Border CornerRadius="16"
-                      BorderBrush="{DynamicResource BrushOutlineVariant}"
-                      BorderThickness="1"
-                      Background="{StaticResource FocusTreeGridBrush}"
+              <Border CornerRadius="14"
+                      BorderBrush="{Binding RsipCanvasBorderBrush}"
+                      BorderThickness="1.5"
+                      Background="{Binding RsipCanvasBgBrush}"
                       ClipToBounds="True"
                       MinHeight="400"
                       MaxHeight="580"
                       Margin="0,0,0,12">
+                <Grid Background="{StaticResource FocusTreeGridBrush}">
                 <ScrollViewer HorizontalScrollBarVisibility="Auto"
                               VerticalScrollBarVisibility="Auto"
                               PanningMode="Both">
@@ -811,7 +902,7 @@
                       </ItemsControl.ItemTemplate>
                     </ItemsControl>
 
-                    <!-- 层 2：国策勋章卡片（矢量图标版） -->
+                    <!-- 层 2：高对比实线边框战术国策卡片（支持连坐剪枝红色标示） -->
                     <ItemsControl ItemsSource="{Binding GraphNodes}">
                       <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate><Canvas /></ItemsPanelTemplate>
@@ -825,8 +916,8 @@
                       <ItemsControl.ItemTemplate>
                         <DataTemplate>
                           <Border Width="{Binding Width}" Height="{Binding Height}"
-                                  CornerRadius="12"
-                                  Background="{DynamicResource BrushSurfaceContainerHigh}"
+                                  CornerRadius="4"
+                                  Background="{Binding CardBackgroundBrush}"
                                   BorderBrush="{Binding CardBorderBrush}"
                                   BorderThickness="{Binding CardBorderThickness}"
                                   Cursor="Hand"
@@ -839,7 +930,7 @@
                                 <RowDefinition Height="Auto" />
                               </Grid.RowDefinitions>
 
-                              <Border Grid.Row="0" Background="{Binding HeaderTintBrush}" CornerRadius="10,10,0,0" Padding="8,0,6,0">
+                              <Border Grid.Row="0" Background="{Binding HeaderTintBrush}" CornerRadius="2,2,0,0" Padding="8,0,6,0">
                                 <Grid>
                                   <Grid.ColumnDefinitions>
                                     <ColumnDefinition Width="Auto" />
@@ -851,14 +942,18 @@
                                              ToolTip="{Binding StatusShortText}" />
                                     <materialDesign:PackIcon Kind="{Binding TypeIconKind}" Width="13" Height="13"
                                                              Foreground="{Binding AccentBrush}" VerticalAlignment="Center" Margin="0,0,4,0" />
-                                    <TextBlock Text="{Binding TypeBadge}" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center" />
+                                    <TextBlock Text="{Binding TypeBadge}" FontSize="11" FontWeight="SemiBold"
+                                               Foreground="{Binding TitleBrush}" VerticalAlignment="Center" />
                                   </StackPanel>
                                   <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                                    <TextBlock Text="{Binding DaysBadge}" FontSize="11" Foreground="{DynamicResource BrushOnSurfaceVariant}" VerticalAlignment="Center" Margin="0,0,6,0" />
+                                    <TextBlock Text="将剪除" FontSize="10.5" FontWeight="Bold" Foreground="#DC2626"
+                                               VerticalAlignment="Center" Margin="0,0,6,0"
+                                               Visibility="{Binding WillPrune, Converter={StaticResource BoolToVisibility}}" />
+                                    <TextBlock Text="{Binding DaysBadge}" FontSize="11" Foreground="{Binding MutedBrush}" VerticalAlignment="Center" Margin="0,0,6,0" />
                                     <Button Width="20" Height="20" Padding="0"
                                             Tag="{Binding Id}" Click="AddChildNode_Click"
                                             ToolTip="在此国策下方扩展子节点"
-                                            Background="#248899AA" Foreground="{DynamicResource BrushOnSurface}" BorderThickness="0" Cursor="Hand">
+                                            Background="#248899AA" Foreground="{Binding TitleBrush}" BorderThickness="0" Cursor="Hand">
                                       <materialDesign:PackIcon Kind="Plus" Width="13" Height="13" />
                                     </Button>
                                   </StackPanel>
@@ -866,9 +961,10 @@
                               </Border>
 
                               <StackPanel Grid.Row="1" Margin="10,6,10,4">
-                                <TextBlock Text="{Binding Title}" FontSize="13.5" FontWeight="Bold" TextTrimming="CharacterEllipsis" />
-                                <TextBlock Text="{Binding ShortDescription}" FontSize="11"
-                                           Foreground="{DynamicResource BrushOnSurfaceVariant}"
+                                <TextBlock Text="{Binding Title}" FontSize="14" FontWeight="Bold"
+                                           Foreground="{Binding TitleBrush}" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Text="{Binding ShortDescription}" FontSize="11.5"
+                                           Foreground="{Binding MutedBrush}"
                                            TextTrimming="CharacterEllipsis" TextWrapping="Wrap" MaxHeight="30" Margin="0,2,0,0" />
                               </StackPanel>
 
@@ -878,11 +974,11 @@
                                     <ColumnDefinition Width="*" />
                                     <ColumnDefinition Width="Auto" />
                                   </Grid.ColumnDefinitions>
-                                  <TextBlock Text="{Binding InternalizationLabel}" FontSize="10.5" Foreground="{DynamicResource BrushOnSurfaceVariant}" />
+                                  <TextBlock Text="{Binding InternalizationLabel}" FontSize="10.5" Foreground="{Binding MutedBrush}" />
                                   <StackPanel Grid.Column="1" Orientation="Horizontal">
-                                    <TextBlock Text="{Binding FaultBadge}" FontSize="10.5" Foreground="#E68A00" Margin="0,0,6,0"
+                                    <TextBlock Text="{Binding FaultBadge}" FontSize="10.5" Foreground="#D97706" Margin="0,0,6,0"
                                                Visibility="{Binding HasFault, Converter={StaticResource BoolToVisibility}}" />
-                                    <TextBlock Text="{Binding SubtreeBadge}" FontSize="10.5" Foreground="#FF6B75"
+                                    <TextBlock Text="{Binding SubtreeBadge}" FontSize="10.5" Foreground="#DC2626"
                                                Visibility="{Binding HasSubtree, Converter={StaticResource BoolToVisibility}}" />
                                   </StackPanel>
                                 </Grid>
@@ -896,6 +992,7 @@
                     </ItemsControl>
                   </Grid>
                 </ScrollViewer>
+                </Grid>
               </Border>
 
               <!-- 选中节点紧凑指令条 -->
