@@ -37,10 +37,9 @@ class NineRoomApplication : Application() {
     private val screenReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             when (intent?.action) {
-                Intent.ACTION_SCREEN_OFF,
-                Intent.ACTION_SCREEN_ON,
-                Intent.ACTION_USER_PRESENT,
-                -> roomController.refreshPresence()
+                Intent.ACTION_SCREEN_OFF -> roomController.onScreenOff()
+                Intent.ACTION_SCREEN_ON -> roomController.onScreenOn()
+                Intent.ACTION_USER_PRESENT -> roomController.onUserPresent()
             }
         }
     }

@@ -82,9 +82,19 @@ data class RoomUiState(
     val overlaySize: Int = 140,
     val overlayMargin: Int = 8,
     val selfAvatar: AvatarData? = null,
+    val serverCapabilities: Set<String> = emptySet(),
+    val studyAppReminderEnabled: Boolean = true,
 ) {
     val isServerRoom: Boolean
         get() = roomKind == "server"
+    val hasFriendRooms: Boolean
+        get() = "friend_rooms" in serverCapabilities
+    val hasSyncV2: Boolean
+        get() = "sync_v2" in serverCapabilities
+    val hasSyncPush: Boolean
+        get() = "sync_push" in serverCapabilities
+    val hasHeatmap90d: Boolean
+        get() = "heatmap_90d" in serverCapabilities
     val self: RoomMember?
         get() = members.firstOrNull { it.id == selfId }
 
@@ -143,6 +153,7 @@ class RoomController(
             overlaySize = settings.overlaySize,
             overlayMargin = settings.overlayMargin,
             selfAvatar = AvatarStore.load(appContext),
+            studyAppReminderEnabled = settings.studyAppReminderEnabled,
         ),
     )
     val state: StateFlow<RoomUiState> = _state.asStateFlow()
@@ -165,6 +176,13 @@ class RoomController(
     private var lastRsipEvalAt = 0L
     @Volatile
     private var lastDisciplineSyncAt = 0L
+    @Volatile
+    private var screenOff = false
+    private var studyCandidatePkg = ""
+    private var studyCandidateSince = 0L
+    private var lastStudyReminderAt = 0L
+    private var mutedReminderDay = ""
+    private val mutedReminderPkgsToday = mutableSetOf<String>()
     private var disciplineSyncJob: Job? = null
     private var disciplineLoopJob: Job? = null
 
@@ -239,10 +257,12 @@ class RoomController(
 
     private fun evaluateDisciplineTick() {
         runCatching {
-            if (!isScreenLocked() && disciplineStore.ctdp.value.activeSession?.phase == "focus") {
-                val app = foregroundAppReader.current()
-                val ruleCat = app?.let { appRules.ruleFor(it.packageName)?.category }
-                val violation = disciplineStore.evaluateCtdpFocusGuard(app, ruleCat)
+            val locked = isScreenLocked()
+            val fgApp = if (!locked) foregroundAppReader.current() else null
+            val fgRuleCat = fgApp?.let { appRules.ruleFor(it.packageName)?.category }
+
+            if (!locked && disciplineStore.ctdp.value.activeSession?.phase == "focus") {
+                val violation = disciplineStore.evaluateCtdpFocusGuard(fgApp, fgRuleCat)
                 if (violation != null) {
                     NotificationCenter.disciplineAlert(
                         appContext,
@@ -250,6 +270,41 @@ class RoomController(
                         "${violation.chainName}：切入「${violation.appName}」已达 ${violation.exceededSeconds} 秒，请回应用裁决。",
                     )
                 }
+            } else if (!locked &&
+                settings.studyAppReminderEnabled &&
+                !focusTimer.state.value.running &&
+                disciplineStore.ctdp.value.activeSession == null &&
+                disciplineStore.ctdp.value.chains.isNotEmpty() &&
+                fgApp != null
+            ) {
+                val effectiveCat = (fgRuleCat ?: fgApp.category ?: "other").lowercase()
+                if (effectiveCat in setOf("coding", "writing", "reading")) {
+                    val today = usageTimelineReader.todayKey()
+                    if (mutedReminderDay != today) {
+                        mutedReminderDay = today
+                        mutedReminderPkgsToday.clear()
+                    }
+                    val nowMs = SystemClock.elapsedRealtime()
+                    val cooldownOk = lastStudyReminderAt == 0L || nowMs - lastStudyReminderAt >= 2 * 60 * 60_000L
+                    if (fgApp.packageName !in mutedReminderPkgsToday && cooldownOk) {
+                        if (studyCandidatePkg != fgApp.packageName) {
+                            studyCandidatePkg = fgApp.packageName
+                            studyCandidateSince = nowMs
+                        } else if (nowMs - studyCandidateSince >= 20_000L) {
+                            lastStudyReminderAt = nowMs
+                            mutedReminderPkgsToday.add(fgApp.packageName)
+                            NotificationCenter.disciplineAlert(
+                                appContext,
+                                "学习应用已就绪",
+                                "检测到正在使用「${fgApp.name}」，打开 9mRoom 即可一键开始专注或 15 分钟预约。",
+                            )
+                        }
+                    }
+                } else {
+                    studyCandidatePkg = ""
+                }
+            } else {
+                studyCandidatePkg = ""
             }
 
             val now = SystemClock.elapsedRealtime()
@@ -361,6 +416,7 @@ class RoomController(
                 if (!api.checkHealth(base)) {
                     throw IllegalStateException("服务器健康检查失败")
                 }
+                val caps = api.probeCapabilities(base)
                 val info = api.roomInfo(base, snapshot.roomCode)
                 if (!info.exists) {
                     throw IllegalStateException("房间 ${snapshot.roomCode} 不存在")
@@ -371,6 +427,7 @@ class RoomController(
                         serverUrl = base,
                         roomName = info.name.ifBlank { info.code },
                         roomKind = info.kind,
+                        serverCapabilities = caps,
                     )
                 }
                 openSocket(base, info)
@@ -423,6 +480,9 @@ class RoomController(
                 startHeartbeat()
                 sendPresence()
                 cachedAvatar?.let { avatar -> socket?.sendAvatar(avatar) }
+                if (_state.value.hasSyncPush && settings.syncKey.isNotBlank()) {
+                    socket?.sendSyncSubscribe(settings.syncKey)
+                }
                 startPresenceServiceIfNeeded()
             }
 
@@ -540,7 +600,8 @@ class RoomController(
         heartbeatJob = scope.launch {
             while (isActive) {
                 val now = SystemClock.elapsedRealtime()
-                if (lastPongAt > 0 && now - lastPongAt > 35_000) {
+                val pongLimit = if (isScreenLocked()) 180_000L else 35_000L
+                if (lastPongAt > 0 && now - lastPongAt > pongLimit) {
                     handleDisconnected("连接超时")
                     return@launch
                 }
@@ -574,14 +635,33 @@ class RoomController(
     }
 
     private fun sendPresence() {
+        val locked = isScreenLocked()
         socket?.sendPresence(
             mode = _state.value.selfMode,
             blocks = buildStatusBlocks(),
             focusSecondsToday = focusTimer.focusSecondsToday(),
+            locked = locked,
         )
     }
 
+    fun onScreenOff() {
+        screenOff = true
+        sendPresence()
+    }
+
+    fun onScreenOn() {
+        onNetworkAvailable()
+        sendPresence()
+    }
+
+    fun onUserPresent() {
+        screenOff = false
+        onNetworkAvailable()
+        sendPresence()
+    }
+
     private fun isScreenLocked(): Boolean {
+        if (screenOff) return true
         val keyguard = appContext.getSystemService(KeyguardManager::class.java)
         val power = appContext.getSystemService(PowerManager::class.java)
         return keyguard?.isKeyguardLocked == true || power?.isInteractive == false
@@ -872,6 +952,52 @@ class RoomController(
         _state.update { it.copy(notifyFocusDone = enabled) }
     }
 
+    fun setStudyAppReminderEnabled(enabled: Boolean) {
+        settings.studyAppReminderEnabled = enabled
+        _state.update { it.copy(studyAppReminderEnabled = enabled) }
+    }
+
+    suspend fun createAndJoinFriendRoom(roomName: String): Result<RoomInfo> = runCatching {
+        val base = ServerAddress.normalize(_state.value.serverUrl)
+        if (base.isBlank()) error("请先连接服务器")
+        val created = api.createFriendRoom(base, roomName)
+        connect(base, created.code, _state.value.displayName.ifBlank { "学习者" })
+        created
+    }
+
+    fun generatePairingCode(): String {
+        val server = Uri.encode(settings.effectiveSyncServerUrl(_state.value.serverUrl))
+        val key = Uri.encode(settings.syncKey.trim())
+        val room = Uri.encode(_state.value.roomCode.trim())
+        val exp = System.currentTimeMillis() / 1000L + 30L
+        return "9mroom://pair?s=$server&k=$key&r=$room&exp=$exp"
+    }
+
+    fun importPairingCode(raw: String): Result<String> = runCatching {
+        val trimmed = raw.trim()
+        require(trimmed.startsWith("9mroom://pair?", ignoreCase = true)) { "配对码格式不正确" }
+        val uri = Uri.parse(trimmed)
+        val exp = uri.getQueryParameter("exp")?.toLongOrNull()
+        if (exp != null && System.currentTimeMillis() / 1000L > exp) {
+            error("配对码已过期（有效期 30 秒）")
+        }
+        val server = uri.getQueryParameter("s").orEmpty().trim()
+        val key = uri.getQueryParameter("k").orEmpty().trim()
+        val room = uri.getQueryParameter("r").orEmpty().trim()
+        if (server.isNotBlank()) settings.serverUrl = server
+        if (key.isNotBlank()) {
+            settings.syncKey = key
+            if (_state.value.hasSyncPush) {
+                socket?.sendSyncSubscribe(key)
+            }
+            scope.launch { syncDisciplineSilently() }
+        }
+        if (server.isNotBlank() && room.isNotBlank()) {
+            connect(server, room, _state.value.displayName.ifBlank { settings.displayName.ifBlank { "学习者" } })
+        }
+        "配对信息已导入"
+    }
+
     fun refreshOverlay() {
         if (_state.value.status == ConnectionStatus.Connected) {
             startPresenceService()
@@ -1082,6 +1208,16 @@ class RoomController(
                 val payload = message.optJSONObject("payload") ?: return
                 val target = payload.optString("targetName").ifBlank { "对方" }
                 addLog("你戳了 $target 一下")
+            }
+
+            "sync.updated" -> {
+                val payload = message.optJSONObject("payload") ?: return
+                val updatedBy = payload.optString("updatedBy")
+                if (updatedBy == settings.clientId) return
+                val ns = payload.optString("namespace")
+                if (ns == "ctdp" || ns == "rsip") {
+                    scope.launch { syncDisciplineSilently() }
+                }
             }
 
             "error" -> {

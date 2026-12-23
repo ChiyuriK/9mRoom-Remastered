@@ -3,8 +3,10 @@ package com.ninemroom.app.data
 import android.net.Uri
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import org.json.JSONObject
 import java.util.concurrent.TimeUnit
@@ -44,6 +46,52 @@ class RoomApi(
             .header("Accept", "application/json")
             .build()
         client.newCall(request).execute().use { response -> response.isSuccessful }
+    }
+
+    suspend fun probeCapabilities(base: String): Set<String> = withContext(Dispatchers.IO) {
+        runCatching {
+            val request = Request.Builder()
+                .url("$base/healthz")
+                .header("Accept", "application/json")
+                .build()
+            client.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) return@use emptySet()
+                val json = JSONObject(response.body?.string().orEmpty())
+                val arr = json.optJSONArray("capabilities") ?: return@use emptySet()
+                buildSet {
+                    for (i in 0 until arr.length()) {
+                        val cap = arr.optString(i).trim()
+                        if (cap.isNotBlank()) add(cap)
+                    }
+                }
+            }
+        }.getOrDefault(emptySet())
+    }
+
+    suspend fun createFriendRoom(base: String, name: String): RoomInfo = withContext(Dispatchers.IO) {
+        val jsonType = "application/json; charset=utf-8".toMediaType()
+        val body = JSONObject().put("name", name.trim()).toString().toRequestBody(jsonType)
+        val request = Request.Builder()
+            .url("$base/api/rooms/create")
+            .post(body)
+            .build()
+        client.newCall(request).execute().use { response ->
+            val raw = response.body?.string().orEmpty()
+            if (!response.isSuccessful) {
+                val msg = runCatching { JSONObject(raw).optString("message") }.getOrNull()
+                    ?.takeIf { it.isNotBlank() }
+                    ?: "创建房间失败（${response.code}）"
+                throw IllegalStateException(msg)
+            }
+            val json = JSONObject(raw)
+            RoomInfo(
+                code = json.optString("code"),
+                name = json.optString("name"),
+                exists = true,
+                online = 0,
+                kind = "user",
+            )
+        }
     }
 
     suspend fun roomInfo(base: String, code: String): RoomInfo = withContext(Dispatchers.IO) {

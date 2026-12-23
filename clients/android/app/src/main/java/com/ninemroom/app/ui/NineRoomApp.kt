@@ -710,6 +710,14 @@ fun NineRoomApp(
                                 openBackgroundSettings(context)
                             },
                             onDisconnect = roomViewModel::disconnect,
+                            hasFriendRooms = state.hasFriendRooms,
+                            studyAppReminderEnabled = state.studyAppReminderEnabled,
+                            onStudyAppReminderChange = roomViewModel::setStudyAppReminderEnabled,
+                            onCreateFriendRoom = { roomName ->
+                                roomViewModel.createAndJoinFriendRoom(roomName).map { it.code }
+                            },
+                            onGeneratePairingCode = roomViewModel::generatePairingCode,
+                            onImportPairingCode = roomViewModel::importPairingCode,
                         )
                     }
                     composable(Destination.Usage.route) {

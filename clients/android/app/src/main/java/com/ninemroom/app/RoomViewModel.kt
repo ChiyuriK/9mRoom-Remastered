@@ -44,6 +44,15 @@ class RoomViewModel(application: Application) : AndroidViewModel(application) {
 
     fun setNotifyFocusDone(enabled: Boolean) = controller.setNotifyFocusDone(enabled)
 
+    fun setStudyAppReminderEnabled(enabled: Boolean) = controller.setStudyAppReminderEnabled(enabled)
+
+    suspend fun createAndJoinFriendRoom(roomName: String) =
+        controller.createAndJoinFriendRoom(roomName)
+
+    fun generatePairingCode(): String = controller.generatePairingCode()
+
+    fun importPairingCode(raw: String): Result<String> = controller.importPairingCode(raw)
+
     fun setShareApp(enabled: Boolean) = controller.setShareApp(enabled)
 
     fun setShareMusic(enabled: Boolean) = controller.setShareMusic(enabled)

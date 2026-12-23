@@ -199,7 +199,9 @@ private fun MemberList(
                             )
                         }
                         Text(
-                            if (member.isReconnecting) {
+                            if (member.isLocked) {
+                                "🔒 锁定中 · 同步于 ${member.agoText}"
+                            } else if (member.isReconnecting) {
                                 "重连中 · ${member.modeLabel}"
                             } else if (!member.online) {
                                 "离线"
@@ -207,7 +209,7 @@ private fun MemberList(
                                 "${member.modeLabel} · 同步于 ${member.agoText}"
                             },
                             style = MaterialTheme.typography.bodyMedium,
-                            color = if (member.isReconnecting) {
+                            color = if (member.isLocked || member.isReconnecting) {
                                 MaterialTheme.colorScheme.tertiary
                             } else {
                                 MaterialTheme.colorScheme.onSurfaceVariant
@@ -227,7 +229,7 @@ private fun MemberList(
                     }
                     Surface(
                         shape = CircleShape,
-                        color = if (member.isReconnecting) {
+                        color = if (member.isLocked || member.isReconnecting) {
                             MaterialTheme.colorScheme.tertiary
                         } else if (member.online) {
                             MaterialTheme.colorScheme.primary

@@ -199,6 +199,36 @@
           </WrapPanel>
         </StackPanel>
 
+        <StackPanel Margin="0,14,0,4">
+          <TextBlock Text="国策树独立风格（RSIP）" Style="{StaticResource ValueText}" />
+          <TextBlock Text="独立于主界面配色，采用高对比切角框线" Style="{StaticResource M3BodySmall}"
+                     Foreground="{DynamicResource BrushOnSurfaceVariant}" Margin="0,2,0,10" />
+          <WrapPanel>
+            <controls:M3SegmentedButton Content="维多利亚羊皮" GroupName="RsipThemePicker" Position="First"
+                                        IsChecked="{Binding IsRsipParchment, Mode=TwoWay}" />
+            <controls:M3SegmentedButton Content="战术黑金" GroupName="RsipThemePicker" Position="Middle"
+                                        IsChecked="{Binding IsRsipTactical, Mode=TwoWay}" />
+            <controls:M3SegmentedButton Content="工程蓝图" GroupName="RsipThemePicker" Position="Middle"
+                                        IsChecked="{Binding IsRsipBlueprint, Mode=TwoWay}" />
+            <controls:M3SegmentedButton Content="战术翠绿" GroupName="RsipThemePicker" Position="Last"
+                                        IsChecked="{Binding IsRsipEmerald, Mode=TwoWay}" />
+          </WrapPanel>
+        </StackPanel>
+
+        <StackPanel Margin="0,14,0,4">
+          <TextBlock Text="全屏番茄钟背景" Style="{StaticResource ValueText}" />
+          <WrapPanel Margin="0,8,0,0">
+            <controls:M3SegmentedButton Content="暮樱晚霞" GroupName="ImmersiveBgPicker" Position="First"
+                                        IsChecked="{Binding IsImmersiveTwilight, Mode=TwoWay}" />
+            <controls:M3SegmentedButton Content="深夜星海" GroupName="ImmersiveBgPicker" Position="Middle"
+                                        IsChecked="{Binding IsImmersiveStarlight, Mode=TwoWay}" />
+            <controls:M3SegmentedButton Content="跟随主壁纸" GroupName="ImmersiveBgPicker" Position="Middle"
+                                        IsChecked="{Binding IsImmersiveWallpaper, Mode=TwoWay}" />
+            <controls:M3SegmentedButton Content="极简暗幕" GroupName="ImmersiveBgPicker" Position="Last"
+                                        IsChecked="{Binding IsImmersiveMinimal, Mode=TwoWay}" />
+          </WrapPanel>
+        </StackPanel>
+
         <StackPanel Margin="0,12,0,4">
           <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
             <TextBlock Text="程序图标" Style="{StaticResource ValueText}" VerticalAlignment="Center" />
@@ -322,7 +352,7 @@
                     <TextBlock Text="{Binding BackgroundOpacityText}" Style="{StaticResource M3LabelMedium}"
                                Foreground="{DynamicResource BrushPrimary}" HorizontalAlignment="Right" />
                   </DockPanel>
-                  <Slider Minimum="0.05" Maximum="0.75" TickFrequency="0.05" IsSnapToTickEnabled="False"
+                  <Slider Minimum="0.05" Maximum="0.75" TickFrequency="0.05" IsSnapToTickEnabled="True"
                           Value="{Binding BackgroundOpacity, Mode=TwoWay}" Margin="0,6,0,0" />
                 </StackPanel>
                 <StackPanel Grid.Column="2">
@@ -331,7 +361,7 @@
                     <TextBlock Text="{Binding BackgroundBlurText}" Style="{StaticResource M3LabelMedium}"
                                Foreground="{DynamicResource BrushPrimary}" HorizontalAlignment="Right" />
                   </DockPanel>
-                  <Slider Minimum="0" Maximum="32" TickFrequency="1" IsSnapToTickEnabled="True"
+                  <Slider Minimum="0" Maximum="24" TickFrequency="2" IsSnapToTickEnabled="True"
                           Value="{Binding BackgroundBlur, Mode=TwoWay}" Margin="0,6,0,0" />
                 </StackPanel>
               </Grid>
@@ -378,7 +408,94 @@
 </Grid>
         <Border Style="{StaticResource M3Divider}" Margin="0,12,0,0" />
 
+        <TextBlock Text="好友自习室与跨端配对" Style="{StaticResource SettingsSectionTitle}" />
+        <Border Style="{StaticResource M3CardFilled}" Margin="0,8,0,0" Padding="14">
+          <StackPanel>
+            <StackPanel Visibility="{Binding ServerHasFriendRooms, Converter={StaticResource BoolToVisibility}}"
+                        Margin="0,0,0,12">
+              <TextBlock Text="一键创建好友自习室（仅凭 6 位房间码加入，闲置 30 天自动回收）"
+                         Style="{StaticResource M3BodySmall}"
+                         Foreground="{DynamicResource BrushOnSurfaceVariant}" Margin="0,0,0,8" />
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBox x:Name="FriendRoomNameBox" Grid.Column="0" Style="{StaticResource M3TextBoxCompact}"
+                         controls:M3Field.Label="自习室名称（选填）" />
+                <controls:M3Button Grid.Column="1" Style="{StaticResource M3FilledTonalButton}"
+                                   Content="创建并加入" Margin="10,4,0,0" VerticalAlignment="Top"
+                                   Click="CreateFriendRoom_Click" />
+              </Grid>
+            </StackPanel>
+
+            <TextBlock Text="30 秒跨端配对（同步服务器、Sync Key 与当前房间）"
+                       Style="{StaticResource M3BodySmall}"
+                       Foreground="{DynamicResource BrushOnSurfaceVariant}" Margin="0,0,0,8" />
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <TextBox x:Name="PairingCodeBox" Grid.Column="0" Style="{StaticResource M3TextBoxCompact}"
+                       controls:M3Field.Label="粘贴 9mroom://pair?... 配对码" />
+              <controls:M3Button Grid.Column="1" Style="{StaticResource M3OutlinedButton}"
+                                 Content="生成配对码" Margin="8,4,0,0" VerticalAlignment="Top"
+                                 Click="GeneratePairingCode_Click" />
+              <controls:M3Button Grid.Column="2" Style="{StaticResource M3FilledButton}"
+                                 Content="导入" Margin="8,4,0,0" VerticalAlignment="Top"
+                                 Click="ImportPairingCode_Click" />
+            </Grid>
+          </StackPanel>
+        </Border>
+        <Border Style="{StaticResource M3Divider}" Margin="0,12,0,0" />
+
+        <TextBlock Text="全局快捷键" Style="{StaticResource SettingsSectionTitle}" />
+        <Border Style="{StaticResource M3CardFilled}" Margin="0,8,0,0" Padding="14">
+          <StackPanel>
+            <Grid Margin="0,0,0,10">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="150" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <TextBlock Text="开始 / 暂停专注计时" Style="{StaticResource ValueText}" VerticalAlignment="Center" />
+              <TextBox Grid.Column="1" Text="{Binding HotkeyTimerGesture, UpdateSourceTrigger=LostFocus}"
+                       Style="{StaticResource M3TextBoxCompact}" IsEnabled="{Binding HotkeyTimerEnabled}"
+                       Margin="8,0,12,0" />
+              <CheckBox Grid.Column="2" Style="{StaticResource M3Switch}"
+                        IsChecked="{Binding HotkeyTimerEnabled}" VerticalAlignment="Center" />
+            </Grid>
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="150" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <TextBlock Text="显示 / 隐藏屏幕叠加层" Style="{StaticResource ValueText}" VerticalAlignment="Center" />
+              <TextBox Grid.Column="1" Text="{Binding HotkeyOverlayGesture, UpdateSourceTrigger=LostFocus}"
+                       Style="{StaticResource M3TextBoxCompact}" IsEnabled="{Binding HotkeyOverlayEnabled}"
+                       Margin="8,0,12,0" />
+              <CheckBox Grid.Column="2" Style="{StaticResource M3Switch}"
+                        IsChecked="{Binding HotkeyOverlayEnabled}" VerticalAlignment="Center" />
+            </Grid>
+          </StackPanel>
+        </Border>
+        <Border Style="{StaticResource M3Divider}" Margin="0,12,0,0" />
+
         <TextBlock Text="通知" Style="{StaticResource SettingsSectionTitle}" />
+        <Grid Margin="0,2,0,0" MinHeight="48">
+  <Grid.ColumnDefinitions>
+    <ColumnDefinition Width="*" />
+    <ColumnDefinition Width="Auto" />
+  </Grid.ColumnDefinitions>
+  <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,16,0">
+    <TextBlock Text="检测到学习应用时轻提醒开启专注" Style="{StaticResource ValueText}" VerticalAlignment="Center" TextWrapping="Wrap" />
+    <controls:InfoHint Text="仅在已建立任务链且未计时时触发；全局 2 小时冷却，忽略某应用后当天不再提醒。" Margin="4,0,0,0" VerticalAlignment="Center" />
+  </StackPanel>
+  <CheckBox Grid.Column="1" Style="{StaticResource M3Switch}" IsChecked="{Binding StudyAppReminderEnabled}" HorizontalAlignment="Right" VerticalAlignment="Center" AutomationProperties.Name="检测到学习应用时轻提醒开启专注" />
+</Grid>
         <Grid Margin="0,2,0,0" MinHeight="48">
   <Grid.ColumnDefinitions>
     <ColumnDefinition Width="*" />

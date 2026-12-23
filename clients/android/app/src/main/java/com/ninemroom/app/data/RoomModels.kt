@@ -54,8 +54,12 @@ data class RoomMember(
     val isReconnecting: Boolean
         get() = connectionState == "reconnecting"
 
+    val isLocked: Boolean
+        get() = connectionState == "locked"
+
     val connectionLabel: String?
         get() = when {
+            isLocked -> "🔒 锁定中"
             isReconnecting -> "重连中"
             !online -> "离线"
             else -> null

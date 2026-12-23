@@ -94,10 +94,13 @@ public sealed class PresenceClient : IAsyncDisposable
 
     public event Action<PokeReceived>? PokeReceived;
 
+    public event Action<string, long, string>? SyncUpdated;
+
     public async Task ConnectAsync(CancellationToken cancellationToken)
     {
         _cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         _socket = new ClientWebSocket();
+        _socket.Options.KeepAliveInterval = TimeSpan.FromSeconds(20);
         await _socket.ConnectAsync(_uri, cancellationToken);
         StateChanged?.Invoke();
         _ = Task.Run(() => SendLoopAsync(_cts.Token));
@@ -220,6 +223,23 @@ public sealed class PresenceClient : IAsyncDisposable
             ts = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
             payload = new { }
         });
+
+    public Task SendSyncSubscribeAsync(string syncKey)
+    {
+        var key = (syncKey ?? string.Empty).Trim();
+        if (key.Length == 0)
+        {
+            return Task.CompletedTask;
+        }
+
+        return SendMessageAsync(new
+        {
+            v = 1,
+            type = "sync.subscribe",
+            ts = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
+            payload = new { syncKey = key }
+        });
+    }
 
     private async Task SendMessageAsync(object message)
     {
@@ -463,6 +483,22 @@ public sealed class PresenceClient : IAsyncDisposable
                                 Str(from, "mode")),
                             Str(poke, "targetId"),
                             at));
+                    }
+
+                    break;
+
+                case "sync.updated":
+                    if (root.TryGetProperty("payload", out var syncUp) && syncUp.ValueKind == JsonValueKind.Object)
+                    {
+                        var ns = Str(syncUp, "namespace");
+                        var rev = syncUp.TryGetProperty("revision", out var rEl) && rEl.ValueKind == JsonValueKind.Number && rEl.TryGetInt64(out var rVal)
+                            ? rVal
+                            : 0L;
+                        var by = Str(syncUp, "updatedBy");
+                        if (!string.IsNullOrWhiteSpace(ns))
+                        {
+                            SyncUpdated?.Invoke(ns, rev, by);
+                        }
                     }
 
                     break;

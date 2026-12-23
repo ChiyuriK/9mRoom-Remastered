@@ -31,10 +31,17 @@ public sealed record UsageCategoryBarItem(
 public sealed record UsageAppBarItem(
     string AppId,
     string Name,
+    string CategoryId,
     string CategoryName,
     string DurationText,
     double Percent,
     MediaBrush AccentBrush);
+
+public sealed record UsageHeatmapCellItem(
+    string Date,
+    int Level,
+    string ToolTipText,
+    MediaBrush FillBrush);
 
 public sealed record UsageHourBarItem(
     string HourLabel,
@@ -60,6 +67,7 @@ public sealed class UsageViewModel : ObservableObject, IDisposable
     private readonly AppSettings _settings;
     private readonly Func<string> _serverBaseProvider;
     private readonly Func<string, string> _categoryNameResolver;
+    private readonly Action<string, string, string>? _quickCategoryChange;
     private readonly Dispatcher _dispatcher;
     private readonly UsageDatabase _database;
     private readonly UsageTracker _tracker;
@@ -67,6 +75,8 @@ public sealed class UsageViewModel : ObservableObject, IDisposable
     private readonly DispatcherTimer _syncTimer;
 
     private IReadOnlyList<RemoteUsageDailyEntry> _remoteEntries = Array.Empty<RemoteUsageDailyEntry>();
+    private IReadOnlyList<HeatmapDayEntry> _remoteHeatmap = Array.Empty<HeatmapDayEntry>();
+    private bool _serverSupportsHeatmap = true;
     private string _selectedRange = "today";
     private string _syncKeyInput;
     private string _syncStatusText = "未绑定同步码（纯本地模式）";
@@ -83,11 +93,13 @@ public sealed class UsageViewModel : ObservableObject, IDisposable
         Func<UsageSample?> sampleProvider,
         Func<string> serverBaseProvider,
         Func<string, string> categoryNameResolver,
-        Func<string, string, (string AppName, string Category)>? reclassifier = null)
+        Func<string, string, (string AppName, string Category)>? reclassifier = null,
+        Action<string, string, string>? quickCategoryChange = null)
     {
         _settings = settings;
         _serverBaseProvider = serverBaseProvider;
         _categoryNameResolver = categoryNameResolver;
+        _quickCategoryChange = quickCategoryChange;
         _dispatcher = WpfApplication.Current.Dispatcher;
 
         var dbPath = Path.Combine(SettingsStore.GetDataDirectory(), "usage.db");
@@ -133,6 +145,21 @@ public sealed class UsageViewModel : ObservableObject, IDisposable
     public ObservableCollection<UsageHourBarItem> HourlyBars { get; } = new();
     public ObservableCollection<UsageDayBarItem> WeekDays { get; } = new();
     public ObservableCollection<UsageDeviceSummaryItem> DeviceItems { get; } = new();
+    public ObservableCollection<UsageHeatmapCellItem> HeatmapCells { get; } = new();
+
+    public void SetServerHeatmapCapability(bool supported) => _serverSupportsHeatmap = supported;
+
+    public void QuickSetAppCategory(string appId, string appName, string categoryId)
+    {
+        if (string.IsNullOrWhiteSpace(appId) || string.IsNullOrWhiteSpace(categoryId))
+        {
+            return;
+        }
+
+        _database.UpdateAppCategory(appId, categoryId);
+        _quickCategoryChange?.Invoke(appId, appName, categoryId);
+        Refresh();
+    }
 
     public UsageDatabase Database => _database;
 
@@ -392,10 +419,41 @@ public sealed class UsageViewModel : ObservableObject, IDisposable
             AppItems.Add(new UsageAppBarItem(
                 kv.Key,
                 kv.Value.Name,
+                kv.Value.Category,
                 _categoryNameResolver(kv.Value.Category),
                 FormatDuration(kv.Value.Seconds),
                 Math.Clamp(kv.Value.Seconds * 100.0 / Math.Max(1, maxAppSec), 0, 100),
                 CategoryBrush(kv.Value.Category)));
+        }
+
+        // 近 90 天专注热力图（本机 + 云端聚合）
+        HeatmapCells.Clear();
+        var local91 = _database.GetDailyStudyTotals(today, 91);
+        var remoteHeatMap = (useMerged && _remoteHeatmap.Count > 0)
+            ? _remoteHeatmap.ToDictionary(h => h.Date, StringComparer.Ordinal)
+            : new Dictionary<string, HeatmapDayEntry>(StringComparer.Ordinal);
+        foreach (var (dateKey, localTot, localStudy) in local91)
+        {
+            long studySec = localStudy;
+            long totalSec = localTot;
+            if (remoteHeatMap.TryGetValue(dateKey, out var remoteDay))
+            {
+                studySec = Math.Max(studySec, remoteDay.StudySeconds);
+                totalSec = Math.Max(totalSec, remoteDay.TotalSeconds);
+            }
+
+            var lvl = studySec switch
+            {
+                <= 0 => 0,
+                < 1800 => 1,
+                < 5400 => 2,
+                < 10800 => 3,
+                _ => 4
+            };
+            var tip = studySec > 0
+                ? $"{dateKey} · 学习专注 {FormatDuration(studySec)}（总计 {FormatDuration(totalSec)}）"
+                : $"{dateKey} · 暂无专注记录";
+            HeatmapCells.Add(new UsageHeatmapCellItem(dateKey, lvl, tip, HeatmapBrush(lvl)));
         }
 
         // 24 小时分布（本机当日 · 四档热力色阶）
@@ -614,6 +672,18 @@ public sealed class UsageViewModel : ObservableObject, IDisposable
         var overview = await SyncClient.GetSpaceOverviewAsync(serverBase, key);
         _remoteEntries = entries;
 
+        if (_serverSupportsHeatmap)
+        {
+            try
+            {
+                _remoteHeatmap = await SyncClient.GetHeatmapAsync(serverBase, key, days: 90);
+            }
+            catch
+            {
+                // 旧服务端降级静默跳过
+            }
+        }
+
         var deviceCount = overview?.Devices.Count ?? 1;
         SyncStatusText = $"已同步 · {deviceCount} 台设备 · {DateTime.Now:HH:mm:ss}";
         Refresh();
@@ -786,6 +856,22 @@ public sealed class UsageViewModel : ObservableObject, IDisposable
         }
 
         return string.Empty;
+    }
+
+    private static MediaBrush HeatmapBrush(int level)
+    {
+        var hex = level switch
+        {
+            1 => "#4D4F8CFF",
+            2 => "#8C4F8CFF",
+            3 => "#C84F8CFF",
+            4 => "#FF4F8CFF",
+            _ => "#1E8899AA"
+        };
+        var color = (MediaColor)MediaColorConverter.ConvertFromString(hex);
+        var brush = new SolidBrush(color);
+        brush.Freeze();
+        return brush;
     }
 
     public void Dispose()

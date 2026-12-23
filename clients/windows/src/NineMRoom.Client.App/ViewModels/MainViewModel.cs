@@ -13,6 +13,7 @@ using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 using System.Xml.Linq;
+using Microsoft.Win32;
 using NineMRoom.Client.App.Controls;
 using NineMRoom.Client.Core;
 using WpfApplication = System.Windows.Application;
@@ -111,6 +112,30 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private bool _commandRunning;
     private DispatcherTimer? _commandTimer;
 
+    // ==================== Phase 4: 能力探测 / 锁屏 / 云同步 / 学习提醒 ====================
+    private HashSet<string> _serverCapabilities = new(StringComparer.OrdinalIgnoreCase);
+    private volatile bool _isSessionLocked;
+    private bool _applyingRemoteBlob;
+    private long _todosBlobRevision;
+    private long _focusHistoryBlobRevision;
+    private long _appRulesBlobRevision;
+    private readonly DispatcherTimer _v2BlobSyncDebounce;
+    private readonly HashSet<string> _pendingV2BlobNamespaces = new(StringComparer.OrdinalIgnoreCase);
+
+    private static readonly HashSet<string> StudyCategorySet = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "coding", "writing", "reading"
+    };
+    private string _studyCandidateAppId = string.Empty;
+    private string _studyCandidateAppName = string.Empty;
+    private DateTimeOffset _studyCandidateSince = DateTimeOffset.MinValue;
+    private DateTimeOffset _lastStudyReminderUtc = DateTimeOffset.MinValue;
+    private string _mutedReminderDayKey = string.Empty;
+    private readonly HashSet<string> _mutedReminderAppsToday = new(StringComparer.OrdinalIgnoreCase);
+    private bool _isStudyReminderVisible;
+    private string _studyReminderAppId = string.Empty;
+    private string _studyReminderText = string.Empty;
+
     public MainViewModel(AppSettings settings)
     {
         _settings = settings;
@@ -184,7 +209,18 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             SampleCurrentUsage,
             () => _settings.GetEffectiveSyncServerBase(),
             CategoryName,
-            ReclassifyApp);
+            ReclassifyApp,
+            QuickChangeAppCategory);
+
+        _v2BlobSyncDebounce = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2.5) };
+        _v2BlobSyncDebounce.Tick += async (_, _) =>
+        {
+            _v2BlobSyncDebounce.Stop();
+            await FlushPendingV2BlobsAsync();
+        };
+
+        SystemEvents.SessionSwitch += OnSystemSessionSwitch;
+        SystemEvents.PowerModeChanged += OnSystemPowerModeChanged;
 
         Discipline = new DisciplineViewModel(
             settings,
@@ -1242,8 +1278,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     }
 
     private bool IsFocusing(TimeSpan idle) =>
-        _manualMode == "focusing" ||
-        (_manualMode == "auto" && idle < TimeSpan.FromMinutes(5));
+        !_isSessionLocked &&
+        (_manualMode == "focusing" ||
+         (_manualMode == "auto" && idle < TimeSpan.FromMinutes(5)));
 
     private void RebuildHistory()
     {
@@ -1322,6 +1359,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     {
         _settings.StatsHistoryJson = JsonSerializer.Serialize(_focusHistory);
         SettingsStore.Save(_settings, notify: false);
+        ScheduleV2BlobSync("focus_history");
     }
 
     private static string FormatDuration(long seconds)
@@ -1412,9 +1450,18 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             _settings.RsipTheme = normalized;
             SettingsStore.Save(_settings);
             OnPropertyChanged();
+            OnPropertyChanged(nameof(IsRsipParchment));
+            OnPropertyChanged(nameof(IsRsipTactical));
+            OnPropertyChanged(nameof(IsRsipBlueprint));
+            OnPropertyChanged(nameof(IsRsipEmerald));
             Discipline.RefreshRsipTheme();
         }
     }
+
+    public bool IsRsipParchment { get => RsipTheme == "parchment"; set { if (value) RsipTheme = "parchment"; } }
+    public bool IsRsipTactical { get => RsipTheme == "tactical"; set { if (value) RsipTheme = "tactical"; } }
+    public bool IsRsipBlueprint { get => RsipTheme == "blueprint"; set { if (value) RsipTheme = "blueprint"; } }
+    public bool IsRsipEmerald { get => RsipTheme == "emerald"; set { if (value) RsipTheme = "emerald"; } }
 
     public string ImmersiveBgMode
     {
@@ -1430,6 +1477,565 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             _settings.ImmersiveBgMode = normalized;
             SettingsStore.Save(_settings);
             OnPropertyChanged();
+            OnPropertyChanged(nameof(IsImmersiveTwilight));
+            OnPropertyChanged(nameof(IsImmersiveStarlight));
+            OnPropertyChanged(nameof(IsImmersiveWallpaper));
+            OnPropertyChanged(nameof(IsImmersiveMinimal));
+        }
+    }
+
+    public bool IsImmersiveTwilight { get => ImmersiveBgMode == "twilight"; set { if (value) ImmersiveBgMode = "twilight"; } }
+    public bool IsImmersiveStarlight { get => ImmersiveBgMode == "starlight"; set { if (value) ImmersiveBgMode = "starlight"; } }
+    public bool IsImmersiveWallpaper { get => ImmersiveBgMode == "wallpaper"; set { if (value) ImmersiveBgMode = "wallpaper"; } }
+    public bool IsImmersiveMinimal { get => ImmersiveBgMode == "minimal"; set { if (value) ImmersiveBgMode = "minimal"; } }
+
+    public event Action? HotkeysChanged;
+
+    public bool HotkeyTimerEnabled
+    {
+        get => _settings.HotkeyTimerEnabled;
+        set
+        {
+            if (_settings.HotkeyTimerEnabled == value) return;
+            _settings.HotkeyTimerEnabled = value;
+            SettingsStore.Save(_settings);
+            OnPropertyChanged();
+            HotkeysChanged?.Invoke();
+        }
+    }
+
+    public string HotkeyTimerGesture
+    {
+        get => string.IsNullOrWhiteSpace(_settings.HotkeyTimerGesture) ? "Ctrl+Alt+Shift+T" : _settings.HotkeyTimerGesture;
+        set
+        {
+            var next = (value ?? string.Empty).Trim();
+            if (string.IsNullOrWhiteSpace(next) || string.Equals(_settings.HotkeyTimerGesture, next, StringComparison.OrdinalIgnoreCase)) return;
+            _settings.HotkeyTimerGesture = next;
+            SettingsStore.Save(_settings);
+            OnPropertyChanged();
+            HotkeysChanged?.Invoke();
+        }
+    }
+
+    public bool HotkeyOverlayEnabled
+    {
+        get => _settings.HotkeyOverlayEnabled;
+        set
+        {
+            if (_settings.HotkeyOverlayEnabled == value) return;
+            _settings.HotkeyOverlayEnabled = value;
+            SettingsStore.Save(_settings);
+            OnPropertyChanged();
+            HotkeysChanged?.Invoke();
+        }
+    }
+
+    public string HotkeyOverlayGesture
+    {
+        get => string.IsNullOrWhiteSpace(_settings.HotkeyOverlayGesture) ? "Ctrl+Alt+H" : _settings.HotkeyOverlayGesture;
+        set
+        {
+            var next = (value ?? string.Empty).Trim();
+            if (string.IsNullOrWhiteSpace(next) || string.Equals(_settings.HotkeyOverlayGesture, next, StringComparison.OrdinalIgnoreCase)) return;
+            _settings.HotkeyOverlayGesture = next;
+            SettingsStore.Save(_settings);
+            OnPropertyChanged();
+            HotkeysChanged?.Invoke();
+        }
+    }
+
+    public bool StudyAppReminderEnabled
+    {
+        get => _settings.StudyAppReminderEnabled;
+        set
+        {
+            if (_settings.StudyAppReminderEnabled == value) return;
+            _settings.StudyAppReminderEnabled = value;
+            SettingsStore.Save(_settings);
+            OnPropertyChanged();
+            if (!value)
+            {
+                IsStudyReminderVisible = false;
+            }
+        }
+    }
+
+    public bool ServerHasFriendRooms => _serverCapabilities.Contains("friend_rooms");
+    public bool ServerHasSyncV2 => _serverCapabilities.Contains("sync_v2");
+    public bool ServerHasSyncPush => _serverCapabilities.Contains("sync_push");
+
+    public bool IsStudyReminderVisible
+    {
+        get => _isStudyReminderVisible;
+        private set => SetProperty(ref _isStudyReminderVisible, value);
+    }
+
+    public string StudyReminderText
+    {
+        get => _studyReminderText;
+        private set => SetProperty(ref _studyReminderText, value);
+    }
+
+    public void StartReminderFocus()
+    {
+        IsStudyReminderVisible = false;
+        var first = Discipline.Chains.FirstOrDefault();
+        if (first is not null)
+        {
+            Discipline.StartFocus(first.Id, isProbe: false);
+        }
+        else
+        {
+            StartTimer();
+        }
+    }
+
+    public void StartReminderBooking()
+    {
+        IsStudyReminderVisible = false;
+        var first = Discipline.Chains.FirstOrDefault();
+        if (first is not null)
+        {
+            Discipline.StartBooking(first.Id);
+        }
+    }
+
+    public void MuteReminderAppToday()
+    {
+        var dayKey = DateTime.Today.ToString("yyyy-MM-dd");
+        if (!string.Equals(_mutedReminderDayKey, dayKey, StringComparison.Ordinal))
+        {
+            _mutedReminderDayKey = dayKey;
+            _mutedReminderAppsToday.Clear();
+        }
+
+        if (!string.IsNullOrWhiteSpace(_studyReminderAppId))
+        {
+            _mutedReminderAppsToday.Add(_studyReminderAppId);
+        }
+
+        IsStudyReminderVisible = false;
+    }
+
+    public void QuickChangeAppCategory(string appId, string appName, string categoryId)
+    {
+        if (string.IsNullOrWhiteSpace(appId) || string.IsNullOrWhiteSpace(categoryId))
+        {
+            return;
+        }
+
+        if (!_appRuleMap.TryGetValue(appId, out var rule))
+        {
+            rule = new AppRuleItem(
+                appId,
+                string.IsNullOrWhiteSpace(appName) ? appId : appName,
+                appId,
+                categoryId,
+                categoryId,
+                string.Empty,
+                false,
+                false,
+                OnAppRuleChanged,
+                string.Empty,
+                string.Empty,
+                DateTimeOffset.UtcNow);
+            AppRules.Add(rule);
+            _appRuleMap[appId] = rule;
+        }
+        else
+        {
+            rule.CategoryOverride = categoryId;
+        }
+
+        UpdateAppCategoryDisplayNames();
+        PersistAppRules();
+        ScheduleV2BlobSync("app_rules");
+        NotifyToast("分类已更新", $"{rule.DisplayName} → {CategoryName(categoryId)}", ToastKind.Success, 2400);
+    }
+
+    public async Task<string?> CreateAndJoinFriendRoomAsync(string roomName)
+    {
+        if (!_isServerConnected)
+        {
+            NotifyToast("未连接服务器", "请先连接 2.0 服务端再创建好友自习室。", ToastKind.Warning, 4000);
+            return null;
+        }
+
+        try
+        {
+            var created = await SyncClient.CreateFriendRoomAsync(ServerBase, roomName);
+            var displayName = string.IsNullOrWhiteSpace(_settings.Name) ? Environment.UserName : _settings.Name;
+            await JoinRoomAsync(created.Code, displayName, rememberName: false, setHome: false);
+            NotifyToast("好友自习室已创建", $"房间码：{created.Code}（已自动加入）", ToastKind.Success, 5000);
+            return created.Code;
+        }
+        catch (Exception ex)
+        {
+            NotifyToast("创建房间失败", ex.Message, ToastKind.Error, 5000);
+            return null;
+        }
+    }
+
+    public string GeneratePairingCode()
+    {
+        var server = Uri.EscapeDataString(_settings.GetEffectiveSyncServerBase());
+        var syncKey = Uri.EscapeDataString(_settings.SyncKey.Trim());
+        var room = Uri.EscapeDataString(_settings.Room.Trim());
+        var exp = DateTimeOffset.UtcNow.AddSeconds(30).ToUnixTimeSeconds();
+        return $"9mroom://pair?s={server}&k={syncKey}&r={room}&exp={exp}";
+    }
+
+    public async Task<bool> ImportPairingCodeAsync(string raw)
+    {
+        var text = (raw ?? string.Empty).Trim();
+        if (!text.StartsWith("9mroom://pair?", StringComparison.OrdinalIgnoreCase))
+        {
+            NotifyToast("配对码无效", "请粘贴以 9mroom://pair? 开头的 30 秒配对码。", ToastKind.Warning, 4000);
+            return false;
+        }
+
+        var query = text["9mroom://pair?".Length..];
+        var parts = query.Split('&', StringSplitOptions.RemoveEmptyEntries);
+        var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var part in parts)
+        {
+            var idx = part.IndexOf('=');
+            if (idx > 0)
+            {
+                map[part[..idx]] = Uri.UnescapeDataString(part[(idx + 1)..]);
+            }
+        }
+
+        if (map.TryGetValue("exp", out var expStr) && long.TryParse(expStr, out var expUnix))
+        {
+            if (DateTimeOffset.UtcNow.ToUnixTimeSeconds() > expUnix)
+            {
+                NotifyToast("配对码已过期", "配对码有效期为 30 秒，请重新生成。", ToastKind.Warning, 4500);
+                return false;
+            }
+        }
+
+        if (map.TryGetValue("s", out var server) && !string.IsNullOrWhiteSpace(server))
+        {
+            ServerBase = server;
+        }
+
+        if (map.TryGetValue("k", out var key) && !string.IsNullOrWhiteSpace(key))
+        {
+            Usage.SyncKeyInput = key;
+            await Usage.BindSyncKeyAsync();
+            await SyncAllV2BlobsAsync();
+        }
+
+        if (map.TryGetValue("r", out var room) && !string.IsNullOrWhiteSpace(room))
+        {
+            _settings.Room = room;
+            SettingsStore.Save(_settings, notify: false);
+        }
+
+        NotifyToast("配对成功", "服务器、同步码与房间信息已导入。", ToastKind.Success, 4000);
+        return true;
+    }
+
+    private void ScheduleV2BlobSync(string ns)
+    {
+        if (_applyingRemoteBlob || string.IsNullOrWhiteSpace(_settings.SyncKey) || !ServerHasSyncV2)
+        {
+            return;
+        }
+
+        _pendingV2BlobNamespaces.Add(ns);
+        _v2BlobSyncDebounce.Stop();
+        _v2BlobSyncDebounce.Start();
+    }
+
+    private async Task FlushPendingV2BlobsAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_settings.SyncKey) || !ServerHasSyncV2)
+        {
+            _pendingV2BlobNamespaces.Clear();
+            return;
+        }
+
+        var toPush = _pendingV2BlobNamespaces.ToArray();
+        _pendingV2BlobNamespaces.Clear();
+        foreach (var ns in toPush)
+        {
+            await PushV2BlobAsync(ns);
+        }
+    }
+
+    private async Task SyncAllV2BlobsAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_settings.SyncKey) || !ServerHasSyncV2)
+        {
+            return;
+        }
+
+        await PullV2BlobAsync("todos");
+        await PullV2BlobAsync("focus_history");
+        await PullV2BlobAsync("app_rules");
+    }
+
+    private async Task PushV2BlobAsync(string ns)
+    {
+        var key = _settings.SyncKey.Trim();
+        var server = _settings.GetEffectiveSyncServerBase();
+        if (string.IsNullOrWhiteSpace(key) || string.IsNullOrWhiteSpace(server))
+        {
+            return;
+        }
+
+        try
+        {
+            switch (ns)
+            {
+                case "todos":
+                {
+                    var payload = new
+                    {
+                        items = Todos.Select(t => new
+                        {
+                            id = t.Id,
+                            title = t.Title,
+                            done = t.IsDone,
+                            pinned = t.IsPinned,
+                            createdAt = t.CreatedAt,
+                            startTime = t.StartTime,
+                            endTime = t.EndTime
+                        }).ToArray()
+                    };
+                    var resp = await SyncClient.PutBlobAsync(server, key, "todos", _todosBlobRevision, _settings.ClientId, payload, force: true);
+                    _todosBlobRevision = resp.Revision;
+                    break;
+                }
+                case "focus_history":
+                {
+                    var payload = new { days = _focusHistory };
+                    var resp = await SyncClient.PutBlobAsync(server, key, "focus_history", _focusHistoryBlobRevision, _settings.ClientId, payload, force: true);
+                    _focusHistoryBlobRevision = resp.Revision;
+                    break;
+                }
+                case "app_rules":
+                {
+                    var payload = new
+                    {
+                        rules = AppRules.Select(r => new
+                        {
+                            appId = r.AppId,
+                            displayName = r.DisplayName,
+                            category = r.CategoryOverride,
+                            template = r.Template,
+                            ignored = r.Ignored
+                        }).ToArray()
+                    };
+                    var resp = await SyncClient.PutBlobAsync(server, key, "app_rules", _appRulesBlobRevision, _settings.ClientId, payload, force: true);
+                    _appRulesBlobRevision = resp.Revision;
+                    break;
+                }
+            }
+        }
+        catch
+        {
+            // 后台静默失败，不打扰用户
+        }
+    }
+
+    private async Task PullV2BlobAsync(string ns)
+    {
+        var key = _settings.SyncKey.Trim();
+        var server = _settings.GetEffectiveSyncServerBase();
+        if (string.IsNullOrWhiteSpace(key) || string.IsNullOrWhiteSpace(server))
+        {
+            return;
+        }
+
+        try
+        {
+            var env = await SyncClient.GetBlobAsync<JsonElement>(server, key, ns);
+            if (env is null || env.Payload.ValueKind != JsonValueKind.Object)
+            {
+                return;
+            }
+
+            await _dispatcher.InvokeAsync(() =>
+            {
+                _applyingRemoteBlob = true;
+                try
+                {
+                    switch (ns)
+                    {
+                        case "todos":
+                            if (env.Revision > _todosBlobRevision &&
+                                env.Payload.TryGetProperty("items", out var itemsEl) &&
+                                itemsEl.ValueKind == JsonValueKind.Array)
+                            {
+                                _todosBlobRevision = env.Revision;
+                                var json = itemsEl.GetRawText();
+                                LoadTodos(json, string.Empty);
+                                _settings.TodosJson = json;
+                                SettingsStore.Save(_settings, notify: false);
+                            }
+                            break;
+
+                        case "focus_history":
+                            if (env.Revision > _focusHistoryBlobRevision &&
+                                env.Payload.TryGetProperty("days", out var daysEl) &&
+                                daysEl.ValueKind == JsonValueKind.Object)
+                            {
+                                _focusHistoryBlobRevision = env.Revision;
+                                foreach (var prop in daysEl.EnumerateObject())
+                                {
+                                    if (prop.Value.TryGetInt64(out var sec))
+                                    {
+                                        _focusHistory[prop.Name] = Math.Max(_focusHistory.GetValueOrDefault(prop.Name), sec);
+                                    }
+                                }
+
+                                RebuildHistory();
+                                _settings.StatsHistoryJson = JsonSerializer.Serialize(_focusHistory);
+                                SettingsStore.Save(_settings, notify: false);
+                            }
+                            break;
+
+                        case "app_rules":
+                            if (env.Revision > _appRulesBlobRevision &&
+                                env.Payload.TryGetProperty("rules", out var rulesEl) &&
+                                rulesEl.ValueKind == JsonValueKind.Array)
+                            {
+                                _appRulesBlobRevision = env.Revision;
+                                foreach (var rEl in rulesEl.EnumerateArray())
+                                {
+                                    var appId = rEl.TryGetProperty("appId", out var a) ? a.GetString() : null;
+                                    var cat = rEl.TryGetProperty("category", out var c) ? c.GetString() : null;
+                                    if (!string.IsNullOrWhiteSpace(appId) && !string.IsNullOrWhiteSpace(cat) &&
+                                        _appRuleMap.TryGetValue(appId, out var existing))
+                                    {
+                                        existing.CategoryOverride = cat;
+                                    }
+                                }
+
+                                UpdateAppCategoryDisplayNames();
+                                Usage.Refresh();
+                            }
+                            break;
+                    }
+                }
+                finally
+                {
+                    _applyingRemoteBlob = false;
+                }
+            });
+        }
+        catch
+        {
+            // 静默降级
+        }
+    }
+
+    private void OnSystemSessionSwitch(object? sender, SessionSwitchEventArgs e)
+    {
+        if (e.Reason is SessionSwitchReason.SessionLock or SessionSwitchReason.ConsoleDisconnect or SessionSwitchReason.RemoteDisconnect)
+        {
+            _isSessionLocked = true;
+            _ = _client?.SendNowAsync();
+        }
+        else if (e.Reason is SessionSwitchReason.SessionUnlock or SessionSwitchReason.ConsoleConnect or SessionSwitchReason.RemoteConnect)
+        {
+            _isSessionLocked = false;
+            _dispatcher.BeginInvoke(async () =>
+            {
+                _reconnectAttempt = 0;
+                if (_wantsConnection && (_client is null || !_client.IsConnected) && _joinedRoom.Length > 0)
+                {
+                    await ConnectRoomAsync(_joinedRoom, _joinedName);
+                }
+                else
+                {
+                    await (_client?.SendNowAsync() ?? Task.CompletedTask);
+                }
+
+                Refresh();
+            });
+        }
+    }
+
+    private void OnSystemPowerModeChanged(object? sender, PowerModeChangedEventArgs e)
+    {
+        if (e.Mode == PowerModes.Suspend)
+        {
+            _isSessionLocked = true;
+            _ = _client?.SendNowAsync();
+        }
+        else if (e.Mode == PowerModes.Resume)
+        {
+            _isSessionLocked = false;
+            _dispatcher.BeginInvoke(async () =>
+            {
+                _reconnectAttempt = 0;
+                if (_wantsConnection && (_client is null || !_client.IsConnected) && _joinedRoom.Length > 0)
+                {
+                    await ConnectRoomAsync(_joinedRoom, _joinedName);
+                }
+                else
+                {
+                    await (_client?.SendNowAsync() ?? Task.CompletedTask);
+                }
+
+                Refresh();
+            });
+        }
+    }
+
+    private void EvaluateStudyAppReminder(AppMatch match, string displayName)
+    {
+        if (!_settings.StudyAppReminderEnabled ||
+            _isSessionLocked ||
+            _timerRunning ||
+            Discipline.HasActiveSession ||
+            Discipline.Chains.Count == 0 ||
+            !StudyCategorySet.Contains(match.Category) ||
+            HiddenAppIds.Contains(match.Id))
+        {
+            _studyCandidateAppId = string.Empty;
+            return;
+        }
+
+        var todayKey = DateTime.Today.ToString("yyyy-MM-dd");
+        if (!string.Equals(_mutedReminderDayKey, todayKey, StringComparison.Ordinal))
+        {
+            _mutedReminderDayKey = todayKey;
+            _mutedReminderAppsToday.Clear();
+        }
+
+        if (_mutedReminderAppsToday.Contains(match.Id))
+        {
+            return;
+        }
+
+        var now = DateTimeOffset.UtcNow;
+        if (_lastStudyReminderUtc != DateTimeOffset.MinValue &&
+            now - _lastStudyReminderUtc < TimeSpan.FromHours(2))
+        {
+            return;
+        }
+
+        if (!string.Equals(_studyCandidateAppId, match.Id, StringComparison.OrdinalIgnoreCase))
+        {
+            _studyCandidateAppId = match.Id;
+            _studyCandidateAppName = displayName;
+            _studyCandidateSince = now;
+            return;
+        }
+
+        if (now - _studyCandidateSince >= TimeSpan.FromSeconds(20))
+        {
+            _lastStudyReminderUtc = now;
+            _studyReminderAppId = match.Id;
+            StudyReminderText = $"检测到正在使用「{displayName}」，是否开启任务链专注或 15 分钟预约？";
+            IsStudyReminderVisible = true;
+            NotifyToast("学习应用已就绪", $"检测到正在使用「{displayName}」，可点击开始专注或预约。", ToastKind.Info, 6000);
         }
     }
 
@@ -3752,6 +4358,16 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             }
 
             _isServerConnected = true;
+            _serverCapabilities = await SyncClient.ProbeCapabilitiesAsync(baseUrl);
+            Usage.SetServerHeatmapCapability(_serverCapabilities.Contains("heatmap_90d"));
+            OnPropertyChanged(nameof(ServerHasFriendRooms));
+            OnPropertyChanged(nameof(ServerHasSyncV2));
+            OnPropertyChanged(nameof(ServerHasSyncPush));
+            if (ServerHasSyncV2 && !string.IsNullOrWhiteSpace(_settings.SyncKey))
+            {
+                _ = SyncAllV2BlobsAsync();
+            }
+
             MyStatusText = "已连接服务器，尚未进入房间";
             NotifyConnectionState();
             NotifyToast("已连接服务器", "服务器连接成功。", ToastKind.Success, 3000);
@@ -4080,6 +4696,25 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             PokeStatusText = $"{name} 戳了你一下！";
             NotifySystem("9mRoom", $"{name} 戳了你一下！");
         });
+        client.SyncUpdated += (ns, _, updatedBy) =>
+        {
+            if (string.Equals(updatedBy, _settings.ClientId, StringComparison.Ordinal))
+            {
+                return;
+            }
+
+            _dispatcher.BeginInvoke(async () =>
+            {
+                if (ns is "ctdp" or "rsip")
+                {
+                    await Discipline.SyncNowAsync(silent: true);
+                }
+                else
+                {
+                    await PullV2BlobAsync(ns);
+                }
+            });
+        };
 
         try
         {
@@ -4088,6 +4723,11 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             if (_avatar is not null)
             {
                 await client.SendAvatarAsync(_avatar);
+            }
+
+            if (ServerHasSyncPush && !string.IsNullOrWhiteSpace(_settings.SyncKey))
+            {
+                await client.SendSyncSubscribeAsync(_settings.SyncKey);
             }
 
             _reconnectAttempt = 0;
@@ -4271,6 +4911,10 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         var idle = SystemInfo.IdleTime();
         UpdateTimer(now);
         TrackStats(idle, now);
+        if (foreground is not null)
+        {
+            EvaluateStudyAppReminder(match, ResolveAppName(match.Id));
+        }
 
         MyAppText = foreground is null
             ? "-"
@@ -4353,11 +4997,13 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                 {
                     item.ConnectionState = member.ConnectionState;
                     item.Avatar = GetAvatarImage(member);
-                    item.StatusText = member.ConnectionState == "reconnecting"
-                        ? "重连中"
-                        : member.Mode == "invisible"
-                            ? "隐身中"
-                            : StatusRenderer.Render(member.Status, now, ResolveAppName);
+                    item.StatusText = member.ConnectionState == "locked"
+                        ? "🔒 锁定中"
+                        : member.ConnectionState == "reconnecting"
+                            ? "重连中"
+                            : member.Mode == "invisible"
+                                ? "隐身中"
+                                : StatusRenderer.Render(member.Status, now, ResolveAppName);
                     item.AgoText = AgoText(now - member.UpdatedAt);
                     item.IsOnline = member.Online && _client.IsConnected;
                 }
@@ -4468,7 +5114,32 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         var idle = SystemInfo.IdleTime();
         var mode = _manualMode == "auto" ? StatusComposer.Mode(idle) : _manualMode;
 
-        var payload = new Dictionary<string, object?> { ["mode"] = mode };
+        var payload = new Dictionary<string, object?>
+        {
+            ["mode"] = mode,
+            ["locked"] = _isSessionLocked
+        };
+        if (_isSessionLocked && mode != "invisible")
+        {
+            payload["status"] = new
+            {
+                layout = "inline",
+                separator = " | ",
+                blocks = new object[]
+                {
+                    new
+                    {
+                        id = "app",
+                        type = "app",
+                        template = "🔒 锁定中",
+                        data = new { appId = "locked", category = "other", name = "锁定中" }
+                    }
+                }
+            };
+            payload["focusSecondsToday"] = _settings.StatsEnabled ? TodaySeconds() : 0;
+            return payload;
+        }
+
         if (mode != "invisible")
         {
             var timer = _timerRunning
@@ -4616,6 +5287,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     public void Dispose()
     {
         SettingsStore.Saved -= OnSettingsSaved;
+        SystemEvents.SessionSwitch -= OnSystemSessionSwitch;
+        SystemEvents.PowerModeChanged -= OnSystemPowerModeChanged;
+        _v2BlobSyncDebounce.Stop();
         PersistStats();
         _commandTimer?.Stop();
         _nameDebounce?.Stop();

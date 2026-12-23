@@ -69,6 +69,10 @@ class AppSettings(context: Context) {
         get() = preferences.getBoolean("notify_focus_done", true)
         set(value) = preferences.edit().putBoolean("notify_focus_done", value).apply()
 
+    var studyAppReminderEnabled: Boolean
+        get() = preferences.getBoolean("study_app_reminder_enabled", true)
+        set(value) = preferences.edit().putBoolean("study_app_reminder_enabled", value).apply()
+
     var dynamicColor: Boolean
         get() = preferences.getBoolean("dynamic_color", false)
         set(value) = preferences.edit().putBoolean("dynamic_color", value).apply()

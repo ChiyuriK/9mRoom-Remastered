@@ -64,6 +64,11 @@ public sealed class AppSettings
     public string OverlayThemeJson { get; set; } = string.Empty;
     public double? OverlayLeft { get; set; }
     public double? OverlayTop { get; set; }
+    public bool HotkeyTimerEnabled { get; set; } = true;
+    public string HotkeyTimerGesture { get; set; } = "Ctrl+Alt+Shift+T";
+    public bool HotkeyOverlayEnabled { get; set; } = true;
+    public string HotkeyOverlayGesture { get; set; } = "Ctrl+Alt+H";
+    public bool StudyAppReminderEnabled { get; set; } = true;
 }
 
 public static class SettingsStore

@@ -144,6 +144,7 @@ public partial class MainWindow : Window
         _viewModel.OverlayPositionResetRequested += () => _overlay.ResetPosition();
         _viewModel.OverlayThemeChanged += () => _overlay.ApplyTheme(_viewModel.GetEffectiveTheme());
         _viewModel.OverlayColorsRefreshed += () => _overlay.ApplyTheme(_viewModel.GetEffectiveTheme(), reposition: false);
+        _viewModel.HotkeysChanged += () => Dispatcher.BeginInvoke(ReRegisterHotKeys);
 
         Loaded += (_, _) => TryShowUpdateToast();
         IsVisibleChanged += (_, _) => TryShowUpdateToast();
@@ -236,18 +237,84 @@ public partial class MainWindow : Window
             return;
         }
 
-        _hotkeySource = HwndSource.FromHwnd(handle);
-        _hotkeySource?.AddHook(HotkeyWndProc);
-
-        if (!RegisterHotKey(handle, HotkeyTimer, ModControl | ModAlt | ModShift | ModNoRepeat, VkT))
+        if (_hotkeySource is null)
         {
-            LogService.Write($"hotkey register failed: Ctrl+Alt+Shift+T (error {Marshal.GetLastWin32Error()})");
+            _hotkeySource = HwndSource.FromHwnd(handle);
+            _hotkeySource?.AddHook(HotkeyWndProc);
         }
 
-        if (!RegisterHotKey(handle, HotkeyOverlay, ModControl | ModAlt | ModNoRepeat, VkH))
+        ApplyHotKeyRegistrations(handle);
+    }
+
+    private void ReRegisterHotKeys()
+    {
+        var handle = new WindowInteropHelper(this).Handle;
+        if (handle == IntPtr.Zero)
         {
-            LogService.Write("hotkey register failed: Ctrl+Alt+H");
+            return;
         }
+
+        UnregisterHotKey(handle, HotkeyTimer);
+        UnregisterHotKey(handle, HotkeyOverlay);
+        ApplyHotKeyRegistrations(handle);
+    }
+
+    private void ApplyHotKeyRegistrations(IntPtr handle)
+    {
+        if (_viewModel.HotkeyTimerEnabled)
+        {
+            var (mods, vk) = ParseHotKeyGesture(_viewModel.HotkeyTimerGesture, ModControl | ModAlt | ModShift, VkT);
+            if (!RegisterHotKey(handle, HotkeyTimer, mods | ModNoRepeat, vk))
+            {
+                LogService.Write($"hotkey register failed: {_viewModel.HotkeyTimerGesture} (error {Marshal.GetLastWin32Error()})");
+            }
+        }
+
+        if (_viewModel.HotkeyOverlayEnabled)
+        {
+            var (mods, vk) = ParseHotKeyGesture(_viewModel.HotkeyOverlayGesture, ModControl | ModAlt, VkH);
+            if (!RegisterHotKey(handle, HotkeyOverlay, mods | ModNoRepeat, vk))
+            {
+                LogService.Write($"hotkey register failed: {_viewModel.HotkeyOverlayGesture}");
+            }
+        }
+    }
+
+    private static (int Modifiers, int VirtualKey) ParseHotKeyGesture(string? gesture, int defaultMods, int defaultVk)
+    {
+        if (string.IsNullOrWhiteSpace(gesture))
+        {
+            return (defaultMods, defaultVk);
+        }
+
+        var parts = gesture.Split('+', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        var mods = 0;
+        var vk = 0;
+        foreach (var part in parts)
+        {
+            if (part.Equals("Ctrl", StringComparison.OrdinalIgnoreCase) || part.Equals("Control", StringComparison.OrdinalIgnoreCase))
+            {
+                mods |= ModControl;
+            }
+            else if (part.Equals("Alt", StringComparison.OrdinalIgnoreCase))
+            {
+                mods |= ModAlt;
+            }
+            else if (part.Equals("Shift", StringComparison.OrdinalIgnoreCase))
+            {
+                mods |= ModShift;
+            }
+            else if (part.Length == 1 && char.IsLetterOrDigit(part[0]))
+            {
+                vk = char.ToUpperInvariant(part[0]);
+            }
+            else if (Enum.TryParse<Key>(part, ignoreCase: true, out var parsedKey))
+            {
+                vk = KeyInterop.VirtualKeyFromKey(parsedKey);
+            }
+        }
+
+        return mods != 0 && vk != 0 ? (mods, vk) : (defaultMods, defaultVk);
     }
 
     private void UnregisterHotKeys()
@@ -444,6 +511,15 @@ public partial class MainWindow : Window
 
     private void Minimize_Click(object sender, RoutedEventArgs e) =>
         SystemCommands.MinimizeWindow(this);
+
+    private void StudyReminderStart_Click(object sender, RoutedEventArgs e) =>
+        _viewModel.StartReminderFocus();
+
+    private void StudyReminderBook_Click(object sender, RoutedEventArgs e) =>
+        _viewModel.StartReminderBooking();
+
+    private void StudyReminderMute_Click(object sender, RoutedEventArgs e) =>
+        _viewModel.MuteReminderAppToday();
 
     private void Maximize_Click(object sender, RoutedEventArgs e) => ToggleMaximize();
 

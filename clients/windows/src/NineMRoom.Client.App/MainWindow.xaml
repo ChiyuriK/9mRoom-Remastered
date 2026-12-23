@@ -1033,6 +1033,30 @@
     </Grid>
 
     <!-- ==================== 确认对话框与 Snackbar ==================== -->
+    <!-- ==================== 学习应用自动识别轻提醒 ==================== -->
+    <Border Grid.RowSpan="3"
+            VerticalAlignment="Bottom" HorizontalAlignment="Right"
+            Margin="0,0,28,96" MaxWidth="380" Panel.ZIndex="65"
+            CornerRadius="16" Padding="16,14"
+            Background="{DynamicResource BrushSurfaceContainerHigh}"
+            BorderBrush="{DynamicResource BrushPrimary}" BorderThickness="1.2"
+            Visibility="{Binding IsStudyReminderVisible, Converter={StaticResource BoolToVisibility}}">
+      <StackPanel>
+        <TextBlock Text="学习应用就绪" FontSize="13.5" FontWeight="SemiBold"
+                   Foreground="{DynamicResource BrushPrimary}" />
+        <TextBlock Text="{Binding StudyReminderText}" FontSize="12.5"
+                   Foreground="{DynamicResource BrushOnSurface}" TextWrapping="Wrap" Margin="0,5,0,10" />
+        <WrapPanel>
+          <controls:M3Button Style="{StaticResource M3FilledButton}" Content="开始专注"
+                             Click="StudyReminderStart_Click" Margin="0,0,8,0" />
+          <controls:M3Button Style="{StaticResource M3FilledTonalButton}" Content="预约 15 分钟"
+                             Click="StudyReminderBook_Click" Margin="0,0,8,0" />
+          <controls:M3Button Style="{StaticResource M3TextButtonNeutral}" Content="今日忽略"
+                             Click="StudyReminderMute_Click" />
+        </WrapPanel>
+      </StackPanel>
+    </Border>
+
     <!-- ==================== 应用内气泡通知 ==================== -->
     <controls:ToastHost x:Name="Toasts" Grid.RowSpan="3"
                         VerticalAlignment="Bottom" HorizontalAlignment="Right"

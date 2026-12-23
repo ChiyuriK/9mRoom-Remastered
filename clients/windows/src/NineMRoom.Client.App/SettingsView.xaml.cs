@@ -90,6 +90,47 @@ public partial class SettingsView : UserControl
         ViewModel?.ClearBackgroundImage();
     }
 
+    private async void CreateFriendRoom_Click(object sender, RoutedEventArgs e)
+    {
+        if (ViewModel is null)
+        {
+            return;
+        }
+
+        var code = await ViewModel.CreateAndJoinFriendRoomAsync(FriendRoomNameBox.Text);
+        if (!string.IsNullOrWhiteSpace(code))
+        {
+            FriendRoomNameBox.Text = string.Empty;
+            try { System.Windows.Clipboard.SetText(code); } catch { }
+        }
+    }
+
+    private void GeneratePairingCode_Click(object sender, RoutedEventArgs e)
+    {
+        if (ViewModel is null)
+        {
+            return;
+        }
+
+        var code = ViewModel.GeneratePairingCode();
+        PairingCodeBox.Text = code;
+        try { System.Windows.Clipboard.SetText(code); } catch { }
+        ViewModel.ShowNoticeText("30 秒配对码已生成并复制到剪贴板。");
+    }
+
+    private async void ImportPairingCode_Click(object sender, RoutedEventArgs e)
+    {
+        if (ViewModel is null)
+        {
+            return;
+        }
+
+        if (await ViewModel.ImportPairingCodeAsync(PairingCodeBox.Text))
+        {
+            PairingCodeBox.Text = string.Empty;
+        }
+    }
+
     private void Preset_Checked(object sender, RoutedEventArgs e)
     {
         if (_syncingPreset || ViewModel is null || sender is not RadioButton button)

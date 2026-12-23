@@ -40,6 +40,16 @@ public sealed record SyncBlobPutResponse<T>(
     string UpdatedAt,
     T? ServerPayload);
 
+public sealed record HeatmapDayEntry(
+    string Date,
+    long TotalSeconds,
+    long StudySeconds,
+    int Level);
+
+public sealed record FriendRoomCreated(
+    string Code,
+    string Name);
+
 public sealed class SyncClient
 {
     private const string SyncKeyHeader = "X-Sync-Key";
@@ -131,13 +141,127 @@ public sealed class SyncClient
         response.EnsureSuccessStatusCode();
     }
 
+    public static async Task<HashSet<string>> ProbeCapabilitiesAsync(
+        string serverBase,
+        CancellationToken cancellationToken = default)
+    {
+        var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        try
+        {
+            var url = NormalizeBase(serverBase) + "/healthz";
+            using var response = await Http.GetAsync(url, cancellationToken);
+            if (!response.IsSuccessStatusCode)
+            {
+                return set;
+            }
+
+            var text = await response.Content.ReadAsStringAsync(cancellationToken);
+            using var doc = JsonDocument.Parse(text);
+            if (doc.RootElement.TryGetProperty("capabilities", out var caps) &&
+                caps.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var item in caps.EnumerateArray())
+                {
+                    var s = item.GetString();
+                    if (!string.IsNullOrWhiteSpace(s))
+                    {
+                        set.Add(s);
+                    }
+                }
+            }
+        }
+        catch
+        {
+            // 旧服务端或网络失败时返回空集合，安全降级
+        }
+
+        return set;
+    }
+
+    public static async Task<FriendRoomCreated> CreateFriendRoomAsync(
+        string serverBase,
+        string name,
+        CancellationToken cancellationToken = default)
+    {
+        var url = NormalizeBase(serverBase) + "/api/rooms/create";
+        var body = JsonSerializer.Serialize(new { name = (name ?? string.Empty).Trim() }, Json);
+        using var request = new HttpRequestMessage(HttpMethod.Post, url)
+        {
+            Content = new StringContent(body, Encoding.UTF8, "application/json")
+        };
+        using var response = await Http.SendAsync(request, cancellationToken);
+        var text = await response.Content.ReadAsStringAsync(cancellationToken);
+        if (!response.IsSuccessStatusCode)
+        {
+            var errMsg = $"创建失败 ({(int)response.StatusCode})";
+            try
+            {
+                using var errDoc = JsonDocument.Parse(text);
+                if (errDoc.RootElement.TryGetProperty("message", out var m) && m.ValueKind == JsonValueKind.String)
+                {
+                    errMsg = m.GetString() ?? errMsg;
+                }
+            }
+            catch
+            {
+                // ignore
+            }
+
+            throw new InvalidOperationException(errMsg);
+        }
+
+        using var doc = JsonDocument.Parse(text);
+        var root = doc.RootElement;
+        return new FriendRoomCreated(Str(root, "code"), Str(root, "name"));
+    }
+
+    public static async Task<IReadOnlyList<HeatmapDayEntry>> GetHeatmapAsync(
+        string serverBase,
+        string syncKey,
+        int days = 90,
+        CancellationToken cancellationToken = default)
+    {
+        var clamped = Math.Clamp(days, 7, 90);
+        var url = $"{NormalizeBase(serverBase)}/api/sync/heatmap?days={clamped}";
+        using var request = new HttpRequestMessage(HttpMethod.Get, url);
+        request.Headers.Add(SyncKeyHeader, syncKey.Trim());
+        using var response = await Http.SendAsync(request, cancellationToken);
+        if (response.StatusCode == System.Net.HttpStatusCode.NotFound)
+        {
+            return Array.Empty<HeatmapDayEntry>();
+        }
+
+        response.EnsureSuccessStatusCode();
+        var text = await response.Content.ReadAsStringAsync(cancellationToken);
+        using var doc = JsonDocument.Parse(text);
+        if (!doc.RootElement.TryGetProperty("days", out var daysEl) || daysEl.ValueKind != JsonValueKind.Array)
+        {
+            return Array.Empty<HeatmapDayEntry>();
+        }
+
+        var result = new List<HeatmapDayEntry>();
+        foreach (var item in daysEl.EnumerateArray())
+        {
+            var lvl = item.TryGetProperty("level", out var lvlEl) && lvlEl.ValueKind == JsonValueKind.Number && lvlEl.TryGetInt32(out var l)
+                ? l
+                : 0;
+            result.Add(new HeatmapDayEntry(
+                Str(item, "date"),
+                Long(item, "totalSeconds"),
+                Long(item, "studySeconds"),
+                lvl));
+        }
+
+        return result;
+    }
+
     public static async Task<IReadOnlyList<RemoteUsageDailyEntry>> GetUsageDailyAsync(
         string serverBase,
         string syncKey,
         int days = 7,
         CancellationToken cancellationToken = default)
     {
-        var clamped = Math.Clamp(days, 1, 30);
+        var clamped = Math.Clamp(days, 1, 90);
         var url = $"{NormalizeBase(serverBase)}/api/sync/usage/daily?days={clamped}";
         using var request = new HttpRequestMessage(HttpMethod.Get, url);
         request.Headers.Add(SyncKeyHeader, syncKey.Trim());

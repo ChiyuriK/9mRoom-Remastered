@@ -1,11 +1,26 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using NineMRoom.Client.App.Controls;
 
 namespace NineMRoom.Client.App;
 
 public partial class UsageView : System.Windows.Controls.UserControl
 {
+    private static readonly (string Id, string Label)[] QuickCategories =
+    [
+        ("coding", "编程"),
+        ("writing", "写作"),
+        ("reading", "阅读"),
+        ("meeting", "会议"),
+        ("browsing", "浏览"),
+        ("social", "社交"),
+        ("media", "影音"),
+        ("game", "游戏"),
+        ("life", "生活"),
+        ("other", "其他")
+    ];
+
     public UsageView()
     {
         InitializeComponent();
@@ -16,6 +31,31 @@ public partial class UsageView : System.Windows.Controls.UserControl
     public event Action? OpenAppRulesRequested;
 
     private void OpenAppRules_Click(object sender, RoutedEventArgs e) => OpenAppRulesRequested?.Invoke();
+
+    private void AppCategoryPill_Click(object sender, MouseButtonEventArgs e)
+    {
+        if (ViewModel is null || sender is not FrameworkElement { Tag: UsageAppBarItem item } anchor)
+        {
+            return;
+        }
+
+        var menu = new ContextMenu();
+        foreach (var (id, label) in QuickCategories)
+        {
+            var mi = new MenuItem
+            {
+                Header = string.Equals(id, item.CategoryId, StringComparison.OrdinalIgnoreCase)
+                    ? $"✓ {label}"
+                    : label
+            };
+            mi.Click += (_, _) => ViewModel.QuickSetAppCategory(item.AppId, item.Name, id);
+            menu.Items.Add(mi);
+        }
+
+        menu.PlacementTarget = anchor;
+        menu.IsOpen = true;
+        e.Handled = true;
+    }
 
     private void Refresh_Click(object sender, RoutedEventArgs e)
     {

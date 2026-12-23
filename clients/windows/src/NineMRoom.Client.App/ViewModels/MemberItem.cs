@@ -115,6 +115,7 @@ public sealed class MemberItem : ObservableObject
             if (SetProperty(ref _connectionState, value ?? "online"))
             {
                 OnPropertyChanged(nameof(IsReconnecting));
+                OnPropertyChanged(nameof(IsLocked));
                 OnPropertyChanged(nameof(PresenceLabel));
             }
         }
@@ -122,5 +123,11 @@ public sealed class MemberItem : ObservableObject
 
     public bool IsReconnecting => string.Equals(_connectionState, "reconnecting", StringComparison.Ordinal);
 
-    public string PresenceLabel => IsReconnecting ? "重连中" : (IsOnline ? string.Empty : "离线");
+    public bool IsLocked => string.Equals(_connectionState, "locked", StringComparison.Ordinal);
+
+    public string PresenceLabel => IsLocked
+        ? "🔒 锁定中"
+        : IsReconnecting
+            ? "重连中"
+            : (IsOnline ? string.Empty : "离线");
 }

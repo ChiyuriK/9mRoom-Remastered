@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Sync
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -60,6 +61,7 @@ import androidx.compose.ui.unit.sp
 import com.ninemroom.app.NineRoomApplication
 import com.ninemroom.app.data.AppSettings
 import com.ninemroom.app.data.ForegroundAppReader
+import com.ninemroom.app.data.HeatmapDayEntry
 import com.ninemroom.app.data.LocalUsageDayTotal
 import com.ninemroom.app.data.LocalUsageSummary
 import com.ninemroom.app.data.RemoteUsageDailyEntry
@@ -83,6 +85,7 @@ private data class DisplayCategoryRow(
 private data class DisplayAppRow(
     val appId: String,
     val name: String,
+    val categoryId: String,
     val categoryLabel: String,
     val seconds: Long,
     val ratio: Float,
@@ -155,6 +158,8 @@ fun UsageScreen(
     var localWeek by remember { mutableStateOf<LocalUsageSummary?>(null) }
     var localDayTotals by remember { mutableStateOf<List<LocalUsageDayTotal>>(emptyList()) }
     var remoteEntries by remember { mutableStateOf<List<RemoteUsageDailyEntry>>(emptyList()) }
+    var remoteHeatmap by remember { mutableStateOf<List<HeatmapDayEntry>>(emptyList()) }
+    var pickingAppCategory by remember { mutableStateOf<DisplayAppRow?>(null) }
 
     var syncServerInput by remember { mutableStateOf(settings.syncServerUrl) }
     var syncKeyInput by remember { mutableStateOf(settings.syncKey) }
@@ -220,7 +225,9 @@ fun UsageScreen(
             }
             val entries = syncApi.getUsageDaily(targetServer, key, days = 7)
             val overview = syncApi.getOverview(targetServer, key)
+            val heatmap = runCatching { syncApi.getHeatmap(targetServer, key, days = 90) }.getOrDefault(emptyList())
             remoteEntries = entries
+            remoteHeatmap = heatmap
             val count = overview?.devices?.size ?: 1
             val timeText = SimpleDateFormat("HH:mm:ss", Locale.US).format(Calendar.getInstance().time)
             syncStatus = "已同步 · $count 台设备 · $timeText"
@@ -316,6 +323,7 @@ fun UsageScreen(
             DisplayAppRow(
                 appId = appId,
                 name = info.first,
+                categoryId = info.second,
                 categoryLabel = categoryLabel(info.second),
                 seconds = info.third,
                 ratio = (info.third / maxSec).coerceIn(0f, 1f),
@@ -790,12 +798,15 @@ fun UsageScreen(
                                         Surface(
                                             color = appItem.color.copy(alpha = 0.16f),
                                             shape = RoundedCornerShape(6.dp),
+                                            modifier = Modifier
+                                                .clip(RoundedCornerShape(6.dp))
+                                                .clickable { pickingAppCategory = appItem },
                                         ) {
                                             Text(
-                                                appItem.categoryLabel,
+                                                "${appItem.categoryLabel} ▾",
                                                 style = MaterialTheme.typography.labelSmall,
                                                 color = appItem.color,
-                                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 1.dp),
+                                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                                             )
                                         }
                                     }
@@ -815,6 +826,96 @@ fun UsageScreen(
                                         .height(5.dp)
                                         .clip(RoundedCornerShape(3.dp)),
                                 )
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        // 近 90 天专注热力图
+        item {
+            val heatDays = remember(remoteHeatmap, localDayTotals) {
+                if (remoteHeatmap.isNotEmpty()) {
+                    remoteHeatmap.takeLast(91)
+                } else {
+                    val cal = Calendar.getInstance()
+                    val fmt = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+                    val localMap = localDayTotals.associateBy { it.date }
+                    (90 downTo 0).map { offset ->
+                        val c = (cal.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, -offset) }
+                        val d = fmt.format(c.time)
+                        val sec = localMap[d]?.totalSeconds ?: 0L
+                        val lvl = when {
+                            sec <= 0L -> 0
+                            sec < 1800L -> 1
+                            sec < 5400L -> 2
+                            sec < 10800L -> 3
+                            else -> 4
+                        }
+                        HeatmapDayEntry(d, sec, sec, lvl)
+                    }
+                }
+            }
+            val primaryColor = MaterialTheme.colorScheme.primary
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                ),
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text("专注热力（近 90 天）", style = MaterialTheme.typography.titleMedium)
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(3.dp),
+                        ) {
+                            Text("低", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            listOf(0.14f, 0.32f, 0.55f, 0.78f, 1.0f).forEach { a ->
+                                Box(
+                                    modifier = Modifier
+                                        .size(10.dp)
+                                        .clip(RoundedCornerShape(2.dp))
+                                        .background(if (a < 0.2f) emptyBarColor else primaryColor.copy(alpha = a)),
+                                )
+                            }
+                            Text("高", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                    val weeks = remember(heatDays) { heatDays.chunked(7) }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(3.dp),
+                    ) {
+                        weeks.forEach { week ->
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(3.dp),
+                            ) {
+                                week.forEach { day ->
+                                    val cellColor = when (day.level) {
+                                        1 -> primaryColor.copy(alpha = 0.30f)
+                                        2 -> primaryColor.copy(alpha = 0.55f)
+                                        3 -> primaryColor.copy(alpha = 0.80f)
+                                        4 -> primaryColor
+                                        else -> emptyBarColor
+                                    }
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(12.dp)
+                                            .clip(RoundedCornerShape(2.dp))
+                                            .background(cellColor),
+                                    )
+                                }
                             }
                         }
                     }
@@ -1053,6 +1154,46 @@ fun UsageScreen(
                 }
             }
         }
+    }
+
+    pickingAppCategory?.let { target ->
+        val categoryChoices = listOf(
+            "coding" to "编程",
+            "writing" to "写作",
+            "reading" to "阅读",
+            "meeting" to "会议",
+            "browsing" to "浏览",
+            "social" to "社交",
+            "media" to "影音",
+            "game" to "游戏",
+            "life" to "生活",
+            "other" to "其他",
+        )
+        AlertDialog(
+            onDismissRequest = { pickingAppCategory = null },
+            title = { Text("修改分类：${target.name}") },
+            text = {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    categoryChoices.forEach { (id, label) ->
+                        FilterChip(
+                            selected = target.categoryId.equals(id, ignoreCase = true),
+                            onClick = {
+                                app.appRuleStore.setCategory(target.appId, id)
+                                pickingAppCategory = null
+                                scope.launch { reloadLocal() }
+                            },
+                            label = { Text(label) },
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { pickingAppCategory = null }) { Text("关闭") }
+            },
+        )
     }
 }
 

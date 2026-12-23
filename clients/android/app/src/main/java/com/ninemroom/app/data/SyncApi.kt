@@ -59,6 +59,13 @@ data class SyncBlobPutResult(
     val serverPayload: JSONObject?,
 )
 
+data class HeatmapDayEntry(
+    val date: String,
+    val totalSeconds: Long,
+    val studySeconds: Long,
+    val level: Int,
+)
+
 class SyncApi(
     private val client: OkHttpClient = OkHttpClient.Builder()
         .connectTimeout(10, TimeUnit.SECONDS)
@@ -186,7 +193,7 @@ class SyncApi(
         days: Int = 7,
     ): List<RemoteUsageDailyEntry> = withContext(Dispatchers.IO) {
         val base = ServerAddress.normalize(serverUrl)
-        val clamped = days.coerceIn(1, 30)
+        val clamped = days.coerceIn(1, 90)
         val request = Request.Builder()
             .url("$base/api/sync/usage/daily?days=$clamped")
             .header("X-Sync-Key", syncKey.trim())
@@ -232,6 +239,38 @@ class SyncApi(
                             categories = cats,
                             topApps = apps,
                             updatedAt = obj.optString("updatedAt"),
+                        ),
+                    )
+                }
+            }
+        }
+    }
+
+    suspend fun getHeatmap(
+        serverUrl: String,
+        syncKey: String,
+        days: Int = 90,
+    ): List<HeatmapDayEntry> = withContext(Dispatchers.IO) {
+        val base = ServerAddress.normalize(serverUrl)
+        val clamped = days.coerceIn(7, 90)
+        val request = Request.Builder()
+            .url("$base/api/sync/heatmap?days=$clamped")
+            .header("X-Sync-Key", syncKey.trim())
+            .get()
+            .build()
+        client.newCall(request).execute().use { response ->
+            if (response.code == 404 || !response.isSuccessful) return@withContext emptyList()
+            val json = JSONObject(response.body?.string().orEmpty())
+            val arr = json.optJSONArray("days") ?: return@withContext emptyList()
+            buildList {
+                for (i in 0 until arr.length()) {
+                    val obj = arr.optJSONObject(i) ?: continue
+                    add(
+                        HeatmapDayEntry(
+                            date = obj.optString("date"),
+                            totalSeconds = obj.optLong("totalSeconds", 0L),
+                            studySeconds = obj.optLong("studySeconds", 0L),
+                            level = obj.optInt("level", 0),
                         ),
                     )
                 }

@@ -47,9 +47,10 @@ class PresenceSocket(
         })
     }
 
-    fun sendPresence(mode: String, blocks: JSONArray, focusSecondsToday: Long = 0) {
+    fun sendPresence(mode: String, blocks: JSONArray, focusSecondsToday: Long = 0, locked: Boolean = false) {
         val payload = JSONObject()
             .put("mode", mode)
+            .put("locked", locked)
             .put("focusSecondsToday", focusSecondsToday)
             .put(
                 "status",
@@ -59,6 +60,12 @@ class PresenceSocket(
                     .put("blocks", blocks),
             )
         sendEnvelope("presence.update", payload)
+    }
+
+    fun sendSyncSubscribe(syncKey: String) {
+        val key = syncKey.trim()
+        if (key.isBlank()) return
+        sendEnvelope("sync.subscribe", JSONObject().put("syncKey", key))
     }
 
     fun sendChat(text: String) {

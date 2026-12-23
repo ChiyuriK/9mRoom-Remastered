@@ -222,8 +222,44 @@
 
         <Border Style="{StaticResource M3Divider}" Margin="0,0,0,20" />
 
+        <!-- 近 90 天专注热力图 -->
+        <StackPanel Margin="0,0,0,24">
+          <Grid Margin="0,0,0,10">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Text="专注热力（近 90 天）" Style="{StaticResource SectionTitle}" />
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+              <TextBlock Text="低" Style="{StaticResource ItemSupporting}" FontSize="11" Margin="0,0,6,0" />
+              <Border Width="10" Height="10" CornerRadius="2" Background="#1E8899AA" Margin="0,0,3,0" />
+              <Border Width="10" Height="10" CornerRadius="2" Background="#4D4F8CFF" Margin="0,0,3,0" />
+              <Border Width="10" Height="10" CornerRadius="2" Background="#8C4F8CFF" Margin="0,0,3,0" />
+              <Border Width="10" Height="10" CornerRadius="2" Background="#C84F8CFF" Margin="0,0,3,0" />
+              <Border Width="10" Height="10" CornerRadius="2" Background="#FF4F8CFF" Margin="0,0,6,0" />
+              <TextBlock Text="高" Style="{StaticResource ItemSupporting}" FontSize="11" />
+            </StackPanel>
+          </Grid>
+          <Border Style="{StaticResource M3CardFilled}" Padding="14,12">
+            <ItemsControl ItemsSource="{Binding HeatmapCells}">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate>
+                  <UniformGrid Columns="13" Rows="7" />
+                </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Border Height="14" Margin="2" CornerRadius="3"
+                          Background="{Binding FillBrush}"
+                          ToolTip="{Binding ToolTipText}" />
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </Border>
+        </StackPanel>
+
         <!-- 应用使用排行 -->
-        <TextBlock Text="应用排行（Top 15）" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
+        <TextBlock Text="应用排行（Top 15 · 点击分类标签可快速修正）" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
         <ItemsControl ItemsSource="{Binding AppItems}" Margin="0,0,0,24">
           <ItemsControl.ItemTemplate>
             <DataTemplate>
@@ -233,15 +269,24 @@
                     <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
                   </Grid.ColumnDefinitions>
                   <Ellipse Width="8" Height="8" Fill="{Binding AccentBrush}"
                            VerticalAlignment="Center" Margin="0,0,8,0" />
-                  <StackPanel Grid.Column="1" Orientation="Horizontal">
-                    <TextBlock Text="{Binding Name}" Style="{StaticResource ValueText}" />
-                    <TextBlock Text="{Binding CategoryName}" Style="{StaticResource ItemSupporting}"
-                               Margin="8,0,0,0" VerticalAlignment="Center" />
-                  </StackPanel>
-                  <TextBlock Grid.Column="2" Text="{Binding DurationText}" Style="{StaticResource ItemSupporting}" />
+                  <TextBlock Grid.Column="1" Text="{Binding Name}" Style="{StaticResource ValueText}"
+                             VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                  <Border Grid.Column="2" CornerRadius="8" Padding="8,2" Margin="8,0,10,0"
+                          Background="{DynamicResource BrushSurfaceContainerHigh}"
+                          BorderBrush="{DynamicResource BrushOutlineVariant}" BorderThickness="1"
+                          Cursor="Hand"
+                          Tag="{Binding}"
+                          MouseLeftButtonUp="AppCategoryPill_Click"
+                          ToolTip="点击切换该应用分类">
+                    <TextBlock Text="{Binding CategoryName}" FontSize="11"
+                               Foreground="{DynamicResource BrushPrimary}" />
+                  </Border>
+                  <TextBlock Grid.Column="3" Text="{Binding DurationText}" Style="{StaticResource ItemSupporting}"
+                             VerticalAlignment="Center" />
                 </Grid>
                 <ProgressBar Value="{Binding Percent, Mode=OneWay}" Maximum="100" Height="5"
                              Foreground="{Binding AccentBrush}" />

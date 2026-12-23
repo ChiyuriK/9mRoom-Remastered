@@ -226,7 +226,7 @@ public sealed class UsageDatabase
 
     public IReadOnlyList<UsageDayTotal> GetDailyTotals(DateOnly endDate, int days = 7)
     {
-        var clamped = Math.Clamp(days, 1, 30);
+        var clamped = Math.Clamp(days, 1, 91);
         var startDate = endDate.AddDays(-(clamped - 1));
         var map = new Dictionary<string, long>(StringComparer.Ordinal);
 
@@ -258,6 +258,66 @@ public sealed class UsageDatabase
         }
 
         return result;
+    }
+
+    public IReadOnlyList<(string Date, long TotalSeconds, long StudySeconds)> GetDailyStudyTotals(DateOnly endDate, int days = 90)
+    {
+        var clamped = Math.Clamp(days, 7, 91);
+        var startDate = endDate.AddDays(-(clamped - 1));
+        var map = new Dictionary<string, (long Total, long Study)>(StringComparer.Ordinal);
+
+        lock (_sync)
+        {
+            using var connection = Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = """
+                SELECT date,
+                       SUM(duration_sec) AS total_sec,
+                       SUM(CASE WHEN LOWER(category) IN ('coding', 'writing', 'reading', 'meeting', 'study') THEN duration_sec ELSE 0 END) AS study_sec
+                FROM usage_sessions
+                WHERE date >= $start AND date <= $end
+                GROUP BY date
+                """;
+            command.Parameters.AddWithValue("$start", startDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+            command.Parameters.AddWithValue("$end", endDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+
+            using var reader = command.ExecuteReader();
+            while (reader.Read())
+            {
+                var d = reader.GetString(0);
+                var t = reader.IsDBNull(1) ? 0L : reader.GetInt64(1);
+                var s = reader.IsDBNull(2) ? 0L : reader.GetInt64(2);
+                map[d] = (t, s);
+            }
+        }
+
+        var result = new List<(string, long, long)>(clamped);
+        for (var i = 0; i < clamped; i++)
+        {
+            var key = startDate.AddDays(i).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            var entry = map.TryGetValue(key, out var v) ? v : (Total: 0L, Study: 0L);
+            result.Add((key, entry.Item1, entry.Item2));
+        }
+
+        return result;
+    }
+
+    public void UpdateAppCategory(string appId, string category)
+    {
+        if (string.IsNullOrWhiteSpace(appId) || string.IsNullOrWhiteSpace(category))
+        {
+            return;
+        }
+
+        lock (_sync)
+        {
+            using var connection = Open();
+            using var command = connection.CreateCommand();
+            command.CommandText = "UPDATE usage_sessions SET category = $cat WHERE LOWER(app_id) = LOWER($appId)";
+            command.Parameters.AddWithValue("$cat", category.Trim());
+            command.Parameters.AddWithValue("$appId", appId.Trim());
+            command.ExecuteNonQuery();
+        }
     }
 
     public long QueryRangeSeconds(long startTs, long endTs, Func<UsageSessionRecord, bool> predicate)
