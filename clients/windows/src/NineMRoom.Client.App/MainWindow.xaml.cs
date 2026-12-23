@@ -705,13 +705,11 @@ public partial class MainWindow : Window
             menu.Items.Add(item);
         }
 
-        AddModeItem("自动（按空闲判断）", "auto");
+        AddModeItem("自动在线", "auto");
         AddModeItem("专注中", "focusing");
         AddModeItem("休息中", "break");
         AddModeItem("暂时离开", "away");
         AddModeItem("隐身", "invisible");
-        menu.Items.Add(new Separator());
-        menu.Items.Add(new MenuItem { Header = $"版本 {_viewModel.VersionText}", IsEnabled = false });
         menu.IsOpen = true;
     }
 
