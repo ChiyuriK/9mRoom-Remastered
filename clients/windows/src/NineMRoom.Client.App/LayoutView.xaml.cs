@@ -33,6 +33,38 @@ public partial class LayoutView : UserControl
 
     private MainViewModel? ViewModel => DataContext as MainViewModel;
 
+    public event Action? BackRequested;
+
+    private void Back_Click(object sender, RoutedEventArgs e) => BackRequested?.Invoke();
+
+    private void InsertPlaceholder_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { Tag: string placeholder } button)
+        {
+            var container = FindAncestor<Border>(button);
+            if (container?.DataContext is StatusBlockItem item)
+            {
+                item.AppendPlaceholder(placeholder);
+                return;
+            }
+
+            if (button.DataContext is string)
+            {
+                var parent = VisualTreeHelper.GetParent(button);
+                while (parent is not null)
+                {
+                    if (parent is FrameworkElement { DataContext: StatusBlockItem block })
+                    {
+                        block.AppendPlaceholder(placeholder);
+                        return;
+                    }
+
+                    parent = VisualTreeHelper.GetParent(parent);
+                }
+            }
+        }
+    }
+
     private void AddBlock_Click(object sender, RoutedEventArgs e)
     {
         if (sender is FrameworkElement { Tag: string type })

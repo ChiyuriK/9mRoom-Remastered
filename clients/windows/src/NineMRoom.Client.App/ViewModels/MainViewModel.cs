@@ -191,6 +191,15 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             Usage.Database,
             SampleCurrentUsage,
             () => _settings.GetEffectiveSyncServerBase());
+        Discipline.PropertyChanged += (_, args) =>
+        {
+            if (args.PropertyName is nameof(DisciplineViewModel.HasActiveSession)
+                or nameof(DisciplineViewModel.ActiveCountdownText)
+                or nameof(DisciplineViewModel.ActivePhaseBadge))
+            {
+                NotifyMiniTimerChanged();
+            }
+        };
         Discipline.SystemNotificationRequested += (title, body) => NotifySystem(title, body);
         Discipline.ToastRequested += (title, body, kind) => NotifyToast(title, body, kind);
         Discipline.StatusChanged += () => Refresh();
@@ -1328,6 +1337,57 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     }
 
     public bool IsTimerRunning => _timerRunning;
+
+    private bool _isRoomChatOpen = true;
+
+    public bool IsRoomChatOpen
+    {
+        get => _isRoomChatOpen;
+        set
+        {
+            if (SetProperty(ref _isRoomChatOpen, value))
+            {
+                OnPropertyChanged(nameof(RoomChatToggleText));
+            }
+        }
+    }
+
+    public string RoomChatToggleText => _isRoomChatOpen ? "收起动态" : "展开动态";
+
+    public bool IsMiniTimerVisible =>
+        _timerRunning || Discipline.HasActiveSession;
+
+    public bool IsMiniTimerBreak =>
+        (_timerRunning && _timerPhase == "break") ||
+        (!_timerRunning && Discipline.HasActiveSession &&
+         Discipline.ActivePhaseBadge.Contains("预约", StringComparison.Ordinal));
+
+    public string MiniTimerStateText =>
+        _timerRunning
+            ? (_timerPhase == "break" ? "休息中" : "专注中")
+            : (Discipline.ActivePhaseBadge.Contains("预约", StringComparison.Ordinal) ? "预约中" : "专注中");
+
+    public string MiniTimerRemainingText =>
+        _timerRunning
+            ? _timerText
+            : Discipline.ActiveCountdownText;
+
+    public string CompactModeText => _manualMode switch
+    {
+        "focusing" => "专注中",
+        "break" => "休息中",
+        "away" => "离开",
+        "invisible" => "隐身",
+        _ => "自动在线"
+    };
+
+    private void NotifyMiniTimerChanged()
+    {
+        OnPropertyChanged(nameof(IsMiniTimerVisible));
+        OnPropertyChanged(nameof(IsMiniTimerBreak));
+        OnPropertyChanged(nameof(MiniTimerStateText));
+        OnPropertyChanged(nameof(MiniTimerRemainingText));
+    }
 
     public string ManualMode => _manualMode;
 
@@ -2592,16 +2652,20 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                 }
 
                 TimerText = "时间到";
+                NotifyMiniTimerChanged();
                 _ = _client?.SendNowAsync();
             }
             else
             {
                 _timerRemainingMs = remaining;
                 TimerText = FormatRemaining(remaining);
+                NotifyMiniTimerChanged();
             }
 
             return;
         }
+
+        NotifyMiniTimerChanged();
 
         if (_timerRemainingMs > 0 && _timerRemainingMs < PhaseMinutes * 60_000L)
         {
@@ -2628,6 +2692,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         _manualMode = mode;
         OnPropertyChanged(nameof(ManualMode));
         OnPropertyChanged(nameof(ManualModeText));
+        OnPropertyChanged(nameof(CompactModeText));
 
         if (_client is not null)
         {

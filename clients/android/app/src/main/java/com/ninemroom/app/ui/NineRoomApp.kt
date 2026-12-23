@@ -16,6 +16,8 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -86,6 +88,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.ninemroom.app.NineRoomApplication
 import com.ninemroom.app.R
 import com.ninemroom.app.RoomViewModel
 import com.ninemroom.app.data.AppIconSwitcher
@@ -116,7 +119,7 @@ enum class Destination(
     val label: String,
     val icon: ImageVector,
 ) {
-    Home("home", "自习", Icons.Outlined.Home),
+    Home("home", "自习室", Icons.Outlined.Home),
     Focus("focus", "专注", Icons.Outlined.Timer),
     Usage("usage", "统计", Icons.Outlined.BarChart),
     Todo("todo", "待办", Icons.Outlined.Checklist),
@@ -128,7 +131,8 @@ enum class Destination(
 }
 
 private val navDestinations = Destination.entries.filter {
-    it != Destination.Apps &&
+    it != Destination.Room &&
+        it != Destination.Apps &&
         it != Destination.Categories &&
         it != Destination.SyncList
 }
@@ -262,6 +266,9 @@ fun NineRoomApp(
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val clipboard = LocalClipboardManager.current
+    val app = remember { context.applicationContext as NineRoomApplication }
+    val focusTimerState by app.focusTimer.state.collectAsStateWithLifecycle()
+    val ctdpState by app.disciplineStore.ctdp.collectAsStateWithLifecycle()
     var activeAppIcon by remember { mutableStateOf(AppIconSwitcher.current(context)) }
     var bgPath by remember { mutableStateOf(appSettings.backgroundImagePath) }
     var bgOpacity by remember { mutableStateOf(appSettings.backgroundOpacity) }
@@ -343,6 +350,35 @@ fun NineRoomApp(
                             }
                         },
                         actions = {
+                            val activeCtdp = ctdpState.activeSession
+                            val showMiniTimer = focusTimerState.running || activeCtdp != null
+                            if (showMiniTimer) {
+                                val isBreak = if (focusTimerState.running) {
+                                    focusTimerState.isBreak
+                                } else {
+                                    activeCtdp?.phase == "booking"
+                                }
+                                val timerLabel = if (focusTimerState.running) {
+                                    if (focusTimerState.isBreak) "休息中" else "专注中"
+                                } else {
+                                    if (activeCtdp?.phase == "booking") "预约中" else "专注中"
+                                }
+                                val remSec = if (focusTimerState.running) {
+                                    focusTimerState.remainingSeconds.coerceAtLeast(0)
+                                } else {
+                                    val nowMs = System.currentTimeMillis()
+                                    val targetMs = (activeCtdp?.startedAt ?: nowMs) +
+                                        ((activeCtdp?.durationMinutes ?: 25) * 60_000L)
+                                    (((targetMs - nowMs) / 1000L).coerceAtLeast(0L)).toInt()
+                                }
+                                val timeText = "%02d:%02d".format(remSec / 60, remSec % 60)
+                                MiniTimerPill(
+                                    stateLabel = timerLabel,
+                                    timeText = timeText,
+                                    isBreak = isBreak,
+                                    onClick = { navigate(Destination.Focus) },
+                                )
+                            }
                             ConnectionPill(state.status, state.onlineCount)
                         },
                         colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
@@ -441,29 +477,66 @@ fun NineRoomApp(
                     },
                 ) {
                     composable(Destination.Home.route) {
-                        HomeScreen(
-                            roomName = state.roomName,
-                            roomCode = state.roomCode,
-                            members = state.members,
-                            selfId = state.selfId,
-                            selfMode = state.selfMode,
-                            currentTodo = state.currentTodo,
-                            onCopyRoomCode = {
-                                if (state.roomCode.isNotBlank()) {
-                                    clipboard.setText(AnnotatedString(state.roomCode))
-                                    scope.launch {
-                                        snackbar.showSnackbar("房间码已复制：${state.roomCode}")
-                                    }
-                                }
-                            },
-                            onModeChange = roomViewModel::setMode,
-                            onEditStatus = {
-                                navController.navigate(Destination.SyncList.route)
-                            },
-                            onPoke = roomViewModel::sendPoke,
-                            onChangeAvatar = { avatarPicker.launch("image/*") },
-                            onTimerChanged = roomViewModel::refreshPresence,
-                        )
+                        var roomSubTab by rememberSaveable { mutableStateOf("seats") }
+                        Column(modifier = Modifier.fillMaxSize()) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                FilterChip(
+                                    selected = roomSubTab == "seats",
+                                    onClick = { roomSubTab = "seats" },
+                                    label = { Text("席位与状态") },
+                                )
+                                FilterChip(
+                                    selected = roomSubTab == "chat",
+                                    onClick = { roomSubTab = "chat" },
+                                    label = {
+                                        Text(
+                                            if (state.chat.isEmpty()) "聊天与动态"
+                                            else "聊天与动态 (${state.chat.size})",
+                                        )
+                                    },
+                                )
+                            }
+                            if (roomSubTab == "seats") {
+                                HomeScreen(
+                                    roomName = state.roomName,
+                                    roomCode = state.roomCode,
+                                    members = state.members,
+                                    selfId = state.selfId,
+                                    selfMode = state.selfMode,
+                                    currentTodo = state.currentTodo,
+                                    onCopyRoomCode = {
+                                        if (state.roomCode.isNotBlank()) {
+                                            clipboard.setText(AnnotatedString(state.roomCode))
+                                            scope.launch {
+                                                snackbar.showSnackbar("房间码已复制：${state.roomCode}")
+                                            }
+                                        }
+                                    },
+                                    onModeChange = roomViewModel::setMode,
+                                    onEditStatus = {
+                                        navController.navigate(Destination.SyncList.route)
+                                    },
+                                    onPoke = roomViewModel::sendPoke,
+                                    onChangeAvatar = { avatarPicker.launch("image/*") },
+                                    onTimerChanged = roomViewModel::refreshPresence,
+                                )
+                            } else {
+                                RoomScreen(
+                                    roomName = state.roomName,
+                                    members = state.members,
+                                    selfId = state.selfId,
+                                    chat = state.chat,
+                                    logs = state.logs,
+                                    onSendChat = roomViewModel::sendChat,
+                                    onPoke = roomViewModel::sendPoke,
+                                    onChangeAvatar = { avatarPicker.launch("image/*") },
+                                )
+                            }
+                        }
                     }
                     composable(Destination.Focus.route) {
                         var focusSubTab by rememberSaveable { mutableStateOf("pomodoro") }
@@ -689,6 +762,48 @@ fun NineRoomApp(
                 availableUpdate = null
             },
         )
+    }
+}
+
+@Composable
+private fun MiniTimerPill(
+    stateLabel: String,
+    timeText: String,
+    isBreak: Boolean,
+    onClick: () -> Unit,
+) {
+    val container = if (isBreak) {
+        MaterialTheme.colorScheme.tertiaryContainer
+    } else {
+        MaterialTheme.colorScheme.primaryContainer
+    }
+    val content = if (isBreak) {
+        MaterialTheme.colorScheme.onTertiaryContainer
+    } else {
+        MaterialTheme.colorScheme.onPrimaryContainer
+    }
+    Surface(
+        shape = MaterialTheme.shapes.extraLarge,
+        color = container,
+        contentColor = content,
+        modifier = Modifier
+            .padding(end = 6.dp)
+            .clip(MaterialTheme.shapes.extraLarge)
+            .clickable(onClick = onClick),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Surface(
+                shape = MaterialTheme.shapes.extraLarge,
+                color = if (isBreak) MaterialTheme.colorScheme.tertiary else MaterialTheme.colorScheme.primary,
+                modifier = Modifier
+                    .padding(end = 5.dp)
+                    .size(6.dp),
+            ) {}
+            Text("$stateLabel $timeText", style = MaterialTheme.typography.labelMedium)
+        }
     }
 }
 

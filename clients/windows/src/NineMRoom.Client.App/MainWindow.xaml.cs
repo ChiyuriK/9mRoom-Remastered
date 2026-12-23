@@ -64,6 +64,19 @@ public partial class MainWindow : Window
         DataContext = _viewModel;
         _viewModel.PropertyChanged += ViewModel_PropertyChanged;
 
+        LayoutPage.BackRequested += () =>
+        {
+            NavRail.SelectedIndex = 0;
+            ShowPage(RoomPage);
+        };
+        UsagePage.OpenAppRulesRequested += () => ShowPage(AppPage);
+        AppPage.BackRequested += () =>
+        {
+            NavRail.SelectedIndex = 2;
+            _viewModel.Usage.Refresh();
+            ShowPage(UsagePage);
+        };
+
         _tray = new TrayIcon(_settings.AppIcon);
         AppIconService.ApplyToWindow(this, _viewModel.AppIconMode);
         _viewModel.AppIconChanged += iconId =>
@@ -510,6 +523,80 @@ public partial class MainWindow : Window
 
     // ==================== 导航 ====================
 
+    private void MiniTimerPill_Click(object sender, RoutedEventArgs e)
+    {
+        NavRail.SelectedIndex = 1;
+        ShowPage(FocusHubPage);
+    }
+
+    private void OpenLayout_Click(object sender, RoutedEventArgs e) => ShowPage(LayoutPage);
+
+    private void ToggleRoomChat_Click(object sender, RoutedEventArgs e)
+    {
+        if (_viewModel is not null)
+        {
+            _viewModel.IsRoomChatOpen = !_viewModel.IsRoomChatOpen;
+        }
+    }
+
+    private void RightPane_Checked(object sender, RoutedEventArgs e)
+    {
+        if (ChatTabContent is null || LogTabContent is null)
+        {
+            return;
+        }
+
+        var showChat = ReferenceEquals(sender, RightChatBtn);
+        ChatTabContent.Visibility = showChat ? Visibility.Visible : Visibility.Collapsed;
+        LogTabContent.Visibility = showChat ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    private void FocusSub_Checked(object sender, RoutedEventArgs e)
+    {
+        if (FocusPage is null || DisciplinePage is null)
+        {
+            return;
+        }
+
+        var showDiscipline = ReferenceEquals(sender, FocusSubDiscipline);
+        FocusPage.Visibility = showDiscipline ? Visibility.Collapsed : Visibility.Visible;
+        DisciplinePage.Visibility = showDiscipline ? Visibility.Visible : Visibility.Collapsed;
+        if (showDiscipline)
+        {
+            _viewModel?.Discipline.RefreshAll();
+        }
+    }
+
+    private void ProfileCard_Click(object sender, RoutedEventArgs e)
+    {
+        var menu = new ContextMenu
+        {
+            PlacementTarget = ProfileCardButton,
+            Placement = System.Windows.Controls.Primitives.PlacementMode.Top
+        };
+
+        void AddModeItem(string header, string mode)
+        {
+            var item = new MenuItem
+            {
+                Header = header,
+                IsCheckable = true,
+                IsChecked = string.Equals(_viewModel.ManualMode, mode, StringComparison.Ordinal)
+            };
+            item.Click += (_, _) => _viewModel.SetManualMode(mode);
+            menu.Items.Add(item);
+        }
+
+        AddModeItem("自动（按空闲判断）", "auto");
+        AddModeItem("专注中", "focusing");
+        AddModeItem("休息中", "break");
+        AddModeItem("暂时离开", "away");
+        AddModeItem("隐身", "invisible");
+        menu.Items.Add(new Separator());
+        menu.Items.Add(new MenuItem { Header = $"版本 {_viewModel.VersionText}", IsEnabled = false });
+        menu.IsOpen = true;
+    }
+
     private void NavRail_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (NavRail.SelectedItem is not Controls.NavDestination destination)
@@ -519,12 +606,9 @@ public partial class MainWindow : Window
 
         UIElement? target = destination.Tag switch
         {
-            "focus" => FocusPage,
-            "discipline" => DisciplinePage,
+            "focus" => FocusHubPage,
             "usage" => UsagePage,
             "todo" => TodoPage,
-            "layout" => LayoutPage,
-            "apps" => AppPage,
             "settings" => SettingsPage,
             _ => RoomPage
         };
@@ -537,7 +621,7 @@ public partial class MainWindow : Window
         {
             _viewModel?.Usage.Refresh();
         }
-        else if (ReferenceEquals(target, DisciplinePage))
+        else if (ReferenceEquals(target, FocusHubPage) && FocusSubDiscipline?.IsChecked == true)
         {
             _viewModel?.Discipline.RefreshAll();
         }
@@ -547,7 +631,7 @@ public partial class MainWindow : Window
 
     private void ShowPage(UIElement page)
     {
-        if (RoomPage is null || FocusPage is null || DisciplinePage is null || UsagePage is null || TodoPage is null ||
+        if (RoomPage is null || FocusHubPage is null || UsagePage is null || TodoPage is null ||
             LayoutPage is null || AppPage is null || SettingsPage is null)
         {
             return;
@@ -564,7 +648,7 @@ public partial class MainWindow : Window
         if (previous is null)
         {
             // 首次切换时把其他页面全部收起，避免旧页面残留在窗口里。
-            foreach (var candidate in new UIElement[] { RoomPage, FocusPage, DisciplinePage, UsagePage, TodoPage, LayoutPage, AppPage, SettingsPage })
+            foreach (var candidate in new UIElement[] { RoomPage, FocusHubPage, UsagePage, TodoPage, LayoutPage, AppPage, SettingsPage })
             {
                 if (!ReferenceEquals(candidate, page))
                 {
@@ -628,19 +712,18 @@ public partial class MainWindow : Window
 
     private void RoomTabs_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (StateTabContent is null || RoomTabContent is null ||
-            LogTabContent is null || ChatTabContent is null || RoomTabHost is null)
+        if (StateTabContent is null || RoomTabContent is null || RoomTabHost is null)
         {
             return;
         }
 
-        var index = Math.Clamp(RoomTabs.SelectedIndex, 0, 3);
+        var index = Math.Clamp(RoomTabs.SelectedIndex, 0, 1);
         if (index == _roomTabIndex)
         {
             return;
         }
 
-        var pages = new UIElement[] { StateTabContent, RoomTabContent, LogTabContent, ChatTabContent };
+        var pages = new UIElement[] { StateTabContent, RoomTabContent };
         var previousIndex = _roomTabIndex;
         _roomTabIndex = index;
         var oldPage = pages[previousIndex];

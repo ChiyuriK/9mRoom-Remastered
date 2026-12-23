@@ -28,7 +28,10 @@
                    Style="{StaticResource PageSupporting}" TextWrapping="Wrap" />
       </StackPanel>
       <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="16,0,0,0">
+        <controls:M3Button Style="{StaticResource M3OutlinedButton}" Content="应用规则"
+                           Click="OpenAppRules_Click" />
         <controls:M3Button Style="{StaticResource M3OutlinedButton}" Content="刷新"
+                           Margin="8,0,0,0"
                            Click="Refresh_Click" />
         <controls:M3Button Style="{StaticResource M3FilledTonalButton}" Content="立即同步"
                            Margin="8,0,0,0"

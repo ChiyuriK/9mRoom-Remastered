@@ -92,33 +92,74 @@
           </Border>
         </StackPanel>
 
-        <!-- 持久状态：已连接 · N 人在线 / 正在重连… / 未连接。不使用 Snackbar。 -->
-        <Border Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center"
-                Margin="0,0,14,0" CornerRadius="999" Padding="12,5"
-                Background="{DynamicResource BrushSurfaceContainerLow}"
-                BorderBrush="{DynamicResource BrushOutlineVariant}" BorderThickness="1"
-                ToolTip="连接状态会持续显示，直到连接状态真实改变。">
-          <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-            <Ellipse Width="8" Height="8" VerticalAlignment="Center">
-              <Ellipse.Style>
-                <Style TargetType="Ellipse">
-                  <Setter Property="Fill" Value="{DynamicResource BrushStatusOffline}" />
-                  <Style.Triggers>
-                    <DataTrigger Binding="{Binding ConnectionState}" Value="connected">
-                      <Setter Property="Fill" Value="{DynamicResource BrushStatusFocus}" />
-                    </DataTrigger>
-                    <DataTrigger Binding="{Binding ConnectionState}" Value="reconnecting">
-                      <Setter Property="Fill" Value="{DynamicResource BrushStatusBreak}" />
-                    </DataTrigger>
-                  </Style.Triggers>
-                </Style>
-              </Ellipse.Style>
-            </Ellipse>
-            <TextBlock Text="{Binding ConnectionText}" Style="{DynamicResource M3BodySmall}"
-                       Foreground="{DynamicResource BrushOnSurfaceVariant}"
-                       VerticalAlignment="Center" Margin="8,0,0,0" />
-          </StackPanel>
-        </Border>
+        <!-- 顶栏中心：全局迷你计时胶囊（专注/休息运行中自动显现，点击直达专注页） -->
+        <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,14,0">
+          <Button Click="MiniTimerPill_Click"
+                  Cursor="Hand"
+                  Margin="0,0,10,0"
+                  Padding="0"
+                  Background="Transparent"
+                  BorderThickness="0"
+                  ToolTip="点击直达专注页"
+                  Visibility="{Binding IsMiniTimerVisible, Converter={StaticResource BoolToVisibility}}">
+            <Button.Template>
+              <ControlTemplate TargetType="Button">
+                <Border CornerRadius="999" Padding="12,5"
+                        Background="{DynamicResource BrushPrimaryContainer}"
+                        BorderBrush="{DynamicResource BrushOutlineVariant}" BorderThickness="1">
+                  <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <Ellipse Width="7" Height="7" VerticalAlignment="Center">
+                      <Ellipse.Style>
+                        <Style TargetType="Ellipse">
+                          <Setter Property="Fill" Value="{DynamicResource BrushPrimary}" />
+                          <Style.Triggers>
+                            <DataTrigger Binding="{Binding IsMiniTimerBreak}" Value="True">
+                              <Setter Property="Fill" Value="{DynamicResource BrushStatusBreak}" />
+                            </DataTrigger>
+                          </Style.Triggers>
+                        </Style>
+                      </Ellipse.Style>
+                    </Ellipse>
+                    <TextBlock Text="{Binding MiniTimerStateText}" FontSize="12.5" FontWeight="SemiBold"
+                               Foreground="{DynamicResource BrushOnPrimaryContainer}"
+                               VerticalAlignment="Center" Margin="7,0,6,0" />
+                    <TextBlock Text="{Binding MiniTimerRemainingText}" FontSize="12.5" FontWeight="SemiBold"
+                               FontFamily="{StaticResource FontMono}"
+                               Foreground="{DynamicResource BrushOnPrimaryContainer}"
+                               VerticalAlignment="Center" />
+                  </StackPanel>
+                </Border>
+              </ControlTemplate>
+            </Button.Template>
+          </Button>
+
+          <!-- 持久状态：已连接 · N 人在线 / 正在重连… / 未连接。不使用 Snackbar。 -->
+          <Border CornerRadius="999" Padding="12,5"
+                  Background="{DynamicResource BrushSurfaceContainerLow}"
+                  BorderBrush="{DynamicResource BrushOutlineVariant}" BorderThickness="1"
+                  ToolTip="连接状态会持续显示，直到连接状态真实改变。">
+            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+              <Ellipse Width="8" Height="8" VerticalAlignment="Center">
+                <Ellipse.Style>
+                  <Style TargetType="Ellipse">
+                    <Setter Property="Fill" Value="{DynamicResource BrushStatusOffline}" />
+                    <Style.Triggers>
+                      <DataTrigger Binding="{Binding ConnectionState}" Value="connected">
+                        <Setter Property="Fill" Value="{DynamicResource BrushStatusFocus}" />
+                      </DataTrigger>
+                      <DataTrigger Binding="{Binding ConnectionState}" Value="reconnecting">
+                        <Setter Property="Fill" Value="{DynamicResource BrushStatusBreak}" />
+                      </DataTrigger>
+                    </Style.Triggers>
+                  </Style>
+                </Ellipse.Style>
+              </Ellipse>
+              <TextBlock Text="{Binding ConnectionText}" Style="{DynamicResource M3BodySmall}"
+                         Foreground="{DynamicResource BrushOnSurfaceVariant}"
+                         VerticalAlignment="Center" Margin="8,0,0,0" />
+            </StackPanel>
+          </Border>
+        </StackPanel>
 
         <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,8,0">
           <controls:M3Button x:Name="OverflowButton"
@@ -210,45 +251,123 @@
                                  AutomationProperties.Name="主导航">
           <controls:NavigationRail.ItemsSource>
             <x:Array Type="{x:Type controls:NavDestination}">
-              <controls:NavDestination Label="自习" Tag="room" Glyph="HomeOutline" AutomationName="自习" />
+              <controls:NavDestination Label="自习室" Tag="room" Glyph="HomeOutline" AutomationName="自习室" />
               <controls:NavDestination Label="专注" Tag="focus" Glyph="TimerOutline" AutomationName="专注" />
-              <controls:NavDestination Label="自律" Tag="discipline" Glyph="ShieldCheckOutline" AutomationName="自律" />
               <controls:NavDestination Label="统计" Tag="usage" Glyph="ChartBoxOutline" AutomationName="统计" />
               <controls:NavDestination Label="待办" Tag="todo" Glyph="FormatListChecks" AutomationName="待办" />
-              <controls:NavDestination Label="状态" Tag="layout" Glyph="ViewDashboardOutline" AutomationName="状态" />
-              <controls:NavDestination Label="应用" Tag="apps" Glyph="Apps" AutomationName="应用" />
               <controls:NavDestination Label="设置" Tag="settings" Glyph="CogOutline" AutomationName="设置" />
             </x:Array>
           </controls:NavigationRail.ItemsSource>
         </controls:NavigationRail>
 
+        <!-- 左下角：个人微型名片卡（点击快捷切在线模式） -->
         <Border Grid.Row="1" Background="{DynamicResource BrushSurfaceContainerLow}"
-                BorderBrush="{DynamicResource BrushOutlineVariant}" BorderThickness="0,0,1,0"
-                Padding="16,10">
-          <TextBlock Foreground="{DynamicResource BrushOnSurfaceVariant}"
-                     TextTrimming="CharacterEllipsis">
-            <TextBlock.Style>
-              <Style TargetType="TextBlock" BasedOn="{StaticResource M3BodySmall}">
-                <Setter Property="Text" Value="{Binding VersionText, StringFormat=版本 {0}}" />
-                <Setter Property="Foreground" Value="{DynamicResource BrushOnSurfaceVariant}" />
-                <Style.Triggers>
-                  <DataTrigger Binding="{Binding IsCollapsed, ElementName=NavRail}" Value="True">
-                    <Setter Property="Text" Value="{Binding VersionText}" />
-                    <Setter Property="HorizontalAlignment" Value="Center" />
-                  </DataTrigger>
-                </Style.Triggers>
-              </Style>
-            </TextBlock.Style>
-          </TextBlock>
+                BorderBrush="{DynamicResource BrushOutlineVariant}" BorderThickness="0,1,1,0"
+                Padding="10,10">
+          <Button x:Name="ProfileCardButton" Click="ProfileCard_Click"
+                  Background="Transparent" BorderThickness="0" Padding="4"
+                  HorizontalContentAlignment="Stretch" Cursor="Hand"
+                  ToolTip="点击快捷切换专注/休息/离开/隐身模式">
+            <Button.Template>
+              <ControlTemplate TargetType="Button">
+                <Border x:Name="CardBg" Background="Transparent" CornerRadius="10" Padding="6,6">
+                  <ContentPresenter />
+                </Border>
+                <ControlTemplate.Triggers>
+                  <Trigger Property="IsMouseOver" Value="True">
+                    <Setter TargetName="CardBg" Property="Background" Value="{DynamicResource BrushSurfaceContainerHigh}" />
+                  </Trigger>
+                </ControlTemplate.Triggers>
+              </ControlTemplate>
+            </Button.Template>
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+              </Grid.ColumnDefinitions>
+
+              <Grid Width="32" Height="32" HorizontalAlignment="Center" VerticalAlignment="Center">
+                <Ellipse Fill="{DynamicResource BrushPrimaryContainer}" />
+                <TextBlock Text="{Binding MyAvatarInitial}"
+                           Foreground="{DynamicResource BrushOnPrimaryContainer}"
+                           FontSize="13" FontWeight="SemiBold"
+                           HorizontalAlignment="Center" VerticalAlignment="Center">
+                  <TextBlock.Style>
+                    <Style TargetType="TextBlock">
+                      <Style.Triggers>
+                        <DataTrigger Binding="{Binding HasMyAvatar}" Value="True">
+                          <Setter Property="Visibility" Value="Collapsed" />
+                        </DataTrigger>
+                      </Style.Triggers>
+                    </Style>
+                  </TextBlock.Style>
+                </TextBlock>
+                <Ellipse>
+                  <Ellipse.Style>
+                    <Style TargetType="Ellipse">
+                      <Setter Property="Visibility" Value="Collapsed" />
+                      <Style.Triggers>
+                        <DataTrigger Binding="{Binding HasMyAvatar}" Value="True">
+                          <Setter Property="Visibility" Value="Visible" />
+                        </DataTrigger>
+                      </Style.Triggers>
+                    </Style>
+                  </Ellipse.Style>
+                  <Ellipse.Fill>
+                    <ImageBrush ImageSource="{Binding MyAvatarImage}" Stretch="UniformToFill" />
+                  </Ellipse.Fill>
+                </Ellipse>
+              </Grid>
+
+              <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="10,0,0,0">
+                <StackPanel.Style>
+                  <Style TargetType="StackPanel">
+                    <Style.Triggers>
+                      <DataTrigger Binding="{Binding IsCollapsed, ElementName=NavRail}" Value="True">
+                        <Setter Property="Visibility" Value="Collapsed" />
+                      </DataTrigger>
+                    </Style.Triggers>
+                  </Style>
+                </StackPanel.Style>
+                <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold"
+                           Foreground="{DynamicResource BrushOnSurface}"
+                           TextTrimming="CharacterEllipsis" />
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,2,0,0">
+                  <Ellipse Width="7" Height="7" VerticalAlignment="Center" Margin="0,0,5,0">
+                    <Ellipse.Style>
+                      <Style TargetType="Ellipse">
+                        <Setter Property="Fill" Value="{DynamicResource BrushStatusFocus}" />
+                        <Style.Triggers>
+                          <DataTrigger Binding="{Binding ManualMode}" Value="break">
+                            <Setter Property="Fill" Value="{DynamicResource BrushStatusBreak}" />
+                          </DataTrigger>
+                          <DataTrigger Binding="{Binding ManualMode}" Value="away">
+                            <Setter Property="Fill" Value="{DynamicResource BrushStatusAway}" />
+                          </DataTrigger>
+                          <DataTrigger Binding="{Binding ManualMode}" Value="invisible">
+                            <Setter Property="Fill" Value="{DynamicResource BrushStatusOffline}" />
+                          </DataTrigger>
+                        </Style.Triggers>
+                      </Style>
+                    </Ellipse.Style>
+                  </Ellipse>
+                  <TextBlock Text="{Binding CompactModeText}" FontSize="11.5"
+                             Foreground="{DynamicResource BrushOnSurfaceVariant}"
+                             TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+              </StackPanel>
+            </Grid>
+          </Button>
         </Border>
       </Grid>
 
       <Grid Grid.Column="1" Margin="32,24,0,24">
 
-        <!-- ==================== 自习室 ==================== -->
+        <!-- ==================== 自习室（宽屏双栏：左主区 + 右可折叠动态/聊天面板） ==================== -->
         <Grid x:Name="RoomPage">
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
           </Grid.ColumnDefinitions>
           <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -256,19 +375,30 @@
             <RowDefinition Height="*" />
           </Grid.RowDefinitions>
 
-          <StackPanel Grid.Row="0" Margin="0,0,28,0">
-            <TextBlock Text="自习室" Style="{StaticResource PageTitle}" />
-          </StackPanel>
+          <Grid Grid.Row="0" Grid.ColumnSpan="2" Margin="0,0,28,0">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*" />
+              <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
+            <TextBlock Text="自习室" Style="{StaticResource PageTitle}" VerticalAlignment="Center" />
+            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+              <controls:M3Button Style="{StaticResource M3TextButtonNeutral}"
+                                 Content="状态编排"
+                                 Click="OpenLayout_Click" />
+              <controls:M3Button Style="{StaticResource M3TextButton}"
+                                 Content="{Binding RoomChatToggleText}"
+                                 Margin="4,0,0,0"
+                                 Click="ToggleRoomChat_Click" />
+            </StackPanel>
+          </Grid>
 
-          <controls:M3TabControl x:Name="RoomTabs" Grid.Row="1" Margin="0,8,28,0" SelectedIndex="0"
+          <controls:M3TabControl x:Name="RoomTabs" Grid.Row="1" Grid.Column="0" Margin="0,8,20,0" SelectedIndex="0"
                                  SelectionChanged="RoomTabs_SelectionChanged">
-            <TabItem Header="状态" />
-            <TabItem Header="房间" />
-            <TabItem Header="日志" />
-            <TabItem Header="聊天" />
+            <TabItem Header="状态与连接" />
+            <TabItem Header="室友席位" />
           </controls:M3TabControl>
 
-          <Grid x:Name="RoomTabHost" Grid.Row="2" Margin="0,20,0,0" ClipToBounds="True">
+          <Grid x:Name="RoomTabHost" Grid.Row="2" Grid.Column="0" Margin="0,16,12,0" ClipToBounds="True">
 
             <!-- 状态 -->
             <ScrollViewer x:Name="StateTabContent" Style="{StaticResource M3PageScroll}">
@@ -639,54 +769,95 @@
               </ScrollViewer>
             </Grid>
 
-            <!-- 日志 -->
-            <Grid x:Name="LogTabContent" Visibility="Collapsed">
-              <ScrollViewer Style="{StaticResource M3PageScroll}">
-                <StackPanel>
-                  <TextBlock Text="房间日志" Style="{StaticResource SectionTitle}" Margin="0,0,0,8" />
-                  <ItemsControl ItemsSource="{Binding RoomLogs}">
-                    <ItemsControl.ItemTemplate>
-                      <DataTemplate>
-                        <Grid MinHeight="44" Margin="0,0,0,2">
-                          <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="72" />
-                            <ColumnDefinition Width="*" />
-                          </Grid.ColumnDefinitions>
-                          <TextBlock Text="{Binding Time}" Style="{StaticResource ItemSupporting}"
-                                     FontFamily="{StaticResource FontMono}" VerticalAlignment="Top"
-                                     Margin="0,3,0,0" />
-                          <TextBlock Grid.Column="1" Text="{Binding Text}" Style="{DynamicResource M3BodyMedium}"
-                                     TextWrapping="Wrap" VerticalAlignment="Top" />
-                        </Grid>
-                      </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                  </ItemsControl>
-                  <TextBlock Text="还没有房间日志。成员进入、离开和状态变化会记录在这里。"
-                             Margin="0,8,0,0">
-                    <TextBlock.Style>
-                      <Style TargetType="TextBlock" BasedOn="{StaticResource ItemSupporting}">
-                        <Setter Property="Visibility" Value="Collapsed" />
-                        <Style.Triggers>
-                          <DataTrigger Binding="{Binding RoomLogs.Count}" Value="0">
-                            <Setter Property="Visibility" Value="Visible" />
-                          </DataTrigger>
-                        </Style.Triggers>
-                      </Style>
-                    </TextBlock.Style>
-                  </TextBlock>
-                </StackPanel>
-              </ScrollViewer>
-            </Grid>
+          </Grid>
 
-            <!-- 聊天 -->
-            <Grid x:Name="ChatTabContent" Visibility="Collapsed">
-              <local:ChatPanel />
+          <!-- 右侧常驻动态/聊天面板（可一键折叠） -->
+          <Border Grid.Row="1" Grid.RowSpan="2" Grid.Column="1"
+                  Width="340"
+                  Margin="8,8,20,0"
+                  Padding="16,12,0,0"
+                  BorderBrush="{DynamicResource BrushOutlineVariant}"
+                  BorderThickness="1,0,0,0"
+                  Visibility="{Binding IsRoomChatOpen, Converter={StaticResource BoolToVisibility}}">
+            <Grid>
+              <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="*" />
+              </Grid.RowDefinitions>
+
+              <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,12">
+                <controls:M3SegmentedButton x:Name="RightChatBtn" Content="房间聊天" Tag="chat" GroupName="RoomRightPane"
+                                            Position="First" IsChecked="True" Checked="RightPane_Checked" />
+                <controls:M3SegmentedButton x:Name="RightLogBtn" Content="动态日志" Tag="log" GroupName="RoomRightPane"
+                                            Position="Last" Checked="RightPane_Checked" />
+              </StackPanel>
+
+              <Grid x:Name="ChatTabContent" Grid.Row="1">
+                <local:ChatPanel />
+              </Grid>
+
+              <Grid x:Name="LogTabContent" Grid.Row="1" Visibility="Collapsed">
+                <ScrollViewer Style="{StaticResource M3PageScroll}">
+                  <StackPanel>
+                    <ItemsControl ItemsSource="{Binding RoomLogs}">
+                      <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                          <Grid MinHeight="40" Margin="0,0,0,2">
+                            <Grid.ColumnDefinitions>
+                              <ColumnDefinition Width="68" />
+                              <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <TextBlock Text="{Binding Time}" Style="{StaticResource ItemSupporting}"
+                                       FontFamily="{StaticResource FontMono}" VerticalAlignment="Top"
+                                       Margin="0,3,0,0" />
+                            <TextBlock Grid.Column="1" Text="{Binding Text}" Style="{DynamicResource M3BodyMedium}"
+                                       TextWrapping="Wrap" VerticalAlignment="Top" />
+                          </Grid>
+                        </DataTemplate>
+                      </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock Text="还没有房间日志。成员进入、离开和状态变化会记录在这里。"
+                               Margin="0,8,0,0">
+                      <TextBlock.Style>
+                        <Style TargetType="TextBlock" BasedOn="{StaticResource ItemSupporting}">
+                          <Setter Property="Visibility" Value="Collapsed" />
+                          <Style.Triggers>
+                            <DataTrigger Binding="{Binding RoomLogs.Count}" Value="0">
+                              <Setter Property="Visibility" Value="Visible" />
+                            </DataTrigger>
+                          </Style.Triggers>
+                        </Style>
+                      </TextBlock.Style>
+                    </TextBlock>
+                  </StackPanel>
+                </ScrollViewer>
+              </Grid>
             </Grid>
+          </Border>
+        </Grid>
+
+        <!-- ==================== 专注中心（合并番茄表盘 + 自律引擎） ==================== -->
+        <Grid x:Name="FocusHubPage" Visibility="Collapsed">
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+          </Grid.RowDefinitions>
+
+          <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,28,14">
+            <controls:M3SegmentedButton x:Name="FocusSubPomodoro" Content="番茄表盘" Tag="pomodoro"
+                                        GroupName="FocusHubSub" Position="First" IsChecked="True"
+                                        Checked="FocusSub_Checked" />
+            <controls:M3SegmentedButton x:Name="FocusSubDiscipline" Content="自律引擎（任务链 / 国策树）" Tag="discipline"
+                                        GroupName="FocusHubSub" Position="Last"
+                                        Checked="FocusSub_Checked" />
+          </StackPanel>
+
+          <Grid Grid.Row="1">
+            <local:FocusView x:Name="FocusPage" Visibility="Visible" />
+            <local:DisciplineView x:Name="DisciplinePage" DataContext="{Binding Discipline}" Visibility="Collapsed" />
           </Grid>
         </Grid>
 
-        <local:FocusView x:Name="FocusPage" Visibility="Collapsed" />
-        <local:DisciplineView x:Name="DisciplinePage" DataContext="{Binding Discipline}" Visibility="Collapsed" />
         <local:UsageView x:Name="UsagePage" DataContext="{Binding Usage}" Visibility="Collapsed" />
         <local:TodoView x:Name="TodoPage" Visibility="Collapsed" />
         <local:LayoutView x:Name="LayoutPage" Visibility="Collapsed" />

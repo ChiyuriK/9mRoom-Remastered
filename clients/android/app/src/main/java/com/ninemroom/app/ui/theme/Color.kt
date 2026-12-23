@@ -1,3 +1,4 @@
+// Generated from design/tokens.json by design/generate-tokens.ps1. Do not edit manually.
 package com.ninemroom.app.ui.theme
 
 import androidx.compose.material3.ColorScheme

@@ -20,6 +20,38 @@ public sealed class StatusBlockItem : ObservableObject
 
     public string Label { get; }
 
+    public IReadOnlyList<string> Placeholders => Type switch
+    {
+        "app" => ["{app}", "{category}", "{title}"],
+        "media" => ["{title}", "{artist}", "{progress}"],
+        "timer" => ["{remaining}"],
+        "todo" => ["{todo}"],
+        "ctdp" => ["{chain}", "{unit}", "{node}", "{remaining}", "{elapsed}"],
+        "rsip" => ["{nodes}", "{depth}", "{days}", "{top}"],
+        _ => ["{app}", "{category}", "{title}", "{remaining}", "{todo}"]
+    };
+
+    public void AppendPlaceholder(string placeholder)
+    {
+        if (string.IsNullOrWhiteSpace(placeholder))
+        {
+            return;
+        }
+
+        if (string.IsNullOrEmpty(_template))
+        {
+            Template = placeholder;
+        }
+        else if (_template.EndsWith(' ') || _template.EndsWith('：') || _template.EndsWith(':'))
+        {
+            Template = _template + placeholder;
+        }
+        else
+        {
+            Template = $"{_template} {placeholder}";
+        }
+    }
+
     public bool Enabled
     {
         get => _enabled;

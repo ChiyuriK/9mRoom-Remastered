@@ -15,6 +15,10 @@ public partial class AppView : UserControl
 
     private MainViewModel? ViewModel => DataContext as MainViewModel;
 
+    public event Action? BackRequested;
+
+    private void Back_Click(object sender, RoutedEventArgs e) => BackRequested?.Invoke();
+
     private void AppList_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (AppList.SelectedItem is AppRuleItem item && ViewModel is not null)

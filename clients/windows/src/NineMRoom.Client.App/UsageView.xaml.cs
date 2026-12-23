@@ -13,6 +13,10 @@ public partial class UsageView : System.Windows.Controls.UserControl
 
     private UsageViewModel? ViewModel => DataContext as UsageViewModel;
 
+    public event Action? OpenAppRulesRequested;
+
+    private void OpenAppRules_Click(object sender, RoutedEventArgs e) => OpenAppRulesRequested?.Invoke();
+
     private void Refresh_Click(object sender, RoutedEventArgs e)
     {
         ViewModel?.Refresh();

@@ -84,7 +84,14 @@
     </Grid.RowDefinitions>
 
     <StackPanel Grid.Row="0" Margin="0,0,28,16">
-      <TextBlock Text="应用" Style="{StaticResource PageTitle}" />
+      <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,4">
+        <controls:M3Button Style="{StaticResource M3TextButtonNeutral}"
+                           Content="‹ 返回统计"
+                           Padding="4,4,10,4"
+                           Margin="-4,0,8,0"
+                           Click="Back_Click" />
+        <TextBlock Text="应用与分类规则" Style="{StaticResource PageTitle}" VerticalAlignment="Center" />
+      </StackPanel>
       <TextBlock Text="选择要配置的应用；点击一行打开规则编辑面板。"
                  Style="{StaticResource PageSupporting}" />
     </StackPanel>

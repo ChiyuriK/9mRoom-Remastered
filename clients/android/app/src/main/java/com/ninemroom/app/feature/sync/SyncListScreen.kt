@@ -33,6 +33,10 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.SuggestionChip
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -210,37 +214,96 @@ private fun StatusBlockCard(
             }
 
             AnimatedVisibility(visible = expanded) {
+                val placeholders = remember(rule.type) {
+                    when (rule.type) {
+                        "app" -> listOf("{app}", "{category}")
+                        "media" -> listOf("{title}", "{artist}", "{progress}")
+                        "todo" -> listOf("{todo}")
+                        "timer" -> listOf("{remaining}")
+                        "ctdp" -> listOf("{chain}", "{unit}", "{node}", "{remaining}", "{elapsed}")
+                        "rsip" -> listOf("{nodes}", "{depth}", "{days}", "{top}")
+                        else -> listOf("{app}", "{remaining}", "{todo}")
+                    }
+                }
+                val livePreview = remember(rule.type, rule.template) {
+                    renderPreview(rule.type, rule.template)
+                }
+
                 Column(
                     Modifier.padding(start = 18.dp, end = 18.dp, bottom = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     OutlinedTextField(
                         value = rule.template,
                         onValueChange = onTemplateChange,
                         label = { Text("模板") },
-                        supportingText = {
-                            Text(
-                                when (rule.type) {
-                                    "app" -> "占位符：{app}"
-                                    "media" -> "占位符：{title} {artist} {progress}"
-                                    "todo" -> "占位符：{todo}"
-                                    "timer" -> "占位符：{remaining}"
-                                    "ctdp" -> "占位符：{chain} {unit} {node} {remaining} {elapsed}"
-                                    "rsip" -> "占位符：{nodes} {depth} {days} {top}"
-                                    else -> "自定义文本会原样显示"
-                                },
-                            )
-                        },
                         minLines = 2,
                         modifier = Modifier.fillMaxWidth(),
                     )
-                    Text(
-                        "内容来自本机；服务端只接收渲染所需的块数据。",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 4.dp),
-                    )
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .horizontalScroll(rememberScrollState()),
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        placeholders.forEach { token ->
+                            SuggestionChip(
+                                onClick = {
+                                    val next = when {
+                                        rule.template.isEmpty() -> token
+                                        rule.template.endsWith(" ") || rule.template.endsWith("：") -> rule.template + token
+                                        else -> "${rule.template} $token"
+                                    }
+                                    onTemplateChange(next)
+                                },
+                                label = { Text(token, style = MaterialTheme.typography.labelMedium) },
+                            )
+                        }
+                    }
+
+                    Surface(
+                        shape = MaterialTheme.shapes.medium,
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+                            Text(
+                                "实时预览",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Text(
+                                livePreview.ifBlank { "（空模板）" },
+                                style = MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier.padding(top = 2.dp),
+                            )
+                        }
+                    }
                 }
             }
         }
+    }
+}
+
+private fun renderPreview(type: String, template: String): String {
+    if (template.isBlank()) return ""
+    return when (type) {
+        "app" -> template.replace("{app}", "Obsidian").replace("{category}", "学习")
+        "media" -> template.replace("{title}", "夜间雨声 Lo-Fi").replace("{artist}", "9mRoom").replace("{progress}", "02:18/04:30")
+        "todo" -> template.replace("{todo}", "线性代数第三章习题")
+        "timer" -> template.replace("{remaining}", "24:18")
+        "ctdp" -> template
+            .replace("{chain}", "深度专注主链")
+            .replace("{unit}", "专注")
+            .replace("{node}", "12")
+            .replace("{remaining}", "24:18")
+            .replace("{elapsed}", "20:42")
+        "rsip" -> template
+            .replace("{nodes}", "5")
+            .replace("{depth}", "3")
+            .replace("{days}", "14")
+            .replace("{top}", "电子宵禁")
+        else -> template
     }
 }

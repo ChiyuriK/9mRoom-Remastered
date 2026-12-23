@@ -80,9 +80,9 @@
   <SolidColorBrush x:Key="BrushStatusAway" Color="{StaticResource ColorStatusAway}" />
   <Color x:Key="ColorStatusOffline">#8A717B</Color>
   <SolidColorBrush x:Key="BrushStatusOffline" Color="{StaticResource ColorStatusOffline}" />
-  <Color x:Key="ColorOverlaySurface">#E6241D23</Color>
+  <Color x:Key="ColorOverlaySurface">#E6FDF0F4</Color>
   <SolidColorBrush x:Key="BrushOverlaySurface" Color="{StaticResource ColorOverlaySurface}" />
-  <Color x:Key="ColorOverlayOutline">#80504048</Color>
+  <Color x:Key="ColorOverlayOutline">#80DEC3CD</Color>
   <SolidColorBrush x:Key="BrushOverlayOutline" Color="{StaticResource ColorOverlayOutline}" />
   <FontFamily x:Key="FontUi">Noto Sans SC, Microsoft YaHei UI, Segoe UI</FontFamily>
   <FontFamily x:Key="FontMono">Cascadia Mono, Consolas</FontFamily>
@@ -110,25 +110,25 @@
   <sys:Double x:Key="TypeTitleMediumSize">16</sys:Double>
   <sys:Double x:Key="TypeTitleMediumLine">24</sys:Double>
   <FontWeight x:Key="TypeTitleMediumWeight">Medium</FontWeight>
-  <sys:Double x:Key="TypeTitleSmallSize">14</sys:Double>
-  <sys:Double x:Key="TypeTitleSmallLine">20</sys:Double>
+  <sys:Double x:Key="TypeTitleSmallSize">14.5</sys:Double>
+  <sys:Double x:Key="TypeTitleSmallLine">21</sys:Double>
   <FontWeight x:Key="TypeTitleSmallWeight">Medium</FontWeight>
   <sys:Double x:Key="TypeBodyLargeSize">16</sys:Double>
   <sys:Double x:Key="TypeBodyLargeLine">24</sys:Double>
   <FontWeight x:Key="TypeBodyLargeWeight">Normal</FontWeight>
-  <sys:Double x:Key="TypeBodyMediumSize">14</sys:Double>
-  <sys:Double x:Key="TypeBodyMediumLine">20</sys:Double>
+  <sys:Double x:Key="TypeBodyMediumSize">14.5</sys:Double>
+  <sys:Double x:Key="TypeBodyMediumLine">21</sys:Double>
   <FontWeight x:Key="TypeBodyMediumWeight">Normal</FontWeight>
-  <sys:Double x:Key="TypeBodySmallSize">12</sys:Double>
-  <sys:Double x:Key="TypeBodySmallLine">16</sys:Double>
+  <sys:Double x:Key="TypeBodySmallSize">13</sys:Double>
+  <sys:Double x:Key="TypeBodySmallLine">18</sys:Double>
   <FontWeight x:Key="TypeBodySmallWeight">Normal</FontWeight>
-  <sys:Double x:Key="TypeLabelLargeSize">14</sys:Double>
+  <sys:Double x:Key="TypeLabelLargeSize">14.5</sys:Double>
   <sys:Double x:Key="TypeLabelLargeLine">20</sys:Double>
   <FontWeight x:Key="TypeLabelLargeWeight">Medium</FontWeight>
-  <sys:Double x:Key="TypeLabelMediumSize">12</sys:Double>
-  <sys:Double x:Key="TypeLabelMediumLine">16</sys:Double>
+  <sys:Double x:Key="TypeLabelMediumSize">12.5</sys:Double>
+  <sys:Double x:Key="TypeLabelMediumLine">17</sys:Double>
   <FontWeight x:Key="TypeLabelMediumWeight">Medium</FontWeight>
-  <sys:Double x:Key="TypeLabelSmallSize">11</sys:Double>
+  <sys:Double x:Key="TypeLabelSmallSize">11.5</sys:Double>
   <sys:Double x:Key="TypeLabelSmallLine">16</sys:Double>
   <FontWeight x:Key="TypeLabelSmallWeight">Medium</FontWeight>
   <sys:Double x:Key="Space1">4</sys:Double>
@@ -155,7 +155,7 @@
   <sys:Double x:Key="SizeListThreeLine">88</sys:Double>
   <sys:Double x:Key="SizeTab">48</sys:Double>
   <sys:Double x:Key="SizeNavItem">56</sys:Double>
-  <sys:Double x:Key="SizeNavRailExpanded">128</sys:Double>
+  <sys:Double x:Key="SizeNavRailExpanded">148</sys:Double>
   <sys:Double x:Key="SizeNavRailCollapsed">80</sys:Double>
   <sys:Double x:Key="SizeAppBar">56</sys:Double>
   <sys:Double x:Key="SizeDialogMax">560</sys:Double>

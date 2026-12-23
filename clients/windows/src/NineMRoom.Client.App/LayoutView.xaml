@@ -16,8 +16,15 @@
     </Grid.RowDefinitions>
 
     <StackPanel Grid.Row="0" Margin="0,0,28,16">
-      <TextBlock Text="状态" Style="{StaticResource PageTitle}" />
-      <TextBlock Text="编排在房间里展示的同步列表；顺序、启用状态与模板都会同步给同房间的人。"
+      <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,0,4">
+        <controls:M3Button Style="{StaticResource M3TextButtonNeutral}"
+                           Content="‹ 返回自习室"
+                           Padding="4,4,10,4"
+                           Margin="-4,0,8,0"
+                           Click="Back_Click" />
+        <TextBlock Text="状态编排" Style="{StaticResource PageTitle}" VerticalAlignment="Center" />
+      </StackPanel>
+      <TextBlock Text="点击模板下方占位符可一键插入，上方预览区实时展示同步效果。"
                  Style="{StaticResource PageSupporting}" />
     </StackPanel>
 
@@ -87,12 +94,56 @@
                               VerticalAlignment="Top"
                               Margin="0,20,8,0" />
 
-                    <TextBox Grid.Column="2"
-                             Text="{Binding Template, UpdateSourceTrigger=PropertyChanged}"
-                             Style="{StaticResource M3TextBoxCompact}"
-                             controls:M3Field.Label="{Binding Label}"
-                             VerticalAlignment="Top"
-                             Margin="8,0,8,0" />
+                    <StackPanel Grid.Column="2" Margin="8,0,8,6">
+                      <TextBox Text="{Binding Template, UpdateSourceTrigger=PropertyChanged}"
+                               Style="{StaticResource M3TextBoxCompact}"
+                               controls:M3Field.Label="{Binding Label}"
+                               VerticalAlignment="Top" />
+                      <ItemsControl ItemsSource="{Binding Placeholders}" Margin="2,6,0,2">
+                        <ItemsControl.ItemsPanel>
+                          <ItemsPanelTemplate>
+                            <WrapPanel Orientation="Horizontal" />
+                          </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate>
+                            <Button Content="{Binding}"
+                                    Tag="{Binding}"
+                                    Click="InsertPlaceholder_Click"
+                                    Cursor="Hand"
+                                    FontFamily="{StaticResource FontMono}"
+                                    FontSize="11.5"
+                                    Padding="8,2"
+                                    Margin="0,0,6,4"
+                                    Foreground="{DynamicResource BrushPrimary}"
+                                    Background="{DynamicResource BrushSurfaceContainerHigh}"
+                                    BorderBrush="{DynamicResource BrushOutlineVariant}"
+                                    BorderThickness="1"
+                                    ToolTip="点击插入占位符到当前模板">
+                              <Button.Template>
+                                <ControlTemplate TargetType="Button">
+                                  <Border x:Name="Chip"
+                                          Background="{TemplateBinding Background}"
+                                          BorderBrush="{TemplateBinding BorderBrush}"
+                                          BorderThickness="{TemplateBinding BorderThickness}"
+                                          CornerRadius="6"
+                                          Padding="{TemplateBinding Padding}">
+                                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" />
+                                  </Border>
+                                  <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                      <Setter TargetName="Chip" Property="BorderBrush" Value="{DynamicResource BrushPrimary}" />
+                                      <Setter TargetName="Chip" Property="Background" Value="{DynamicResource BrushPrimaryContainer}" />
+                                      <Setter Property="Foreground" Value="{DynamicResource BrushOnPrimaryContainer}" />
+                                    </Trigger>
+                                  </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                              </Button.Template>
+                            </Button>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                    </StackPanel>
 
                     <controls:M3Button Grid.Column="3"
                                        Style="{StaticResource M3IconButton}"
