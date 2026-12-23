@@ -30,16 +30,16 @@
     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Top"
                 Margin="0,28,32,0" Panel.ZIndex="20">
       <Button x:Name="BgToggleButton" Style="{x:Null}" Click="ToggleBgMenu_Click" Cursor="Hand"
-              MinHeight="40" Padding="16,9" Margin="0,0,12,0"
+              Height="42" Padding="16,0" Margin="0,0,12,0"
               Background="#7714141A" Foreground="White" BorderBrush="#66FFFFFF" BorderThickness="1">
         <Button.Template>
           <ControlTemplate TargetType="Button">
             <Border x:Name="BtnBg" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
                     BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="12"
-                    Padding="{TemplateBinding Padding}">
+                    Height="{TemplateBinding Height}" Padding="{TemplateBinding Padding}">
               <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                 <materialDesign:PackIcon Kind="ImageOutline" Width="18" Height="18" VerticalAlignment="Center" Margin="0,0,7,0" />
-                <TextBlock Text="背景" FontSize="15" FontWeight="Medium" VerticalAlignment="Center" />
+                <TextBlock Text="背景" FontSize="15" FontWeight="Medium" LineHeight="NaN" VerticalAlignment="Center" />
               </StackPanel>
             </Border>
             <ControlTemplate.Triggers>
@@ -52,16 +52,16 @@
       </Button>
 
       <Button Style="{x:Null}" Click="Exit_Click" Cursor="Hand"
-              MinHeight="40" Padding="18,9"
+              Height="42" Padding="18,0"
               Background="#7714141A" Foreground="White" BorderBrush="#66FFFFFF" BorderThickness="1">
         <Button.Template>
           <ControlTemplate TargetType="Button">
             <Border x:Name="BtnBg" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
                     BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="12"
-                    Padding="{TemplateBinding Padding}">
+                    Height="{TemplateBinding Height}" Padding="{TemplateBinding Padding}">
               <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                <TextBlock Text="退出沉浸" FontSize="15" FontWeight="Medium" VerticalAlignment="Center" />
-                <TextBlock Text="Esc" FontSize="13" FontFamily="{StaticResource FontMono}" Opacity="0.75"
+                <TextBlock Text="退出沉浸" FontSize="15" FontWeight="Medium" LineHeight="NaN" VerticalAlignment="Center" />
+                <TextBlock Text="Esc" FontSize="13" FontFamily="{StaticResource FontUi}" LineHeight="NaN" Opacity="0.75"
                            VerticalAlignment="Center" Margin="8,0,0,0" />
               </StackPanel>
             </Border>
@@ -77,42 +77,44 @@
 
     <!-- 4. 右上角展开的背景配置面板 -->
     <Border x:Name="BgMenuPanel" Visibility="Collapsed" Panel.ZIndex="30"
-            HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,72,28,0"
-            Width="300" CornerRadius="16" Padding="18"
+            HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,82,32,0"
+            Width="324" CornerRadius="16" Padding="20"
             Background="{DynamicResource BrushSurface}"
             BorderBrush="{DynamicResource BrushOutlineVariant}" BorderThickness="1">
       <StackPanel>
-        <Grid Margin="0,0,0,12">
-          <TextBlock Text="自定义沉浸背景" FontSize="14" FontWeight="SemiBold"
+        <Grid Margin="0,0,0,14">
+          <TextBlock Text="自定义沉浸背景" FontSize="15.5" FontWeight="SemiBold"
                      Foreground="{DynamicResource BrushOnSurface}" VerticalAlignment="Center" />
           <controls:M3Button HorizontalAlignment="Right" Style="{StaticResource M3FilledTonalButton}"
-                             Content="选择本地图" Padding="10,4" Click="PickLocalBg_Click" />
+                             Content="选择本地图" Height="34" Padding="12,0" Click="PickLocalBg_Click" />
         </Grid>
 
-        <UniformGrid Columns="2" Margin="0,0,0,12">
+        <UniformGrid Columns="2" Margin="0,0,0,14">
           <controls:M3Button Style="{StaticResource M3OutlinedButton}" Content="暮樱晚霞" Tag="twilight"
-                             Margin="0,0,4,6" Click="BgPreset_Click" />
+                             Margin="0,0,5,8" Click="BgPreset_Click" />
           <controls:M3Button Style="{StaticResource M3OutlinedButton}" Content="深夜星海" Tag="midnight"
-                             Margin="4,0,0,6" Click="BgPreset_Click" />
+                             Margin="5,0,0,8" Click="BgPreset_Click" />
           <controls:M3Button Style="{StaticResource M3OutlinedButton}" Content="跟随主壁纸" Tag="follow"
-                             Margin="0,0,4,0" Click="BgPreset_Click" />
+                             Margin="0,0,5,0" Click="BgPreset_Click" />
           <controls:M3Button Style="{StaticResource M3OutlinedButton}" Content="极简暗幕" Tag="minimal"
-                             Margin="4,0,0,0" Click="BgPreset_Click" />
+                             Margin="5,0,0,0" Click="BgPreset_Click" />
         </UniformGrid>
 
-        <Border Height="1" Background="{DynamicResource BrushOutlineVariant}" Margin="0,2,0,12" />
+        <Border Height="1" Background="{DynamicResource BrushOutlineVariant}" Margin="0,2,0,14" />
 
-        <Grid Margin="0,0,0,4">
-          <TextBlock Text="遮罩暗度" FontSize="12.5" Foreground="{DynamicResource BrushOnSurfaceVariant}" />
-          <TextBlock x:Name="DimValueText" HorizontalAlignment="Right" FontSize="12.5" FontFamily="{StaticResource FontMono}"
+        <Grid Margin="0,0,0,6">
+          <TextBlock Text="遮罩暗度" FontSize="14" Foreground="{DynamicResource BrushOnSurfaceVariant}" />
+          <TextBlock x:Name="DimValueText" HorizontalAlignment="Right" FontSize="14"
+                     FontFamily="{StaticResource FontUi}" Typography.NumeralAlignment="Tabular"
                      Foreground="{DynamicResource BrushPrimary}" />
         </Grid>
         <Slider x:Name="DimSlider" Minimum="0" Maximum="75" TickFrequency="5" IsSnapToTickEnabled="True"
-                ValueChanged="DimSlider_ValueChanged" Margin="0,0,0,10" />
+                ValueChanged="DimSlider_ValueChanged" Margin="0,0,0,12" />
 
-        <Grid Margin="0,0,0,4">
-          <TextBlock Text="背景模糊" FontSize="12.5" Foreground="{DynamicResource BrushOnSurfaceVariant}" />
-          <TextBlock x:Name="BlurValueText" HorizontalAlignment="Right" FontSize="12.5" FontFamily="{StaticResource FontMono}"
+        <Grid Margin="0,0,0,6">
+          <TextBlock Text="背景模糊" FontSize="14" Foreground="{DynamicResource BrushOnSurfaceVariant}" />
+          <TextBlock x:Name="BlurValueText" HorizontalAlignment="Right" FontSize="14"
+                     FontFamily="{StaticResource FontUi}" Typography.NumeralAlignment="Tabular"
                      Foreground="{DynamicResource BrushPrimary}" />
         </Grid>
         <Slider x:Name="BlurSlider" Minimum="0" Maximum="24" TickFrequency="2" IsSnapToTickEnabled="True"
@@ -120,35 +122,49 @@
       </StackPanel>
     </Border>
 
-    <!-- 5. 居中大表盘 -->
+    <!-- 5. 居中 460×460 60 精细刻度大表盘 -->
     <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center" Panel.ZIndex="10">
-      <TextBlock x:Name="CaptionText" Text="专注中" FontSize="20" FontWeight="Medium" Opacity="0.9"
+      <TextBlock x:Name="CaptionText" Text="专注中" FontSize="22" FontWeight="Medium" Opacity="0.92"
                  HorizontalAlignment="Center" Margin="0,0,0,26" />
 
-      <Grid Width="420" Height="420" HorizontalAlignment="Center">
-        <Ellipse Stroke="#42FFFFFF" StrokeThickness="8" Margin="20" />
-        <Path x:Name="ProgressArc" Stroke="White" StrokeThickness="10"
+      <Grid Width="460" Height="460" HorizontalAlignment="Center">
+        <!-- 60 精细外环刻度（白色半透明，夜间/任意壁纸均清晰） -->
+        <Canvas x:Name="ImmersiveDialTicks" Width="460" Height="460" IsHitTestVisible="False" />
+
+        <!-- 底环轨道（376 直径，线宽 10 → 中心半径精确 183） -->
+        <Ellipse Width="376" Height="376"
+                 HorizontalAlignment="Center" VerticalAlignment="Center"
+                 Stroke="#40FFFFFF" StrokeThickness="10" />
+
+        <!-- 进度弧（中心半径精确 183，完美贴合底环） -->
+        <Path x:Name="ProgressArc" Stroke="White" StrokeThickness="11"
               StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
 
-        <!-- 主计时数字绝对居中于圆心 -->
-        <TextBlock Text="{Binding TimerText}" FontSize="92" FontWeight="SemiBold"
-                   FontFamily="{StaticResource FontMono}" Foreground="White"
-                   HorizontalAlignment="Center" VerticalAlignment="Center" />
+        <!-- 主计时数字绝对居中于圆心（Tabular 数字，紧凑清晰） -->
+        <TextBlock Text="{Binding TimerText}" FontSize="96" FontWeight="Bold"
+                   FontFamily="{StaticResource FontUi}"
+                   Typography.NumeralAlignment="Tabular"
+                   Foreground="White"
+                   HorizontalAlignment="Center" VerticalAlignment="Center"
+                   Margin="0,-8,0,0" />
 
-        <TextBlock Text="{Binding TimerTargetText}" FontSize="20" FontFamily="{StaticResource FontMono}"
+        <TextBlock Text="{Binding TimerTargetText}" FontSize="22" FontWeight="Medium"
+                   FontFamily="{StaticResource FontUi}"
+                   Typography.NumeralAlignment="Tabular"
                    Foreground="#CCFFFFFF" HorizontalAlignment="Center" VerticalAlignment="Bottom"
-                   Margin="0,0,0,86" />
+                   Margin="0,0,0,104" />
       </Grid>
 
-      <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,36,0,0">
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,34,0,0">
         <Button Style="{x:Null}" Click="ToggleTimer_Click" Cursor="Hand"
-                MinWidth="156" MinHeight="48" Padding="28,12"
-                Background="#F2FFFFFF" Foreground="#18181D" BorderThickness="0">
+                Width="168" Height="52"
+                Background="#F5FFFFFF" Foreground="#18181D" BorderThickness="0">
           <Button.Template>
             <ControlTemplate TargetType="Button">
-              <Border x:Name="BtnBg" Background="{TemplateBinding Background}" CornerRadius="24"
-                      MinHeight="{TemplateBinding MinHeight}" Padding="{TemplateBinding Padding}">
-                <TextBlock Text="{Binding TimerButtonText}" FontSize="17" FontWeight="SemiBold"
+              <Border x:Name="BtnBg" Background="{TemplateBinding Background}" CornerRadius="26"
+                      Width="{TemplateBinding Width}" Height="{TemplateBinding Height}">
+                <TextBlock Text="{Binding TimerButtonText}" FontSize="18" FontWeight="SemiBold"
+                           LineHeight="NaN"
                            Foreground="{TemplateBinding Foreground}"
                            HorizontalAlignment="Center" VerticalAlignment="Center" />
               </Border>
@@ -162,14 +178,15 @@
         </Button>
 
         <Button Style="{x:Null}" Click="ResetTimer_Click" Cursor="Hand"
-                MinWidth="112" MinHeight="48" Padding="24,12" Margin="16,0,0,0"
-                Background="#6614141A" Foreground="White" BorderBrush="#77FFFFFF" BorderThickness="1.2">
+                Width="118" Height="52" Margin="16,0,0,0"
+                Background="#6614141A" Foreground="White" BorderBrush="#88FFFFFF" BorderThickness="1.2">
           <Button.Template>
             <ControlTemplate TargetType="Button">
               <Border x:Name="BtnBg" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}"
-                      BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="24"
-                      MinHeight="{TemplateBinding MinHeight}" Padding="{TemplateBinding Padding}">
-                <TextBlock Text="重置" FontSize="17" FontWeight="Medium"
+                      BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="26"
+                      Width="{TemplateBinding Width}" Height="{TemplateBinding Height}">
+                <TextBlock Text="重置" FontSize="17.5" FontWeight="Medium"
+                           LineHeight="NaN"
                            Foreground="{TemplateBinding Foreground}"
                            HorizontalAlignment="Center" VerticalAlignment="Center" />
               </Border>

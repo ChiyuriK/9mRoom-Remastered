@@ -4,6 +4,7 @@ using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using System.Windows.Shapes;
 using KeyEventArgs = System.Windows.Input.KeyEventArgs;
 using MediaColor = System.Windows.Media.Color;
 using OpenFileDialog = Microsoft.Win32.OpenFileDialog;
@@ -28,11 +29,45 @@ public partial class ImmersiveFocusWindow : Window
         _initializing = false;
 
         ApplyBackground();
+        BuildDialTicks();
         UpdateProgressArc();
         UpdateCaption();
 
         _viewModel.PropertyChanged += ViewModel_PropertyChanged;
         Closed += (_, _) => _viewModel.PropertyChanged -= ViewModel_PropertyChanged;
+    }
+
+    private void BuildDialTicks()
+    {
+        if (ImmersiveDialTicks is null || ImmersiveDialTicks.Children.Count > 0)
+        {
+            return;
+        }
+
+        const double cx = 230;
+        const double cy = 230;
+        const double rOuter = 222;
+        var brush = System.Windows.Media.Brushes.White;
+
+        for (var i = 0; i < 60; i++)
+        {
+            var angle = (i * 6.0 - 90.0) * Math.PI / 180.0;
+            var major = i % 5 == 0;
+            var rInner = major ? 206.0 : 213.0;
+            var line = new Line
+            {
+                X1 = cx + Math.Cos(angle) * rOuter,
+                Y1 = cy + Math.Sin(angle) * rOuter,
+                X2 = cx + Math.Cos(angle) * rInner,
+                Y2 = cy + Math.Sin(angle) * rInner,
+                Stroke = brush,
+                StrokeThickness = major ? 2.2 : 1.3,
+                StrokeStartLineCap = PenLineCap.Round,
+                StrokeEndLineCap = PenLineCap.Round,
+                Opacity = major ? 0.62 : 0.28
+            };
+            ImmersiveDialTicks.Children.Add(line);
+        }
     }
 
     private void ViewModel_PropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -64,9 +99,9 @@ public partial class ImmersiveFocusWindow : Window
             return;
         }
 
-        const double cx = 210;
-        const double cy = 210;
-        const double r = 190;
+        const double cx = 230;
+        const double cy = 230;
+        const double r = 183;
 
         if (fraction >= 0.999)
         {
@@ -164,6 +199,11 @@ public partial class ImmersiveFocusWindow : Window
         if (e.Key == Key.Escape)
         {
             Close();
+        }
+        else if (e.Key == Key.Space)
+        {
+            _viewModel.ToggleTimer();
+            e.Handled = true;
         }
     }
 
