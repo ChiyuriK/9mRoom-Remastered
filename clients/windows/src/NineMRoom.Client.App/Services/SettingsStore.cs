@@ -129,9 +129,7 @@ public static class SettingsStore
                 foreach (var file in Directory.GetFiles(legacyRoaming))
                 {
                     var name = Path.GetFileName(file);
-                    if (name.EndsWith("-wal", StringComparison.OrdinalIgnoreCase) ||
-                        name.EndsWith("-shm", StringComparison.OrdinalIgnoreCase) ||
-                        name.Equals(".write-test", StringComparison.OrdinalIgnoreCase))
+                    if (name.Equals(".write-test", StringComparison.OrdinalIgnoreCase))
                     {
                         continue;
                     }
