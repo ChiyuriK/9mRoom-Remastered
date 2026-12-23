@@ -91,12 +91,12 @@ private val licenses = listOf(
 fun LicensesDialog(onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("开源许可") },
+        title = { Text("开源许可与致谢") },
         text = {
             Column {
                 Text(
-                    "9mRoom 使用了以下开源项目。完整许可证文本可在 " +
-                        "https://www.apache.org/licenses/LICENSE-2.0 查看。",
+                    "9mRoom ~ Remastered 基于 MIT License 开源。\n" +
+                        "致谢：感谢原作者 朔月 及原版 9mRoom 项目；感谢 edmond 公开的 CTDP 与 RSIP 方法论（MIT License）；感谢以下开源组件。",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

@@ -171,7 +171,7 @@ fun UsageScreen(
     var isSyncing by remember { mutableStateOf(false) }
     var syncStatus by remember {
         mutableStateOf(
-            if (settings.syncKey.isNotBlank()) "已配置同步码，等待同步…" else "未绑定同步码（纯本地模式）",
+            if (settings.syncKey.isNotBlank()) "已配置同步码，等待同步…" else "未绑定同步码",
         )
     }
 
@@ -231,7 +231,7 @@ fun UsageScreen(
             remoteHeatmap = heatmap
             val count = overview?.devices?.size ?: 1
             val timeText = SimpleDateFormat("HH:mm:ss", Locale.US).format(Calendar.getInstance().time)
-            syncStatus = "已同步 · $count 台设备 · $timeText"
+            syncStatus = "已同步  $count 台设备  $timeText"
         } catch (e: Exception) {
             syncStatus = "同步失败：${e.message ?: "网络异常"}"
         } finally {

@@ -87,7 +87,10 @@ import com.ninemroom.app.NineRoomApplication
 import com.ninemroom.app.data.AppSettings
 import com.ninemroom.app.data.FocusPhase
 import java.io.File
+import kotlin.math.PI
+import kotlin.math.cos
 import kotlin.math.roundToInt
+import kotlin.math.sin
 
 @Composable
 fun FocusScreen(onTimerChanged: () -> Unit) {
@@ -383,17 +386,33 @@ private fun ImmersiveFocusDialog(
                     modifier = Modifier.padding(bottom = 20.dp),
                 )
 
-                Box(modifier = Modifier.size(280.dp), contentAlignment = Alignment.Center) {
+                Box(modifier = Modifier.size(304.dp), contentAlignment = Alignment.Center) {
                     Canvas(Modifier.fillMaxSize()) {
-                        val stroke = 11.dp.toPx()
-                        val inset = stroke / 2
+                        val cx = size.width / 2f
+                        val cy = size.height / 2f
+                        val rOuter = size.minDimension / 2f - 4.dp.toPx()
+                        for (i in 0 until 60) {
+                            val angle = (i * 6.0 - 90.0) * PI / 180.0
+                            val major = i % 5 == 0
+                            val rInner = rOuter - (if (major) 10.dp.toPx() else 6.dp.toPx())
+                            drawLine(
+                                color = Color.White.copy(alpha = if (major) 0.58f else 0.26f),
+                                start = Offset((cx + cos(angle) * rOuter).toFloat(), (cy + sin(angle) * rOuter).toFloat()),
+                                end = Offset((cx + cos(angle) * rInner).toFloat(), (cy + sin(angle) * rInner).toFloat()),
+                                strokeWidth = if (major) 2.dp.toPx() else 1.2.dp.toPx(),
+                                cap = StrokeCap.Round,
+                            )
+                        }
+                        val stroke = 10.dp.toPx()
+                        val ringInset = 22.dp.toPx()
+                        val ringSize = size.minDimension - ringInset * 2
                         drawArc(
-                            color = Color.White.copy(alpha = 0.22f),
+                            color = Color.White.copy(alpha = 0.24f),
                             startAngle = -90f,
                             sweepAngle = 360f,
                             useCenter = false,
-                            topLeft = Offset(inset, inset),
-                            size = Size(size.width - stroke, size.height - stroke),
+                            topLeft = Offset(ringInset, ringInset),
+                            size = Size(ringSize, ringSize),
                             style = Stroke(width = stroke, cap = StrokeCap.Round),
                         )
                         drawArc(
@@ -401,22 +420,22 @@ private fun ImmersiveFocusDialog(
                             startAngle = -90f,
                             sweepAngle = 360f * progress,
                             useCenter = false,
-                            topLeft = Offset(inset, inset),
-                            size = Size(size.width - stroke, size.height - stroke),
+                            topLeft = Offset(ringInset, ringInset),
+                            size = Size(ringSize, ringSize),
                             style = Stroke(width = stroke, cap = StrokeCap.Round),
                         )
                     }
                     Text(
                         "%02d:%02d".format(remainingSeconds / 60, remainingSeconds % 60),
-                        fontSize = 60.sp,
-                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 64.sp,
+                        fontWeight = FontWeight.Bold,
                         color = Color.White,
                     )
                     Text(
                         "%02d:00".format((totalSeconds / 60).coerceAtLeast(1)),
-                        fontSize = 15.sp,
-                        color = Color.White.copy(alpha = 0.68f),
-                        modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 56.dp),
+                        fontSize = 16.sp,
+                        color = Color.White.copy(alpha = 0.72f),
+                        modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 64.dp),
                     )
                 }
 
@@ -604,17 +623,18 @@ private fun TimerRing(
     onClick: () -> Unit,
 ) {
     val progress = if (totalSeconds <= 0) 0f else remainingSeconds / totalSeconds.toFloat()
-    val trackColor = MaterialTheme.colorScheme.surfaceContainerHigh
+    val trackColor = MaterialTheme.colorScheme.outlineVariant
+    val tickColor = MaterialTheme.colorScheme.onSurfaceVariant
     val accentColor = if (phase == FocusPhase.BREAK) {
-        MaterialTheme.colorScheme.primary
-    } else {
         MaterialTheme.colorScheme.tertiary
+    } else {
+        MaterialTheme.colorScheme.primary
     }
     val interactionSource = remember { MutableInteractionSource() }
 
     Box(
         modifier = Modifier
-            .size(250.dp)
+            .size(276.dp)
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
@@ -623,15 +643,31 @@ private fun TimerRing(
         contentAlignment = Alignment.Center,
     ) {
         Canvas(Modifier.fillMaxSize()) {
-            val stroke = 14.dp.toPx()
-            val inset = stroke / 2
+            val cx = size.width / 2f
+            val cy = size.height / 2f
+            val rOuter = size.minDimension / 2f - 4.dp.toPx()
+            for (i in 0 until 60) {
+                val angle = (i * 6.0 - 90.0) * PI / 180.0
+                val major = i % 5 == 0
+                val rInner = rOuter - (if (major) 9.dp.toPx() else 5.dp.toPx())
+                drawLine(
+                    color = tickColor.copy(alpha = if (major) 0.52f else 0.24f),
+                    start = Offset((cx + cos(angle) * rOuter).toFloat(), (cy + sin(angle) * rOuter).toFloat()),
+                    end = Offset((cx + cos(angle) * rInner).toFloat(), (cy + sin(angle) * rInner).toFloat()),
+                    strokeWidth = if (major) 1.8.dp.toPx() else 1.1.dp.toPx(),
+                    cap = StrokeCap.Round,
+                )
+            }
+            val stroke = 10.dp.toPx()
+            val ringInset = 20.dp.toPx()
+            val ringSize = size.minDimension - ringInset * 2
             drawArc(
                 color = trackColor,
                 startAngle = -90f,
                 sweepAngle = 360f,
                 useCenter = false,
-                topLeft = Offset(inset, inset),
-                size = Size(size.width - stroke, size.height - stroke),
+                topLeft = Offset(ringInset, ringInset),
+                size = Size(ringSize, ringSize),
                 style = Stroke(width = stroke, cap = StrokeCap.Round),
             )
             drawArc(
@@ -639,8 +675,8 @@ private fun TimerRing(
                 startAngle = -90f,
                 sweepAngle = 360f * progress,
                 useCenter = false,
-                topLeft = Offset(inset, inset),
-                size = Size(size.width - stroke, size.height - stroke),
+                topLeft = Offset(ringInset, ringInset),
+                size = Size(ringSize, ringSize),
                 style = Stroke(width = stroke, cap = StrokeCap.Round),
             )
         }
@@ -648,15 +684,15 @@ private fun TimerRing(
         // 主数字严格居中于圆心，状态副标题与提示独立置于下方，避免把数字顶偏
         Text(
             "%02d:%02d".format(remainingSeconds / 60, remainingSeconds % 60),
-            fontSize = 54.sp,
-            fontWeight = FontWeight.SemiBold,
+            fontSize = 56.sp,
+            fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onBackground,
         )
 
         Column(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(bottom = 44.dp),
+                .padding(bottom = 52.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             Text(

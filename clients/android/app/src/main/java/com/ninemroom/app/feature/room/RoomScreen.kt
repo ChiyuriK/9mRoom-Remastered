@@ -86,7 +86,7 @@ fun RoomScreen(
         Column(Modifier.padding(horizontal = 20.dp, vertical = 16.dp)) {
             Text("房间", style = MaterialTheme.typography.headlineMedium)
             Text(
-                "${roomName.ifBlank { "未命名房间" }} · ${onlineCount} 人在线",
+                "${roomName.ifBlank { "未命名房间" }}  ${onlineCount} 人在线",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 4.dp),
@@ -200,13 +200,13 @@ private fun MemberList(
                         }
                         Text(
                             if (member.isLocked) {
-                                "🔒 锁定中 · 同步于 ${member.agoText}"
+                                "🔒 锁定中  同步于 ${member.agoText}"
                             } else if (member.isReconnecting) {
-                                "重连中 · ${member.modeLabel}"
+                                "重连中  ${member.modeLabel}"
                             } else if (!member.online) {
                                 "离线"
                             } else {
-                                "${member.modeLabel} · 同步于 ${member.agoText}"
+                                "${member.modeLabel}  同步于 ${member.agoText}"
                             },
                             style = MaterialTheme.typography.bodyMedium,
                             color = if (member.isLocked || member.isReconnecting) {
@@ -221,7 +221,7 @@ private fun MemberList(
                                 member.statusText,
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 2,
+                                maxLines = 4,
                                 overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.padding(top = 3.dp),
                             )
