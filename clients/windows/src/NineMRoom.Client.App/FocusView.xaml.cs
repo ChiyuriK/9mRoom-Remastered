@@ -21,7 +21,44 @@ public partial class FocusView : UserControl
     {
         InitializeComponent();
         DataContextChanged += OnDataContextChanged;
-        Loaded += (_, _) => UpdateDialArc();
+        Loaded += (_, _) =>
+        {
+            BuildDialTicks();
+            UpdateDialArc();
+        };
+    }
+
+    private void BuildDialTicks()
+    {
+        var canvas = FindDescendant<Canvas>(this, "PartDialTicks");
+        if (canvas is null || canvas.Children.Count > 0)
+        {
+            return;
+        }
+
+        const double cx = 138;
+        const double cy = 138;
+        const double rOuter = 132;
+        var brush = TryFindResource("BrushOnSurfaceVariant") as System.Windows.Media.Brush
+                    ?? System.Windows.Media.Brushes.Gray;
+
+        for (var i = 0; i < 60; i++)
+        {
+            var angle = (i * 6.0 - 90.0) * Math.PI / 180.0;
+            var major = i % 5 == 0;
+            var rInner = major ? 122.0 : 126.0;
+            var line = new Line
+            {
+                X1 = cx + Math.Cos(angle) * rOuter,
+                Y1 = cy + Math.Sin(angle) * rOuter,
+                X2 = cx + Math.Cos(angle) * rInner,
+                Y2 = cy + Math.Sin(angle) * rInner,
+                Stroke = brush,
+                StrokeThickness = major ? 1.6 : 1.0,
+                Opacity = major ? 0.48 : 0.22
+            };
+            canvas.Children.Add(line);
+        }
     }
 
     private MainViewModel? ViewModel => DataContext as MainViewModel;
@@ -69,7 +106,7 @@ public partial class FocusView : UserControl
 
         const double cx = 138;
         const double cy = 138;
-        const double r = 124;
+        const double r = 107.5;
 
         if (fraction >= 0.999)
         {

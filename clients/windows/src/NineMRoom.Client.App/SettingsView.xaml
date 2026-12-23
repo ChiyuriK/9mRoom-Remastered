@@ -5,711 +5,711 @@
              xmlns:controls="clr-namespace:NineMRoom.Client.App.Controls"
              xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
              FontFamily="{StaticResource FontUi}"
-        TextElement.Foreground="{DynamicResource BrushOnSurface}">
+             TextElement.Foreground="{DynamicResource BrushOnSurface}">
 
   <UserControl.Resources>
     <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
-    <Style x:Key="SettingsSectionTitle" TargetType="TextBlock" BasedOn="{StaticResource SectionTitle}">
-      <Setter Property="Margin" Value="0,24,0,4" />
+    <Style x:Key="SettingsSheet" TargetType="Border">
+      <Setter Property="CornerRadius" Value="16" />
+      <Setter Property="Padding" Value="20,16" />
+      <Setter Property="Margin" Value="0,0,0,16" />
+      <Setter Property="Background" Value="{DynamicResource BrushSurfaceContainerLow}" />
+      <Setter Property="BorderBrush" Value="{DynamicResource BrushOutlineVariant}" />
+      <Setter Property="BorderThickness" Value="1" />
     </Style>
-    <Style x:Key="SettingsRow" TargetType="CheckBox" BasedOn="{StaticResource M3Switch}">
-      <Setter Property="Margin" Value="0,2,0,0" />
+    <Style x:Key="SettingsGroupLabel" TargetType="TextBlock">
+      <Setter Property="FontSize" Value="13" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="Foreground" Value="{DynamicResource BrushOnSurfaceVariant}" />
+      <Setter Property="Margin" Value="4,0,0,8" />
+    </Style>
+    <Style x:Key="SettingsCatItem" TargetType="ListBoxItem">
+      <Setter Property="Cursor" Value="Hand" />
+      <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+      <Setter Property="Foreground" Value="{DynamicResource BrushOnSurfaceVariant}" />
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ListBoxItem">
+            <Border x:Name="Bg" CornerRadius="10" Padding="12,10" Margin="0,0,0,4" Background="Transparent">
+              <ContentPresenter />
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True">
+                <Setter TargetName="Bg" Property="Background" Value="{DynamicResource BrushSurfaceContainer}" />
+                <Setter Property="Foreground" Value="{DynamicResource BrushOnSurface}" />
+              </Trigger>
+              <Trigger Property="IsSelected" Value="True">
+                <Setter TargetName="Bg" Property="Background" Value="{DynamicResource BrushPrimaryContainer}" />
+                <Setter Property="Foreground" Value="{DynamicResource BrushOnPrimaryContainer}" />
+              </Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
     </Style>
   </UserControl.Resources>
 
   <Grid>
-    <Grid.ColumnDefinitions>
-      <ColumnDefinition Width="*" />
-    </Grid.ColumnDefinitions>
-
     <Grid.RowDefinitions>
       <RowDefinition Height="Auto" />
       <RowDefinition Height="*" />
     </Grid.RowDefinitions>
 
-    <StackPanel Grid.Row="0" Margin="0,0,28,8">
-      <TextBlock Text="设置" Style="{StaticResource PageTitle}" />
-      <TextBlock Text="所有开关、主题预设与图标切换都会立即保存并实时生效。"
-                 Style="{StaticResource PageSupporting}" />
-    </StackPanel>
+    <Border Grid.Row="0" Margin="0,0,28,16" Padding="0,0,0,14"
+            BorderBrush="{DynamicResource BrushOutlineVariant}" BorderThickness="0,0,0,1">
+      <TextBlock Text="设置" FontSize="22" FontWeight="Bold" />
+    </Border>
 
-    <ScrollViewer Grid.Row="1" Style="{StaticResource M3PageScroll}">
-      <StackPanel Margin="0,0,0,24">
+    <Grid Grid.Row="1" Margin="0,0,28,0">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="178" />
+        <ColumnDefinition Width="22" />
+        <ColumnDefinition Width="*" />
+      </Grid.ColumnDefinitions>
 
-        <TextBlock Text="外观" Style="{StaticResource SettingsSectionTitle}" />
-
-        <StackPanel Margin="0,8,0,0">
-          <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-            <TextBlock Text="明暗模式" Style="{StaticResource ValueText}" VerticalAlignment="Center" />
-            <controls:InfoHint Text="{Binding ThemeRestartHint}" Margin="4,0,0,0" VerticalAlignment="Center" />
+      <!-- 左侧分组目录 -->
+      <ListBox x:Name="SettingsCategoryList" Grid.Column="0"
+               Background="Transparent" BorderThickness="0" Padding="0"
+               SelectedIndex="0"
+               ItemContainerStyle="{StaticResource SettingsCatItem}"
+               SelectionChanged="SettingsCategory_SelectionChanged">
+        <ListBoxItem Tag="appearance">
+          <StackPanel Orientation="Horizontal">
+            <materialDesign:PackIcon Kind="PaletteOutline" Width="18" Height="18" VerticalAlignment="Center" Margin="0,0,10,0" />
+            <TextBlock Text="外观与壁纸" FontSize="14" FontWeight="Medium" VerticalAlignment="Center" />
           </StackPanel>
-          <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-            <controls:M3SegmentedButton GroupName="ThemeModePicker" Position="First"
-                                        IsChecked="{Binding IsSystemTheme, Mode=TwoWay}">
-              <StackPanel Orientation="Horizontal">
-                <materialDesign:PackIcon Kind="ThemeLightDark" Width="15" Height="15" VerticalAlignment="Center" Margin="0,0,6,0" />
-                <TextBlock Text="跟随系统" VerticalAlignment="Center" />
-              </StackPanel>
-            </controls:M3SegmentedButton>
-            <controls:M3SegmentedButton GroupName="ThemeModePicker" Position="Middle"
-                                        IsChecked="{Binding IsLightTheme, Mode=TwoWay}">
-              <StackPanel Orientation="Horizontal">
-                <materialDesign:PackIcon Kind="WhiteBalanceSunny" Width="15" Height="15" VerticalAlignment="Center" Margin="0,0,6,0" />
-                <TextBlock Text="日间模式" VerticalAlignment="Center" />
-              </StackPanel>
-            </controls:M3SegmentedButton>
-            <controls:M3SegmentedButton GroupName="ThemeModePicker" Position="Last"
-                                        IsChecked="{Binding IsDarkTheme, Mode=TwoWay}">
-              <StackPanel Orientation="Horizontal">
-                <materialDesign:PackIcon Kind="WeatherNight" Width="15" Height="15" VerticalAlignment="Center" Margin="0,0,6,0" />
-                <TextBlock Text="夜间模式" VerticalAlignment="Center" />
-              </StackPanel>
-            </controls:M3SegmentedButton>
+        </ListBoxItem>
+        <ListBoxItem Tag="conn">
+          <StackPanel Orientation="Horizontal">
+            <materialDesign:PackIcon Kind="Wifi" Width="18" Height="18" VerticalAlignment="Center" Margin="0,0,10,0" />
+            <TextBlock Text="连接与配对" FontSize="14" FontWeight="Medium" VerticalAlignment="Center" />
           </StackPanel>
-        </StackPanel>
-
-        <StackPanel Margin="0,16,0,0">
-          <TextBlock Text="主题配色预设" Style="{StaticResource ValueText}" />
-          <TextBlock Text="四套精调配色均独立适配日间与夜间模式" Style="{StaticResource M3BodySmall}"
-                     Foreground="{DynamicResource BrushOnSurfaceVariant}" Margin="0,2,0,10" />
-          <WrapPanel>
-            <RadioButton GroupName="ThemePresetPicker" IsChecked="{Binding IsSakuraPreset, Mode=TwoWay}"
-                         Cursor="Hand" Margin="0,0,12,10" AutomationProperties.Name="樱雾柔粉主题">
-              <RadioButton.Template>
-                <ControlTemplate TargetType="RadioButton">
-                  <Border x:Name="Card" CornerRadius="14" Padding="12,10" Width="178"
-                          Background="{DynamicResource BrushSurfaceContainerLow}"
-                          BorderBrush="{DynamicResource BrushOutlineVariant}" BorderThickness="1.5">
-                    <StackPanel>
-                      <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                        <Ellipse Width="16" Height="16" Fill="#FFF7FA" Stroke="#DEC3CD" StrokeThickness="1" Margin="0,0,5,0" />
-                        <Ellipse Width="16" Height="16" Fill="#D24B7E" Margin="0,0,5,0" />
-                        <Ellipse Width="16" Height="16" Fill="#FFAAD0" Margin="0,0,5,0" />
-                        <Ellipse Width="16" Height="16" Fill="#161115" Stroke="#504048" StrokeThickness="1" />
-                      </StackPanel>
-                      <TextBlock Text="樱雾柔粉" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource BrushOnSurface}" />
-                      <TextBlock Text="温柔玫瑰樱 · 日/夜双调" FontSize="11" Margin="0,2,0,0" Foreground="{DynamicResource BrushOnSurfaceVariant}" />
-                    </StackPanel>
-                  </Border>
-                  <ControlTemplate.Triggers>
-                    <Trigger Property="IsChecked" Value="True">
-                      <Setter TargetName="Card" Property="Background" Value="{DynamicResource BrushPrimaryContainer}" />
-                      <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource BrushPrimary}" />
-                    </Trigger>
-                    <Trigger Property="IsMouseOver" Value="True">
-                      <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource BrushPrimary}" />
-                    </Trigger>
-                  </ControlTemplate.Triggers>
-                </ControlTemplate>
-              </RadioButton.Template>
-            </RadioButton>
-
-            <RadioButton GroupName="ThemePresetPicker" IsChecked="{Binding IsStarryPreset, Mode=TwoWay}"
-                         Cursor="Hand" Margin="0,0,12,10" AutomationProperties.Name="深夜星室主题">
-              <RadioButton.Template>
-                <ControlTemplate TargetType="RadioButton">
-                  <Border x:Name="Card" CornerRadius="14" Padding="12,10" Width="178"
-                          Background="{DynamicResource BrushSurfaceContainerLow}"
-                          BorderBrush="{DynamicResource BrushOutlineVariant}" BorderThickness="1.5">
-                    <StackPanel>
-                      <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                        <Ellipse Width="16" Height="16" Fill="#F8F9FF" Stroke="#C4C6D4" StrokeThickness="1" Margin="0,0,5,0" />
-                        <Ellipse Width="16" Height="16" Fill="#3D5BA9" Margin="0,0,5,0" />
-                        <Ellipse Width="16" Height="16" Fill="#A8C0FF" Margin="0,0,5,0" />
-                        <Ellipse Width="16" Height="16" Fill="#0F131C" Stroke="#424758" StrokeThickness="1" />
-                      </StackPanel>
-                      <TextBlock Text="深夜星室" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource BrushOnSurface}" />
-                      <TextBlock Text="星海靛青 · 沉静书房" FontSize="11" Margin="0,2,0,0" Foreground="{DynamicResource BrushOnSurfaceVariant}" />
-                    </StackPanel>
-                  </Border>
-                  <ControlTemplate.Triggers>
-                    <Trigger Property="IsChecked" Value="True">
-                      <Setter TargetName="Card" Property="Background" Value="{DynamicResource BrushPrimaryContainer}" />
-                      <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource BrushPrimary}" />
-                    </Trigger>
-                    <Trigger Property="IsMouseOver" Value="True">
-                      <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource BrushPrimary}" />
-                    </Trigger>
-                  </ControlTemplate.Triggers>
-                </ControlTemplate>
-              </RadioButton.Template>
-            </RadioButton>
-
-            <RadioButton GroupName="ThemePresetPicker" IsChecked="{Binding IsMatchaPreset, Mode=TwoWay}"
-                         Cursor="Hand" Margin="0,0,12,10" AutomationProperties.Name="日系纸墨主题">
-              <RadioButton.Template>
-                <ControlTemplate TargetType="RadioButton">
-                  <Border x:Name="Card" CornerRadius="14" Padding="12,10" Width="178"
-                          Background="{DynamicResource BrushSurfaceContainerLow}"
-                          BorderBrush="{DynamicResource BrushOutlineVariant}" BorderThickness="1.5">
-                    <StackPanel>
-                      <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                        <Ellipse Width="16" Height="16" Fill="#FAF8F2" Stroke="#C4C8BE" StrokeThickness="1" Margin="0,0,5,0" />
-                        <Ellipse Width="16" Height="16" Fill="#36694E" Margin="0,0,5,0" />
-                        <Ellipse Width="16" Height="16" Fill="#9CD4B4" Margin="0,0,5,0" />
-                        <Ellipse Width="16" Height="16" Fill="#121613" Stroke="#424943" StrokeThickness="1" />
-                      </StackPanel>
-                      <TextBlock Text="日系纸墨" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource BrushOnSurface}" />
-                      <TextBlock Text="暖米松烟 · 久看不累" FontSize="11" Margin="0,2,0,0" Foreground="{DynamicResource BrushOnSurfaceVariant}" />
-                    </StackPanel>
-                  </Border>
-                  <ControlTemplate.Triggers>
-                    <Trigger Property="IsChecked" Value="True">
-                      <Setter TargetName="Card" Property="Background" Value="{DynamicResource BrushPrimaryContainer}" />
-                      <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource BrushPrimary}" />
-                    </Trigger>
-                    <Trigger Property="IsMouseOver" Value="True">
-                      <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource BrushPrimary}" />
-                    </Trigger>
-                  </ControlTemplate.Triggers>
-                </ControlTemplate>
-              </RadioButton.Template>
-            </RadioButton>
-
-            <RadioButton GroupName="ThemePresetPicker" IsChecked="{Binding IsStrategyPreset, Mode=TwoWay}"
-                         Cursor="Hand" Margin="0,0,0,10" AutomationProperties.Name="战术黑金主题">
-              <RadioButton.Template>
-                <ControlTemplate TargetType="RadioButton">
-                  <Border x:Name="Card" CornerRadius="14" Padding="12,10" Width="178"
-                          Background="{DynamicResource BrushSurfaceContainerLow}"
-                          BorderBrush="{DynamicResource BrushOutlineVariant}" BorderThickness="1.5">
-                    <StackPanel>
-                      <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                        <Ellipse Width="16" Height="16" Fill="#FAF7F0" Stroke="#D0C6B6" StrokeThickness="1" Margin="0,0,5,0" />
-                        <Ellipse Width="16" Height="16" Fill="#8C6216" Margin="0,0,5,0" />
-                        <Ellipse Width="16" Height="16" Fill="#ECC373" Margin="0,0,5,0" />
-                        <Ellipse Width="16" Height="16" Fill="#141310" Stroke="#4C463B" StrokeThickness="1" />
-                      </StackPanel>
-                      <TextBlock Text="战术黑金" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource BrushOnSurface}" />
-                      <TextBlock Text="羊皮勋章金 · 国策质感" FontSize="11" Margin="0,2,0,0" Foreground="{DynamicResource BrushOnSurfaceVariant}" />
-                    </StackPanel>
-                  </Border>
-                  <ControlTemplate.Triggers>
-                    <Trigger Property="IsChecked" Value="True">
-                      <Setter TargetName="Card" Property="Background" Value="{DynamicResource BrushPrimaryContainer}" />
-                      <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource BrushPrimary}" />
-                    </Trigger>
-                    <Trigger Property="IsMouseOver" Value="True">
-                      <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource BrushPrimary}" />
-                    </Trigger>
-                  </ControlTemplate.Triggers>
-                </ControlTemplate>
-              </RadioButton.Template>
-            </RadioButton>
-          </WrapPanel>
-        </StackPanel>
-
-        <StackPanel Margin="0,14,0,4">
-          <TextBlock Text="国策树独立风格（RSIP）" Style="{StaticResource ValueText}" />
-          <TextBlock Text="独立于主界面配色，采用高对比切角框线" Style="{StaticResource M3BodySmall}"
-                     Foreground="{DynamicResource BrushOnSurfaceVariant}" Margin="0,2,0,10" />
-          <WrapPanel>
-            <controls:M3SegmentedButton Content="维多利亚羊皮" GroupName="RsipThemePicker" Position="First"
-                                        IsChecked="{Binding IsRsipParchment, Mode=TwoWay}" />
-            <controls:M3SegmentedButton Content="战术黑金" GroupName="RsipThemePicker" Position="Middle"
-                                        IsChecked="{Binding IsRsipTactical, Mode=TwoWay}" />
-            <controls:M3SegmentedButton Content="工程蓝图" GroupName="RsipThemePicker" Position="Middle"
-                                        IsChecked="{Binding IsRsipBlueprint, Mode=TwoWay}" />
-            <controls:M3SegmentedButton Content="战术翠绿" GroupName="RsipThemePicker" Position="Last"
-                                        IsChecked="{Binding IsRsipEmerald, Mode=TwoWay}" />
-          </WrapPanel>
-        </StackPanel>
-
-        <StackPanel Margin="0,14,0,4">
-          <TextBlock Text="全屏番茄钟背景" Style="{StaticResource ValueText}" />
-          <WrapPanel Margin="0,8,0,0">
-            <controls:M3SegmentedButton Content="暮樱晚霞" GroupName="ImmersiveBgPicker" Position="First"
-                                        IsChecked="{Binding IsImmersiveTwilight, Mode=TwoWay}" />
-            <controls:M3SegmentedButton Content="深夜星海" GroupName="ImmersiveBgPicker" Position="Middle"
-                                        IsChecked="{Binding IsImmersiveStarlight, Mode=TwoWay}" />
-            <controls:M3SegmentedButton Content="跟随主壁纸" GroupName="ImmersiveBgPicker" Position="Middle"
-                                        IsChecked="{Binding IsImmersiveWallpaper, Mode=TwoWay}" />
-            <controls:M3SegmentedButton Content="极简暗幕" GroupName="ImmersiveBgPicker" Position="Last"
-                                        IsChecked="{Binding IsImmersiveMinimal, Mode=TwoWay}" />
-          </WrapPanel>
-        </StackPanel>
-
-        <StackPanel Margin="0,12,0,4">
-          <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-            <TextBlock Text="程序图标" Style="{StaticResource ValueText}" VerticalAlignment="Center" />
-            <controls:InfoHint Text="即时切换窗口、任务栏、托盘与顶栏图标，无需重启。" Margin="4,0,0,0" VerticalAlignment="Center" />
+        </ListBoxItem>
+        <ListBoxItem Tag="daemon">
+          <StackPanel Orientation="Horizontal">
+            <materialDesign:PackIcon Kind="BellOutline" Width="18" Height="18" VerticalAlignment="Center" Margin="0,0,10,0" />
+            <TextBlock Text="启动与通知" FontSize="14" FontWeight="Medium" VerticalAlignment="Center" />
           </StackPanel>
-          <WrapPanel Margin="0,10,0,0">
-            <RadioButton GroupName="AppIconPicker" IsChecked="{Binding IsStandardIcon, Mode=TwoWay}"
-                         Cursor="Hand" Margin="0,0,12,8" AutomationProperties.Name="普通版图标：琉璃樱粉">
-              <RadioButton.Template>
-                <ControlTemplate TargetType="RadioButton">
-                  <Border x:Name="Card" CornerRadius="14" Padding="12,10" Width="196"
-                          Background="{DynamicResource BrushSurfaceContainerLow}"
-                          BorderBrush="{DynamicResource BrushOutlineVariant}" BorderThickness="1.5">
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                      <Image Source="pack://application:,,,/Assets/icon-standard.png"
-                             Width="42" Height="42" Stretch="Uniform"
-                             RenderOptions.BitmapScalingMode="HighQuality" Margin="0,0,12,0" />
-                      <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="琉璃樱粉" FontSize="13" FontWeight="SemiBold"
-                                   Foreground="{DynamicResource BrushOnSurface}" />
-                        <TextBlock Text="标准版图标" FontSize="11" Margin="0,2,0,0"
-                                   Foreground="{DynamicResource BrushOnSurfaceVariant}" />
-                      </StackPanel>
-                    </StackPanel>
-                  </Border>
-                  <ControlTemplate.Triggers>
-                    <Trigger Property="IsChecked" Value="True">
-                      <Setter TargetName="Card" Property="Background" Value="{DynamicResource BrushPrimaryContainer}" />
-                      <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource BrushPrimary}" />
-                    </Trigger>
-                    <Trigger Property="IsMouseOver" Value="True">
-                      <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource BrushPrimary}" />
-                    </Trigger>
-                  </ControlTemplate.Triggers>
-                </ControlTemplate>
-              </RadioButton.Template>
-            </RadioButton>
-
-            <RadioButton GroupName="AppIconPicker" IsChecked="{Binding IsMiyuIcon, Mode=TwoWay}"
-                         Cursor="Hand" Margin="0,0,0,8" AutomationProperties.Name="特别版图标：朔月美游">
-              <RadioButton.Template>
-                <ControlTemplate TargetType="RadioButton">
-                  <Border x:Name="Card" CornerRadius="14" Padding="12,10" Width="196"
-                          Background="{DynamicResource BrushSurfaceContainerLow}"
-                          BorderBrush="{DynamicResource BrushOutlineVariant}" BorderThickness="1.5">
-                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                      <Image Source="pack://application:,,,/Assets/icon-miyu.png"
-                             Width="42" Height="42" Stretch="Uniform"
-                             RenderOptions.BitmapScalingMode="HighQuality" Margin="0,0,12,0" />
-                      <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="朔月美游" FontSize="13" FontWeight="SemiBold"
-                                   Foreground="{DynamicResource BrushOnSurface}" />
-                        <TextBlock Text="特别版图标" FontSize="11" Margin="0,2,0,0"
-                                   Foreground="{DynamicResource BrushOnSurfaceVariant}" />
-                      </StackPanel>
-                    </StackPanel>
-                  </Border>
-                  <ControlTemplate.Triggers>
-                    <Trigger Property="IsChecked" Value="True">
-                      <Setter TargetName="Card" Property="Background" Value="{DynamicResource BrushPrimaryContainer}" />
-                      <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource BrushPrimary}" />
-                    </Trigger>
-                    <Trigger Property="IsMouseOver" Value="True">
-                      <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource BrushPrimary}" />
-                    </Trigger>
-                  </ControlTemplate.Triggers>
-                </ControlTemplate>
-              </RadioButton.Template>
-            </RadioButton>
-          </WrapPanel>
-        </StackPanel>
-
-        <StackPanel Margin="0,14,0,4">
-          <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-            <TextBlock Text="自定义背景壁纸" Style="{StaticResource ValueText}" VerticalAlignment="Center" />
-            <controls:InfoHint Text="选择本地图片作为窗口底图，自动融合当前主题色，随时可调浓度与模糊度。" Margin="4,0,0,0" VerticalAlignment="Center" />
+        </ListBoxItem>
+        <ListBoxItem Tag="privacy">
+          <StackPanel Orientation="Horizontal">
+            <materialDesign:PackIcon Kind="ShieldOutline" Width="18" Height="18" VerticalAlignment="Center" Margin="0,0,10,0" />
+            <TextBlock Text="快捷键与隐私" FontSize="14" FontWeight="Medium" VerticalAlignment="Center" />
           </StackPanel>
-          <Border Style="{StaticResource M3CardFilled}" Margin="0,10,0,0" Padding="14">
-            <StackPanel>
-              <Grid>
-                <Grid.ColumnDefinitions>
-                  <ColumnDefinition Width="Auto" />
-                  <ColumnDefinition Width="*" />
-                  <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <Border Width="76" Height="48" CornerRadius="10" ClipToBounds="True"
-                        Background="{DynamicResource BrushSurfaceContainerHigh}"
-                        BorderBrush="{DynamicResource BrushOutlineVariant}" BorderThickness="1">
-                  <Grid>
-                    <materialDesign:PackIcon Kind="ImageOutline" Width="22" Height="22"
-                                             Foreground="{DynamicResource BrushOnSurfaceVariant}"
-                                             HorizontalAlignment="Center" VerticalAlignment="Center" />
-                    <Image Source="{Binding BackgroundImage}" Stretch="UniformToFill"
-                           RenderOptions.BitmapScalingMode="HighQuality" />
-                  </Grid>
-                </Border>
-                <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="14,0">
-                  <TextBlock Text="支持 PNG / JPG / WEBP / BMP" Style="{StaticResource BodyStrong}" />
-                  <TextBlock Text="图片会复制到本机应用目录，移动原文件不受影响"
-                             Style="{StaticResource M3BodySmall}"
-                             Foreground="{DynamicResource BrushOnSurfaceVariant}" Margin="0,2,0,0" />
-                </StackPanel>
-                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                  <controls:M3Button Style="{StaticResource M3FilledTonalButton}" Content="选择图片"
-                                     Click="PickWallpaper_Click" Margin="0,0,8,0" />
-                  <controls:M3Button Style="{StaticResource M3TextButtonNeutral}" Content="清除"
-                                     IsEnabled="{Binding HasBackgroundImage}"
-                                     Click="ClearWallpaper_Click" />
-                </StackPanel>
-              </Grid>
-
-              <Grid Margin="0,14,0,0" IsEnabled="{Binding HasBackgroundImage}">
-                <Grid.ColumnDefinitions>
-                  <ColumnDefinition Width="*" />
-                  <ColumnDefinition Width="16" />
-                  <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
-                <StackPanel Grid.Column="0">
-                  <DockPanel>
-                    <TextBlock Text="背景显示浓度" Style="{StaticResource M3LabelMedium}" />
-                    <TextBlock Text="{Binding BackgroundOpacityText}" Style="{StaticResource M3LabelMedium}"
-                               Foreground="{DynamicResource BrushPrimary}" HorizontalAlignment="Right" />
-                  </DockPanel>
-                  <Slider Minimum="0.05" Maximum="0.75" TickFrequency="0.05" IsSnapToTickEnabled="True"
-                          Value="{Binding BackgroundOpacity, Mode=TwoWay}" Margin="0,6,0,0" />
-                </StackPanel>
-                <StackPanel Grid.Column="2">
-                  <DockPanel>
-                    <TextBlock Text="背景模糊度" Style="{StaticResource M3LabelMedium}" />
-                    <TextBlock Text="{Binding BackgroundBlurText}" Style="{StaticResource M3LabelMedium}"
-                               Foreground="{DynamicResource BrushPrimary}" HorizontalAlignment="Right" />
-                  </DockPanel>
-                  <Slider Minimum="0" Maximum="24" TickFrequency="2" IsSnapToTickEnabled="True"
-                          Value="{Binding BackgroundBlur, Mode=TwoWay}" Margin="0,6,0,0" />
-                </StackPanel>
-              </Grid>
-            </StackPanel>
-          </Border>
-        </StackPanel>
-        <Border Style="{StaticResource M3Divider}" Margin="0,12,0,0" />
-
-        <TextBlock Text="启动与常驻" Style="{StaticResource SettingsSectionTitle}" />
-        <Grid Margin="0,2,0,0" MinHeight="48">
-  <Grid.ColumnDefinitions>
-    <ColumnDefinition Width="*" />
-    <ColumnDefinition Width="Auto" />
-  </Grid.ColumnDefinitions>
-  <TextBlock Text="启动时自动连接" Style="{StaticResource ValueText}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,16,0" />
-  <CheckBox Grid.Column="1" Style="{StaticResource M3Switch}" IsChecked="{Binding AutoConnect}" HorizontalAlignment="Right" VerticalAlignment="Center" AutomationProperties.Name="启动时自动连接" />
-</Grid>
-        <Grid Margin="0,2,0,0" MinHeight="48">
-  <Grid.ColumnDefinitions>
-    <ColumnDefinition Width="*" />
-    <ColumnDefinition Width="Auto" />
-  </Grid.ColumnDefinitions>
-  <TextBlock Text="开机自启（静默启动到托盘）" Style="{StaticResource ValueText}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,16,0" />
-  <CheckBox Grid.Column="1" Style="{StaticResource M3Switch}" IsChecked="{Binding AutoStart}" HorizontalAlignment="Right" VerticalAlignment="Center" AutomationProperties.Name="开机自启（静默启动到托盘）" />
-</Grid>
-        <Grid Margin="0,2,0,0" MinHeight="48">
-  <Grid.ColumnDefinitions>
-    <ColumnDefinition Width="*" />
-    <ColumnDefinition Width="Auto" />
-  </Grid.ColumnDefinitions>
-  <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,16,0">
-    <TextBlock Text="关闭窗口时最小化到托盘" Style="{StaticResource ValueText}" VerticalAlignment="Center" TextWrapping="Wrap" />
-    <controls:InfoHint Text="若托盘不可用，关闭窗口将直接退出。全局快捷键：Ctrl+Alt+Shift+T 开始/暂停计时，Ctrl+Alt+H 显示/隐藏叠加层。" Margin="4,0,0,0" VerticalAlignment="Center" />
-  </StackPanel>
-  <CheckBox Grid.Column="1" Style="{StaticResource M3Switch}" IsChecked="{Binding CloseToTray}" HorizontalAlignment="Right" VerticalAlignment="Center" AutomationProperties.Name="关闭窗口时最小化到托盘" IsEnabled="{Binding TrayAvailable}" />
-</Grid>
-        <Grid Margin="0,2,0,0" MinHeight="48">
-  <Grid.ColumnDefinitions>
-    <ColumnDefinition Width="*" />
-    <ColumnDefinition Width="Auto" />
-  </Grid.ColumnDefinitions>
-  <TextBlock Text="关闭到托盘时显示提示" Style="{StaticResource ValueText}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,16,0" />
-  <CheckBox Grid.Column="1" Style="{StaticResource M3Switch}" IsChecked="{Binding NotifyOnClose}" HorizontalAlignment="Right" VerticalAlignment="Center" AutomationProperties.Name="关闭到托盘时显示提示" />
-</Grid>
-        <Border Style="{StaticResource M3Divider}" Margin="0,12,0,0" />
-
-        <TextBlock Text="好友自习室与跨端配对" Style="{StaticResource SettingsSectionTitle}" />
-        <Border Style="{StaticResource M3CardFilled}" Margin="0,8,0,0" Padding="14">
-          <StackPanel>
-            <StackPanel Visibility="{Binding ServerHasFriendRooms, Converter={StaticResource BoolToVisibility}}"
-                        Margin="0,0,0,12">
-              <TextBlock Text="一键创建好友自习室（仅凭 6 位房间码加入，闲置 30 天自动回收）"
-                         Style="{StaticResource M3BodySmall}"
-                         Foreground="{DynamicResource BrushOnSurfaceVariant}" Margin="0,0,0,8" />
-              <Grid>
-                <Grid.ColumnDefinitions>
-                  <ColumnDefinition Width="*" />
-                  <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <TextBox x:Name="FriendRoomNameBox" Grid.Column="0" Style="{StaticResource M3TextBoxCompact}"
-                         controls:M3Field.Label="自习室名称（选填）" />
-                <controls:M3Button Grid.Column="1" Style="{StaticResource M3FilledTonalButton}"
-                                   Content="创建并加入" Margin="10,4,0,0" VerticalAlignment="Top"
-                                   Click="CreateFriendRoom_Click" />
-              </Grid>
-            </StackPanel>
-
-            <TextBlock Text="30 秒跨端配对（同步服务器、Sync Key 与当前房间）"
-                       Style="{StaticResource M3BodySmall}"
-                       Foreground="{DynamicResource BrushOnSurfaceVariant}" Margin="0,0,0,8" />
-            <Grid>
-              <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="Auto" />
-              </Grid.ColumnDefinitions>
-              <TextBox x:Name="PairingCodeBox" Grid.Column="0" Style="{StaticResource M3TextBoxCompact}"
-                       controls:M3Field.Label="粘贴 9mroom://pair?... 配对码" />
-              <controls:M3Button Grid.Column="1" Style="{StaticResource M3OutlinedButton}"
-                                 Content="生成配对码" Margin="8,4,0,0" VerticalAlignment="Top"
-                                 Click="GeneratePairingCode_Click" />
-              <controls:M3Button Grid.Column="2" Style="{StaticResource M3FilledButton}"
-                                 Content="导入" Margin="8,4,0,0" VerticalAlignment="Top"
-                                 Click="ImportPairingCode_Click" />
-            </Grid>
+        </ListBoxItem>
+        <ListBoxItem Tag="overlay">
+          <StackPanel Orientation="Horizontal">
+            <materialDesign:PackIcon Kind="PictureInPictureBottomRightOutline" Width="18" Height="18" VerticalAlignment="Center" Margin="0,0,10,0" />
+            <TextBlock Text="屏幕叠加层" FontSize="14" FontWeight="Medium" VerticalAlignment="Center" />
           </StackPanel>
-        </Border>
-        <Border Style="{StaticResource M3Divider}" Margin="0,12,0,0" />
-
-        <TextBlock Text="全局快捷键" Style="{StaticResource SettingsSectionTitle}" />
-        <Border Style="{StaticResource M3CardFilled}" Margin="0,8,0,0" Padding="14">
-          <StackPanel>
-            <Grid Margin="0,0,0,10">
-              <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="150" />
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-              </Grid.ColumnDefinitions>
-              <TextBlock Text="开始 / 暂停专注计时" Style="{StaticResource ValueText}" VerticalAlignment="Center" />
-              <TextBox Grid.Column="1" Text="{Binding HotkeyTimerGesture, UpdateSourceTrigger=LostFocus}"
-                       Style="{StaticResource M3TextBoxCompact}" IsEnabled="{Binding HotkeyTimerEnabled}"
-                       Margin="8,0,12,0" />
-              <CheckBox Grid.Column="2" Style="{StaticResource M3Switch}"
-                        IsChecked="{Binding HotkeyTimerEnabled}" VerticalAlignment="Center" />
-            </Grid>
-            <Grid>
-              <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="150" />
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-              </Grid.ColumnDefinitions>
-              <TextBlock Text="显示 / 隐藏屏幕叠加层" Style="{StaticResource ValueText}" VerticalAlignment="Center" />
-              <TextBox Grid.Column="1" Text="{Binding HotkeyOverlayGesture, UpdateSourceTrigger=LostFocus}"
-                       Style="{StaticResource M3TextBoxCompact}" IsEnabled="{Binding HotkeyOverlayEnabled}"
-                       Margin="8,0,12,0" />
-              <CheckBox Grid.Column="2" Style="{StaticResource M3Switch}"
-                        IsChecked="{Binding HotkeyOverlayEnabled}" VerticalAlignment="Center" />
-            </Grid>
+        </ListBoxItem>
+        <ListBoxItem Tag="about">
+          <StackPanel Orientation="Horizontal">
+            <materialDesign:PackIcon Kind="InformationOutline" Width="18" Height="18" VerticalAlignment="Center" Margin="0,0,10,0" />
+            <TextBlock Text="关于与更新" FontSize="14" FontWeight="Medium" VerticalAlignment="Center" />
           </StackPanel>
-        </Border>
-        <Border Style="{StaticResource M3Divider}" Margin="0,12,0,0" />
+        </ListBoxItem>
+      </ListBox>
 
-        <TextBlock Text="通知" Style="{StaticResource SettingsSectionTitle}" />
-        <Grid Margin="0,2,0,0" MinHeight="48">
-  <Grid.ColumnDefinitions>
-    <ColumnDefinition Width="*" />
-    <ColumnDefinition Width="Auto" />
-  </Grid.ColumnDefinitions>
-  <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,16,0">
-    <TextBlock Text="检测到学习应用时轻提醒开启专注" Style="{StaticResource ValueText}" VerticalAlignment="Center" TextWrapping="Wrap" />
-    <controls:InfoHint Text="仅在已建立任务链且未计时时触发；全局 2 小时冷却，忽略某应用后当天不再提醒。" Margin="4,0,0,0" VerticalAlignment="Center" />
-  </StackPanel>
-  <CheckBox Grid.Column="1" Style="{StaticResource M3Switch}" IsChecked="{Binding StudyAppReminderEnabled}" HorizontalAlignment="Right" VerticalAlignment="Center" AutomationProperties.Name="检测到学习应用时轻提醒开启专注" />
-</Grid>
-        <Grid Margin="0,2,0,0" MinHeight="48">
-  <Grid.ColumnDefinitions>
-    <ColumnDefinition Width="*" />
-    <ColumnDefinition Width="Auto" />
-  </Grid.ColumnDefinitions>
-  <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,16,0">
-    <TextBlock Text="房间成员进入 / 离开时发送系统通知" Style="{StaticResource ValueText}" VerticalAlignment="Center" TextWrapping="Wrap" />
-    <controls:InfoHint Text="通知通过 Windows 通知中心显示；关闭后不再弹出。" Margin="4,0,0,0" VerticalAlignment="Center" />
-  </StackPanel>
-  <CheckBox Grid.Column="1" Style="{StaticResource M3Switch}" IsChecked="{Binding NotifyRoomEvents}" HorizontalAlignment="Right" VerticalAlignment="Center" AutomationProperties.Name="房间成员进入 / 离开时发送系统通知" />
-</Grid>
-        <Grid Margin="0,2,0,0" MinHeight="48">
-  <Grid.ColumnDefinitions>
-    <ColumnDefinition Width="*" />
-    <ColumnDefinition Width="Auto" />
-  </Grid.ColumnDefinitions>
-  <TextBlock Text="房间聊天消息也显示系统通知" Style="{StaticResource ValueText}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,16,0" />
-  <CheckBox Grid.Column="1" Style="{StaticResource M3Switch}" IsChecked="{Binding NotifyRoomChat}" HorizontalAlignment="Right" VerticalAlignment="Center" AutomationProperties.Name="房间聊天消息也显示系统通知" />
-</Grid>
-        <Border Style="{StaticResource M3Divider}" Margin="0,12,0,0" />
+      <!-- 右侧当前分组内容 -->
+      <ScrollViewer Grid.Column="2" Style="{StaticResource M3PageScroll}">
+        <StackPanel Margin="0,0,0,28">
 
-        <TextBlock Text="隐私" Style="{StaticResource SettingsSectionTitle}" />
-        <Grid Margin="0,2,0,0" MinHeight="48">
-  <Grid.ColumnDefinitions>
-    <ColumnDefinition Width="*" />
-    <ColumnDefinition Width="Auto" />
-  </Grid.ColumnDefinitions>
-  <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,16,0">
-    <TextBlock Text="共享当前窗口标题" Style="{StaticResource ValueText}" VerticalAlignment="Center" TextWrapping="Wrap" />
-    <controls:InfoHint Text="窗口标题只在这个开关开启后上传；关闭时只显示应用名。" Margin="4,0,0,0" VerticalAlignment="Center" />
-  </StackPanel>
-  <CheckBox Grid.Column="1" Style="{StaticResource M3Switch}" IsChecked="{Binding ShareWindowTitles}" HorizontalAlignment="Right" VerticalAlignment="Center" AutomationProperties.Name="共享当前窗口标题" />
-</Grid>
-
-        <Grid Margin="0,12,0,0" MinHeight="48">
-  <Grid.ColumnDefinitions>
-    <ColumnDefinition Width="*" />
-    <ColumnDefinition Width="Auto" />
-  </Grid.ColumnDefinitions>
-  <TextBlock Text="共享当前音乐状态" Style="{StaticResource ValueText}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,16,0" />
-  <CheckBox Grid.Column="1" Style="{StaticResource M3Switch}" IsChecked="{Binding ShareMusic}" HorizontalAlignment="Right" VerticalAlignment="Center" AutomationProperties.Name="共享当前音乐状态" />
-</Grid>
-        <TextBox Text="{Binding MediaSourceFilter, UpdateSourceTrigger=LostFocus}"
-                 Style="{StaticResource M3TextBox}"
-                 controls:M3Field.Label="播放器过滤"
-                 controls:M3Field.HelperText="只展示指定播放器的媒体；按播放器标识子串匹配，多个用英文逗号分隔，留空表示全部。例如：Spotify, QQMusic, 网易云"
-                 Margin="0,8,0,0"
-                 VerticalAlignment="Top" />
-        <Border Style="{StaticResource M3Divider}" Margin="0,16,0,0" />
-
-        <TextBlock Text="叠加层" Style="{StaticResource SettingsSectionTitle}" />
-        <Grid Margin="0,2,0,0" MinHeight="48">
-  <Grid.ColumnDefinitions>
-    <ColumnDefinition Width="*" />
-    <ColumnDefinition Width="Auto" />
-  </Grid.ColumnDefinitions>
-  <TextBlock Text="显示屏幕叠加层" Style="{StaticResource ValueText}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,16,0" />
-  <CheckBox Grid.Column="1" Style="{StaticResource M3Switch}" IsChecked="{Binding OverlayEnabled}" HorizontalAlignment="Right" VerticalAlignment="Center" AutomationProperties.Name="显示屏幕叠加层" />
-</Grid>
-        <Grid Margin="0,2,0,0" MinHeight="48">
-  <Grid.ColumnDefinitions>
-    <ColumnDefinition Width="*" />
-    <ColumnDefinition Width="Auto" />
-  </Grid.ColumnDefinitions>
-  <TextBlock Text="点击穿透（不遮挡下方窗口）" Style="{StaticResource ValueText}" VerticalAlignment="Center" TextWrapping="Wrap" Margin="0,0,16,0" />
-  <CheckBox Grid.Column="1" Style="{StaticResource M3Switch}" IsChecked="{Binding OverlayClickThrough}" HorizontalAlignment="Right" VerticalAlignment="Center" AutomationProperties.Name="点击穿透（不遮挡下方窗口）" />
-</Grid>
-
-        <TextBlock Text="预设样式" Style="{StaticResource ItemSupporting}" Margin="0,16,0,6" />
-        <WrapPanel x:Name="PresetPanel" Orientation="Horizontal" Margin="0,0,0,4">
-          <controls:M3SegmentedButton Content="跟随主题" Tag="theme" GroupName="Preset" Position="First"
-                                      Checked="Preset_Checked" />
-          <controls:M3SegmentedButton Content="极简单行" Tag="minimal" GroupName="Preset" Position="Middle"
-                                      Checked="Preset_Checked" />
-          <controls:M3SegmentedButton Content="紧凑双行" Tag="compact" GroupName="Preset" Position="Middle"
-                                      Checked="Preset_Checked" />
-          <controls:M3SegmentedButton Content="卡片" Tag="card" GroupName="Preset" Position="Middle"
-                                      Checked="Preset_Checked" />
-          <controls:M3SegmentedButton Content="字幕条" Tag="subtitle" GroupName="Preset" Position="Middle"
-                                      Checked="Preset_Checked" />
-          <controls:M3SegmentedButton Content="自定义" Tag="custom" GroupName="Preset" Position="Last"
-                                      Checked="Preset_Checked" />
-        </WrapPanel>
-
-        <Border Style="{StaticResource M3CardFilled}" Margin="0,8,0,12">
-          <StackPanel>
-            <TextBlock Text="自定义主题" Style="{StaticResource ItemTitle}" Margin="0,0,0,8" />
-
-            <Grid Margin="0,0,0,8">
-              <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="96" />
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-              </Grid.ColumnDefinitions>
-              <TextBlock Text="字体" Style="{StaticResource ItemSupporting}" VerticalAlignment="Center" />
-              <TextBlock x:Name="FontSummary" Grid.Column="1" Style="{StaticResource ValueText}"
-                         VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-              <controls:M3Button Grid.Column="2" Style="{StaticResource M3OutlinedButton}"
-                                 Content="字体…" Click="ChooseFont_Click" />
-            </Grid>
-
-            <Grid Margin="0,0,0,8">
-              <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="96" />
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-              </Grid.ColumnDefinitions>
-              <TextBlock Text="背景" Style="{StaticResource ItemSupporting}" VerticalAlignment="Center" />
-              <TextBlock x:Name="BorderSummary" Grid.Column="1" Style="{StaticResource ValueText}"
-                         VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
-              <controls:M3Button Grid.Column="2" Style="{StaticResource M3OutlinedButton}"
-                                 Content="背景…" Click="ChooseBorder_Click" />
-            </Grid>
-
-            <Border x:Name="ThemePreview" HorizontalAlignment="Left" Margin="0,8,0,8"
-                    BorderThickness="1" CornerRadius="10" Padding="12"
-                    Background="#D9232327" BorderBrush="#8034343A">
+          <!-- ==================== 1. 外观与壁纸 ==================== -->
+          <StackPanel x:Name="SecAppearance" Visibility="Visible">
+            <TextBlock Text="主题、国策树与图标" Style="{StaticResource SettingsGroupLabel}" />
+            <Border Style="{StaticResource SettingsSheet}">
               <StackPanel>
-                <TextBlock x:Name="ThemePreviewHeader" Text="房间 · 2 人在线"
-                           FontSize="11" Margin="0,0,0,6" Foreground="#9B9BA4" />
-                <TextBlock x:Name="ThemePreviewText" Text="{Binding MyStatusText}"
-                           TextWrapping="Wrap" Foreground="#ECECF0" />
+                <TextBlock Text="明暗模式" FontSize="14" FontWeight="SemiBold" />
+                <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
+                  <controls:M3SegmentedButton GroupName="ThemeModePicker" Position="First"
+                                              IsChecked="{Binding IsSystemTheme, Mode=TwoWay}" Content="跟随系统" />
+                  <controls:M3SegmentedButton GroupName="ThemeModePicker" Position="Middle"
+                                              IsChecked="{Binding IsLightTheme, Mode=TwoWay}" Content="日间模式" />
+                  <controls:M3SegmentedButton GroupName="ThemeModePicker" Position="Last"
+                                              IsChecked="{Binding IsDarkTheme, Mode=TwoWay}" Content="夜间模式" />
+                </StackPanel>
+
+                <Border Height="1" Background="{DynamicResource BrushOutlineVariant}" Margin="0,16,0,14" />
+
+                <TextBlock Text="主题配色预设" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,10" />
+                <WrapPanel>
+                  <RadioButton GroupName="ThemePresetPicker" IsChecked="{Binding IsSakuraPreset, Mode=TwoWay}" Cursor="Hand" Margin="0,0,10,10">
+                    <RadioButton.Template>
+                      <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="Card" CornerRadius="12" Padding="12,10" Width="168"
+                                Background="{DynamicResource BrushSurface}" BorderBrush="{DynamicResource BrushOutlineVariant}" BorderThickness="1.5">
+                          <StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                              <Ellipse Width="14" Height="14" Fill="#FFF7FA" Stroke="#DEC3CD" StrokeThickness="1" Margin="0,0,4,0" />
+                              <Ellipse Width="14" Height="14" Fill="#D24B7E" Margin="0,0,4,0" />
+                              <Ellipse Width="14" Height="14" Fill="#FFAAD0" Margin="0,0,4,0" />
+                              <Ellipse Width="14" Height="14" Fill="#161115" />
+                            </StackPanel>
+                            <TextBlock Text="樱雾柔粉" FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource BrushOnSurface}" />
+                          </StackPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                          <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Card" Property="Background" Value="{DynamicResource BrushPrimaryContainer}" />
+                            <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource BrushPrimary}" />
+                          </Trigger>
+                        </ControlTemplate.Triggers>
+                      </ControlTemplate>
+                    </RadioButton.Template>
+                  </RadioButton>
+
+                  <RadioButton GroupName="ThemePresetPicker" IsChecked="{Binding IsStarryPreset, Mode=TwoWay}" Cursor="Hand" Margin="0,0,10,10">
+                    <RadioButton.Template>
+                      <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="Card" CornerRadius="12" Padding="12,10" Width="168"
+                                Background="{DynamicResource BrushSurface}" BorderBrush="{DynamicResource BrushOutlineVariant}" BorderThickness="1.5">
+                          <StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                              <Ellipse Width="14" Height="14" Fill="#F8F9FF" Stroke="#C4C6D4" StrokeThickness="1" Margin="0,0,4,0" />
+                              <Ellipse Width="14" Height="14" Fill="#3D5BA9" Margin="0,0,4,0" />
+                              <Ellipse Width="14" Height="14" Fill="#A8C0FF" Margin="0,0,4,0" />
+                              <Ellipse Width="14" Height="14" Fill="#0F131C" />
+                            </StackPanel>
+                            <TextBlock Text="深夜星室" FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource BrushOnSurface}" />
+                          </StackPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                          <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Card" Property="Background" Value="{DynamicResource BrushPrimaryContainer}" />
+                            <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource BrushPrimary}" />
+                          </Trigger>
+                        </ControlTemplate.Triggers>
+                      </ControlTemplate>
+                    </RadioButton.Template>
+                  </RadioButton>
+
+                  <RadioButton GroupName="ThemePresetPicker" IsChecked="{Binding IsMatchaPreset, Mode=TwoWay}" Cursor="Hand" Margin="0,0,10,10">
+                    <RadioButton.Template>
+                      <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="Card" CornerRadius="12" Padding="12,10" Width="168"
+                                Background="{DynamicResource BrushSurface}" BorderBrush="{DynamicResource BrushOutlineVariant}" BorderThickness="1.5">
+                          <StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                              <Ellipse Width="14" Height="14" Fill="#FAF8F2" Stroke="#C4C8BE" StrokeThickness="1" Margin="0,0,4,0" />
+                              <Ellipse Width="14" Height="14" Fill="#36694E" Margin="0,0,4,0" />
+                              <Ellipse Width="14" Height="14" Fill="#9CD4B4" Margin="0,0,4,0" />
+                              <Ellipse Width="14" Height="14" Fill="#121613" />
+                            </StackPanel>
+                            <TextBlock Text="日系纸墨" FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource BrushOnSurface}" />
+                          </StackPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                          <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Card" Property="Background" Value="{DynamicResource BrushPrimaryContainer}" />
+                            <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource BrushPrimary}" />
+                          </Trigger>
+                        </ControlTemplate.Triggers>
+                      </ControlTemplate>
+                    </RadioButton.Template>
+                  </RadioButton>
+
+                  <RadioButton GroupName="ThemePresetPicker" IsChecked="{Binding IsStrategyPreset, Mode=TwoWay}" Cursor="Hand" Margin="0,0,0,10">
+                    <RadioButton.Template>
+                      <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="Card" CornerRadius="12" Padding="12,10" Width="168"
+                                Background="{DynamicResource BrushSurface}" BorderBrush="{DynamicResource BrushOutlineVariant}" BorderThickness="1.5">
+                          <StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                              <Ellipse Width="14" Height="14" Fill="#FAF7F0" Stroke="#D0C6B6" StrokeThickness="1" Margin="0,0,4,0" />
+                              <Ellipse Width="14" Height="14" Fill="#8C6216" Margin="0,0,4,0" />
+                              <Ellipse Width="14" Height="14" Fill="#ECC373" Margin="0,0,4,0" />
+                              <Ellipse Width="14" Height="14" Fill="#141310" />
+                            </StackPanel>
+                            <TextBlock Text="战术黑金" FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource BrushOnSurface}" />
+                          </StackPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                          <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Card" Property="Background" Value="{DynamicResource BrushPrimaryContainer}" />
+                            <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource BrushPrimary}" />
+                          </Trigger>
+                        </ControlTemplate.Triggers>
+                      </ControlTemplate>
+                    </RadioButton.Template>
+                  </RadioButton>
+                </WrapPanel>
+
+                <Border Height="1" Background="{DynamicResource BrushOutlineVariant}" Margin="0,8,0,14" />
+
+                <!-- RSIP 国策树独立高对比主题卡 -->
+                <TextBlock Text="国策树独立配色（RSIP）" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,10" />
+                <WrapPanel>
+                  <RadioButton GroupName="RsipThemeCards" IsChecked="{Binding IsRsipParchment, Mode=TwoWay}" Cursor="Hand" Margin="0,0,10,10">
+                    <RadioButton.Template>
+                      <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="Card" CornerRadius="10" Padding="12,9" Width="168"
+                                Background="#F4ECD8" BorderBrush="#8E6F46" BorderThickness="1.5">
+                          <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Border Width="14" Height="14" CornerRadius="3" Background="#A43714" Margin="0,0,8,0" />
+                            <TextBlock Text="维多利亚羊皮" FontSize="13" FontWeight="SemiBold" Foreground="#231A10" />
+                          </StackPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                          <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Card" Property="BorderBrush" Value="#A43714" />
+                            <Setter TargetName="Card" Property="BorderThickness" Value="2.2" />
+                          </Trigger>
+                        </ControlTemplate.Triggers>
+                      </ControlTemplate>
+                    </RadioButton.Template>
+                  </RadioButton>
+
+                  <RadioButton GroupName="RsipThemeCards" IsChecked="{Binding IsRsipTactical, Mode=TwoWay}" Cursor="Hand" Margin="0,0,10,10">
+                    <RadioButton.Template>
+                      <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="Card" CornerRadius="10" Padding="12,9" Width="168"
+                                Background="#0D1016" BorderBrush="#5E533E" BorderThickness="1.5">
+                          <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Border Width="14" Height="14" CornerRadius="3" Background="#F3C766" Margin="0,0,8,0" />
+                            <TextBlock Text="战术黑金" FontSize="13" FontWeight="SemiBold" Foreground="#F5F0E4" />
+                          </StackPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                          <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Card" Property="BorderBrush" Value="#F3C766" />
+                            <Setter TargetName="Card" Property="BorderThickness" Value="2.2" />
+                          </Trigger>
+                        </ControlTemplate.Triggers>
+                      </ControlTemplate>
+                    </RadioButton.Template>
+                  </RadioButton>
+
+                  <RadioButton GroupName="RsipThemeCards" IsChecked="{Binding IsRsipBlueprint, Mode=TwoWay}" Cursor="Hand" Margin="0,0,10,10">
+                    <RadioButton.Template>
+                      <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="Card" CornerRadius="10" Padding="12,9" Width="168"
+                                Background="#071324" BorderBrush="#2C638F" BorderThickness="1.5">
+                          <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Border Width="14" Height="14" CornerRadius="3" Background="#38BDF8" Margin="0,0,8,0" />
+                            <TextBlock Text="工程蓝图" FontSize="13" FontWeight="SemiBold" Foreground="#EAF6FF" />
+                          </StackPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                          <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Card" Property="BorderBrush" Value="#38BDF8" />
+                            <Setter TargetName="Card" Property="BorderThickness" Value="2.2" />
+                          </Trigger>
+                        </ControlTemplate.Triggers>
+                      </ControlTemplate>
+                    </RadioButton.Template>
+                  </RadioButton>
+
+                  <RadioButton GroupName="RsipThemeCards" IsChecked="{Binding IsRsipEmerald, Mode=TwoWay}" Cursor="Hand" Margin="0,0,0,10">
+                    <RadioButton.Template>
+                      <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="Card" CornerRadius="10" Padding="12,9" Width="168"
+                                Background="#081410" BorderBrush="#296E55" BorderThickness="1.5">
+                          <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Border Width="14" Height="14" CornerRadius="3" Background="#34D399" Margin="0,0,8,0" />
+                            <TextBlock Text="战术终端" FontSize="13" FontWeight="SemiBold" Foreground="#E6FAF2" />
+                          </StackPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                          <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Card" Property="BorderBrush" Value="#34D399" />
+                            <Setter TargetName="Card" Property="BorderThickness" Value="2.2" />
+                          </Trigger>
+                        </ControlTemplate.Triggers>
+                      </ControlTemplate>
+                    </RadioButton.Template>
+                  </RadioButton>
+                </WrapPanel>
+
+                <Border Height="1" Background="{DynamicResource BrushOutlineVariant}" Margin="0,8,0,14" />
+
+                <!-- 程序图标 -->
+                <TextBlock Text="程序图标" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,10" />
+                <WrapPanel>
+                  <RadioButton GroupName="AppIconPicker" IsChecked="{Binding IsStandardIcon, Mode=TwoWay}" Cursor="Hand" Margin="0,0,12,8">
+                    <RadioButton.Template>
+                      <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="Card" CornerRadius="12" Padding="12,9" Width="184"
+                                Background="{DynamicResource BrushSurface}" BorderBrush="{DynamicResource BrushOutlineVariant}" BorderThickness="1.5">
+                          <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Image Source="pack://application:,,,/Assets/icon-standard.png" Width="36" Height="36" Margin="0,0,10,0" />
+                            <StackPanel VerticalAlignment="Center">
+                              <TextBlock Text="琉璃樱粉" FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource BrushOnSurface}" />
+                              <TextBlock Text="标准版" FontSize="11.5" Foreground="{DynamicResource BrushOnSurfaceVariant}" />
+                            </StackPanel>
+                          </StackPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                          <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Card" Property="Background" Value="{DynamicResource BrushPrimaryContainer}" />
+                            <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource BrushPrimary}" />
+                          </Trigger>
+                        </ControlTemplate.Triggers>
+                      </ControlTemplate>
+                    </RadioButton.Template>
+                  </RadioButton>
+
+                  <RadioButton GroupName="AppIconPicker" IsChecked="{Binding IsMiyuIcon, Mode=TwoWay}" Cursor="Hand" Margin="0,0,0,8">
+                    <RadioButton.Template>
+                      <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="Card" CornerRadius="12" Padding="12,9" Width="184"
+                                Background="{DynamicResource BrushSurface}" BorderBrush="{DynamicResource BrushOutlineVariant}" BorderThickness="1.5">
+                          <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Image Source="pack://application:,,,/Assets/icon-miyu.png" Width="36" Height="36" Margin="0,0,10,0" />
+                            <StackPanel VerticalAlignment="Center">
+                              <TextBlock Text="朔月美游" FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource BrushOnSurface}" />
+                              <TextBlock Text="特别版" FontSize="11.5" Foreground="{DynamicResource BrushOnSurfaceVariant}" />
+                            </StackPanel>
+                          </StackPanel>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                          <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Card" Property="Background" Value="{DynamicResource BrushPrimaryContainer}" />
+                            <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource BrushPrimary}" />
+                          </Trigger>
+                        </ControlTemplate.Triggers>
+                      </ControlTemplate>
+                    </RadioButton.Template>
+                  </RadioButton>
+                </WrapPanel>
               </StackPanel>
             </Border>
 
-            <WrapPanel>
-              <controls:M3Button Style="{StaticResource M3FilledButton}" Content="应用自定义"
-                                 Click="ApplyCustom_Click" Margin="0,0,8,8" />
-              <controls:M3Button Style="{StaticResource M3TextButtonNeutral}" Content="复制当前预设"
-                                 Click="CopyPreset_Click" Margin="0,0,8,8" />
-              <controls:M3Button Style="{StaticResource M3TextButtonNeutral}" Content="导出 JSON"
-                                 Click="Export_Click" Margin="0,0,8,8" />
-              <controls:M3Button Style="{StaticResource M3TextButtonNeutral}" Content="导入 JSON"
-                                 Click="Import_Click" Margin="0,0,0,8" />
-              <controls:M3Button Style="{StaticResource M3TextButtonNeutral}" Content="重置叠加层位置"
-                                 Click="ResetOverlay_Click" Margin="8,0,0,8" />
-            </WrapPanel>
+            <TextBlock Text="背景壁纸与全屏番茄背景" Style="{StaticResource SettingsGroupLabel}" />
+            <Border Style="{StaticResource SettingsSheet}">
+              <StackPanel>
+                <Grid>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <Border Width="68" Height="44" CornerRadius="8" ClipToBounds="True"
+                          Background="{DynamicResource BrushSurfaceContainerHigh}"
+                          BorderBrush="{DynamicResource BrushOutlineVariant}" BorderThickness="1">
+                    <Image Source="{Binding BackgroundImage}" Stretch="UniformToFill" />
+                  </Border>
+                  <TextBlock Grid.Column="1" Text="自定义背景壁纸" FontSize="14" FontWeight="SemiBold"
+                             VerticalAlignment="Center" Margin="14,0" />
+                  <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                    <controls:M3Button Style="{StaticResource M3FilledTonalButton}" Content="选择图片"
+                                       Click="PickWallpaper_Click" Margin="0,0,6,0" />
+                    <controls:M3Button Style="{StaticResource M3TextButtonNeutral}" Content="清除"
+                                       IsEnabled="{Binding HasBackgroundImage}" Click="ClearWallpaper_Click" />
+                  </StackPanel>
+                </Grid>
+
+                <Grid Margin="0,14,0,0" IsEnabled="{Binding HasBackgroundImage}">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="18" />
+                    <ColumnDefinition Width="*" />
+                  </Grid.ColumnDefinitions>
+                  <StackPanel Grid.Column="0">
+                    <DockPanel>
+                      <TextBlock Text="显示浓度" FontSize="12.5" />
+                      <TextBlock Text="{Binding BackgroundOpacityText}" FontSize="12.5" FontFamily="{StaticResource FontMono}"
+                                 Foreground="{DynamicResource BrushPrimary}" HorizontalAlignment="Right" />
+                    </DockPanel>
+                    <Slider Minimum="0.05" Maximum="0.75" TickFrequency="0.05" IsSnapToTickEnabled="True"
+                            Value="{Binding BackgroundOpacity, Mode=TwoWay}" Margin="0,6,0,0" />
+                  </StackPanel>
+                  <StackPanel Grid.Column="2">
+                    <DockPanel>
+                      <TextBlock Text="模糊度" FontSize="12.5" />
+                      <TextBlock Text="{Binding BackgroundBlurText}" FontSize="12.5" FontFamily="{StaticResource FontMono}"
+                                 Foreground="{DynamicResource BrushPrimary}" HorizontalAlignment="Right" />
+                    </DockPanel>
+                    <Slider Minimum="0" Maximum="24" TickFrequency="2" IsSnapToTickEnabled="True"
+                            Value="{Binding BackgroundBlur, Mode=TwoWay}" Margin="0,6,0,0" />
+                  </StackPanel>
+                </Grid>
+
+                <Border Height="1" Background="{DynamicResource BrushOutlineVariant}" Margin="0,16,0,14" />
+
+                <TextBlock Text="沉浸全屏番茄背景" FontSize="14" FontWeight="SemiBold" Margin="0,0,0,10" />
+                <WrapPanel>
+                  <controls:M3SegmentedButton Content="暮樱晚霞" GroupName="ImmersiveBgPicker" Position="First"
+                                              IsChecked="{Binding IsImmersiveTwilight, Mode=TwoWay}" />
+                  <controls:M3SegmentedButton Content="深夜星海" GroupName="ImmersiveBgPicker" Position="Middle"
+                                              IsChecked="{Binding IsImmersiveStarlight, Mode=TwoWay}" />
+                  <controls:M3SegmentedButton Content="跟随主壁纸" GroupName="ImmersiveBgPicker" Position="Middle"
+                                              IsChecked="{Binding IsImmersiveWallpaper, Mode=TwoWay}" />
+                  <controls:M3SegmentedButton Content="极简暗幕" GroupName="ImmersiveBgPicker" Position="Last"
+                                              IsChecked="{Binding IsImmersiveMinimal, Mode=TwoWay}" />
+                </WrapPanel>
+              </StackPanel>
+            </Border>
           </StackPanel>
-        </Border>
 
-        <Border Style="{StaticResource M3Divider}" Margin="0,16,0,0" />
+          <!-- ==================== 2. 连接与配对 ==================== -->
+          <StackPanel x:Name="SecConn" Visibility="Collapsed">
+            <TextBlock Text="好友自习室与 30 秒跨端配对" Style="{StaticResource SettingsGroupLabel}" />
+            <Border Style="{StaticResource SettingsSheet}">
+              <StackPanel>
+                <StackPanel Visibility="{Binding ServerHasFriendRooms, Converter={StaticResource BoolToVisibility}}" Margin="0,0,0,16">
+                  <TextBlock Text="一键创建好友自习室（仅凭 6 位房间码加入，闲置 30 天自动回收）"
+                             FontSize="12.5" Foreground="{DynamicResource BrushOnSurfaceVariant}" Margin="0,0,0,8" />
+                  <Grid>
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="*" />
+                      <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBox x:Name="FriendRoomNameBox" Grid.Column="0" Style="{StaticResource M3TextBoxCompact}"
+                             controls:M3Field.Label="自习室名称（选填）" />
+                    <controls:M3Button Grid.Column="1" Style="{StaticResource M3FilledTonalButton}"
+                                       Content="创建并加入" Margin="10,4,0,0" VerticalAlignment="Top"
+                                       Click="CreateFriendRoom_Click" />
+                  </Grid>
+                  <Border Height="1" Background="{DynamicResource BrushOutlineVariant}" Margin="0,16,0,0" />
+                </StackPanel>
 
-        <TextBlock Text="关于" Style="{StaticResource SettingsSectionTitle}" />
-        <Border Style="{StaticResource M3Divider}" />
-        <Grid MinHeight="56">
-          <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="120" />
-            <ColumnDefinition Width="*" />
-          </Grid.ColumnDefinitions>
-          <TextBlock Text="版本" Style="{StaticResource ItemSupporting}" VerticalAlignment="Center" />
-          <TextBlock Grid.Column="1" Text="{Binding VersionText}" Style="{StaticResource ValueText}"
-                     VerticalAlignment="Center" />
-        </Grid>
-        <Border Style="{StaticResource M3Divider}" />
+                <TextBlock Text="30 秒跨端配对（同步服务器、Sync Key 与当前房间）"
+                           FontSize="12.5" Foreground="{DynamicResource BrushOnSurfaceVariant}" Margin="0,0,0,8" />
+                <Grid>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <TextBox x:Name="PairingCodeBox" Grid.Column="0" Style="{StaticResource M3TextBoxCompact}"
+                           controls:M3Field.Label="粘贴 9mroom://pair?... 配对码" />
+                  <controls:M3Button Grid.Column="1" Style="{StaticResource M3OutlinedButton}"
+                                     Content="生成配对码" Margin="8,4,0,0" VerticalAlignment="Top"
+                                     Click="GeneratePairingCode_Click" />
+                  <controls:M3Button Grid.Column="2" Style="{StaticResource M3FilledButton}"
+                                     Content="导入" Margin="8,4,0,0" VerticalAlignment="Top"
+                                     Click="ImportPairingCode_Click" />
+                </Grid>
+              </StackPanel>
+            </Border>
+          </StackPanel>
 
-        <StackPanel Orientation="Horizontal" Margin="0,12,0,8">
-          <controls:M3Button Style="{StaticResource M3TextButtonNeutral}" Content="检查更新"
-                             IsBusy="{Binding IsCheckingUpdate}"
-                             Click="CheckUpdate_Click" />
-          <controls:M3Button Style="{StaticResource M3FilledButton}" Content="下载更新"
-                             Margin="8,0,0,0"
-                             Click="DownloadUpdate_Click"
-                             Visibility="{Binding IsUpdateAvailable, Converter={StaticResource BoolToVisibility}}" />
+          <!-- ==================== 3. 启动与通知 ==================== -->
+          <StackPanel x:Name="SecDaemon" Visibility="Collapsed">
+            <TextBlock Text="启动与常驻" Style="{StaticResource SettingsGroupLabel}" />
+            <Border Style="{StaticResource SettingsSheet}">
+              <StackPanel>
+                <Grid MinHeight="44">
+                  <TextBlock Text="启动时自动连接" FontSize="14" VerticalAlignment="Center" />
+                  <CheckBox Style="{StaticResource M3Switch}" IsChecked="{Binding AutoConnect}" HorizontalAlignment="Right" />
+                </Grid>
+                <Border Height="1" Background="{DynamicResource BrushOutlineVariant}" />
+                <Grid MinHeight="44">
+                  <TextBlock Text="开机自启（静默启动到托盘）" FontSize="14" VerticalAlignment="Center" />
+                  <CheckBox Style="{StaticResource M3Switch}" IsChecked="{Binding AutoStart}" HorizontalAlignment="Right" />
+                </Grid>
+                <Border Height="1" Background="{DynamicResource BrushOutlineVariant}" />
+                <Grid MinHeight="44">
+                  <TextBlock Text="关闭窗口时最小化到托盘" FontSize="14" VerticalAlignment="Center" />
+                  <CheckBox Style="{StaticResource M3Switch}" IsChecked="{Binding CloseToTray}" IsEnabled="{Binding TrayAvailable}" HorizontalAlignment="Right" />
+                </Grid>
+                <Border Height="1" Background="{DynamicResource BrushOutlineVariant}" />
+                <Grid MinHeight="44">
+                  <TextBlock Text="关闭到托盘时显示提示" FontSize="14" VerticalAlignment="Center" />
+                  <CheckBox Style="{StaticResource M3Switch}" IsChecked="{Binding NotifyOnClose}" HorizontalAlignment="Right" />
+                </Grid>
+              </StackPanel>
+            </Border>
+
+            <TextBlock Text="通知与学习提醒" Style="{StaticResource SettingsGroupLabel}" />
+            <Border Style="{StaticResource SettingsSheet}">
+              <StackPanel>
+                <Grid MinHeight="44">
+                  <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="检测到学习应用时轻提醒开启专注" FontSize="14" VerticalAlignment="Center" />
+                    <controls:InfoHint Text="仅在已建立任务链且未计时时触发；全局 2 小时冷却，忽略某应用后当天不再提醒。" Margin="4,0,0,0" />
+                  </StackPanel>
+                  <CheckBox Style="{StaticResource M3Switch}" IsChecked="{Binding StudyAppReminderEnabled}" HorizontalAlignment="Right" />
+                </Grid>
+                <Border Height="1" Background="{DynamicResource BrushOutlineVariant}" />
+                <Grid MinHeight="44">
+                  <TextBlock Text="房间成员进入 / 离开时发送系统通知" FontSize="14" VerticalAlignment="Center" />
+                  <CheckBox Style="{StaticResource M3Switch}" IsChecked="{Binding NotifyRoomEvents}" HorizontalAlignment="Right" />
+                </Grid>
+                <Border Height="1" Background="{DynamicResource BrushOutlineVariant}" />
+                <Grid MinHeight="44">
+                  <TextBlock Text="房间聊天消息也显示系统通知" FontSize="14" VerticalAlignment="Center" />
+                  <CheckBox Style="{StaticResource M3Switch}" IsChecked="{Binding NotifyRoomChat}" HorizontalAlignment="Right" />
+                </Grid>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+
+          <!-- ==================== 4. 快捷键与隐私 ==================== -->
+          <StackPanel x:Name="SecPrivacy" Visibility="Collapsed">
+            <TextBlock Text="全局快捷键" Style="{StaticResource SettingsGroupLabel}" />
+            <Border Style="{StaticResource SettingsSheet}">
+              <StackPanel>
+                <Grid Margin="0,0,0,10">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="160" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <TextBlock Text="开始 / 暂停专注计时" FontSize="14" VerticalAlignment="Center" />
+                  <TextBox Grid.Column="1" Text="{Binding HotkeyTimerGesture, UpdateSourceTrigger=LostFocus}"
+                           Style="{StaticResource M3TextBoxCompact}" IsEnabled="{Binding HotkeyTimerEnabled}" Margin="8,0,12,0" />
+                  <CheckBox Grid.Column="2" Style="{StaticResource M3Switch}" IsChecked="{Binding HotkeyTimerEnabled}" VerticalAlignment="Center" />
+                </Grid>
+                <Grid>
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="160" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <TextBlock Text="显示 / 隐藏屏幕叠加层" FontSize="14" VerticalAlignment="Center" />
+                  <TextBox Grid.Column="1" Text="{Binding HotkeyOverlayGesture, UpdateSourceTrigger=LostFocus}"
+                           Style="{StaticResource M3TextBoxCompact}" IsEnabled="{Binding HotkeyOverlayEnabled}" Margin="8,0,12,0" />
+                  <CheckBox Grid.Column="2" Style="{StaticResource M3Switch}" IsChecked="{Binding HotkeyOverlayEnabled}" VerticalAlignment="Center" />
+                </Grid>
+              </StackPanel>
+            </Border>
+
+            <TextBlock Text="隐私与媒体" Style="{StaticResource SettingsGroupLabel}" />
+            <Border Style="{StaticResource SettingsSheet}">
+              <StackPanel>
+                <Grid MinHeight="44">
+                  <TextBlock Text="共享当前窗口标题" FontSize="14" VerticalAlignment="Center" />
+                  <CheckBox Style="{StaticResource M3Switch}" IsChecked="{Binding ShareWindowTitles}" HorizontalAlignment="Right" />
+                </Grid>
+                <Border Height="1" Background="{DynamicResource BrushOutlineVariant}" />
+                <Grid MinHeight="44">
+                  <TextBlock Text="共享当前音乐状态" FontSize="14" VerticalAlignment="Center" />
+                  <CheckBox Style="{StaticResource M3Switch}" IsChecked="{Binding ShareMusic}" HorizontalAlignment="Right" />
+                </Grid>
+                <TextBox Text="{Binding MediaSourceFilter, UpdateSourceTrigger=LostFocus}"
+                         Style="{StaticResource M3TextBoxCompact}"
+                         controls:M3Field.Label="播放器过滤（逗号分隔，例如 Spotify, QQMusic, 网易云）"
+                         Margin="0,12,0,0" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+
+          <!-- ==================== 5. 屏幕叠加层 ==================== -->
+          <StackPanel x:Name="SecOverlay" Visibility="Collapsed">
+            <TextBlock Text="叠加层开关与样式" Style="{StaticResource SettingsGroupLabel}" />
+            <Border Style="{StaticResource SettingsSheet}">
+              <StackPanel>
+                <Grid MinHeight="44">
+                  <TextBlock Text="显示屏幕叠加层" FontSize="14" VerticalAlignment="Center" />
+                  <CheckBox Style="{StaticResource M3Switch}" IsChecked="{Binding OverlayEnabled}" HorizontalAlignment="Right" />
+                </Grid>
+                <Border Height="1" Background="{DynamicResource BrushOutlineVariant}" />
+                <Grid MinHeight="44">
+                  <TextBlock Text="点击穿透（不遮挡下方窗口）" FontSize="14" VerticalAlignment="Center" />
+                  <CheckBox Style="{StaticResource M3Switch}" IsChecked="{Binding OverlayClickThrough}" HorizontalAlignment="Right" />
+                </Grid>
+
+                <TextBlock Text="预设样式" FontSize="13" Foreground="{DynamicResource BrushOnSurfaceVariant}" Margin="0,12,0,8" />
+                <WrapPanel x:Name="PresetPanel" Orientation="Horizontal" Margin="0,0,0,12">
+                  <controls:M3SegmentedButton Content="跟随主题" Tag="theme" GroupName="Preset" Position="First" Checked="Preset_Checked" />
+                  <controls:M3SegmentedButton Content="极简单行" Tag="minimal" GroupName="Preset" Position="Middle" Checked="Preset_Checked" />
+                  <controls:M3SegmentedButton Content="紧凑双行" Tag="compact" GroupName="Preset" Position="Middle" Checked="Preset_Checked" />
+                  <controls:M3SegmentedButton Content="卡片" Tag="card" GroupName="Preset" Position="Middle" Checked="Preset_Checked" />
+                  <controls:M3SegmentedButton Content="字幕条" Tag="subtitle" GroupName="Preset" Position="Middle" Checked="Preset_Checked" />
+                  <controls:M3SegmentedButton Content="自定义" Tag="custom" GroupName="Preset" Position="Last" Checked="Preset_Checked" />
+                </WrapPanel>
+
+                <Grid Margin="0,0,0,8">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="72" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <TextBlock Text="字体" Style="{StaticResource ItemSupporting}" VerticalAlignment="Center" />
+                  <TextBlock x:Name="FontSummary" Grid.Column="1" Style="{StaticResource ValueText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                  <controls:M3Button Grid.Column="2" Style="{StaticResource M3OutlinedButton}" Content="字体…" Click="ChooseFont_Click" />
+                </Grid>
+
+                <Grid Margin="0,0,0,10">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="72" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <TextBlock Text="背景" Style="{StaticResource ItemSupporting}" VerticalAlignment="Center" />
+                  <TextBlock x:Name="BorderSummary" Grid.Column="1" Style="{StaticResource ValueText}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                  <controls:M3Button Grid.Column="2" Style="{StaticResource M3OutlinedButton}" Content="背景…" Click="ChooseBorder_Click" />
+                </Grid>
+
+                <Border x:Name="ThemePreview" HorizontalAlignment="Left" Margin="0,4,0,12"
+                        BorderThickness="1" CornerRadius="10" Padding="12"
+                        Background="#D9232327" BorderBrush="#8034343A">
+                  <StackPanel>
+                    <TextBlock x:Name="ThemePreviewHeader" Text="房间 · 2 人在线" FontSize="11" Margin="0,0,0,6" Foreground="#9B9BA4" />
+                    <TextBlock x:Name="ThemePreviewText" Text="{Binding MyStatusText}" TextWrapping="Wrap" Foreground="#ECECF0" />
+                  </StackPanel>
+                </Border>
+
+                <WrapPanel>
+                  <controls:M3Button Style="{StaticResource M3FilledButton}" Content="应用自定义" Click="ApplyCustom_Click" Margin="0,0,8,6" />
+                  <controls:M3Button Style="{StaticResource M3TextButtonNeutral}" Content="复制当前预设" Click="CopyPreset_Click" Margin="0,0,8,6" />
+                  <controls:M3Button Style="{StaticResource M3TextButtonNeutral}" Content="导出 JSON" Click="Export_Click" Margin="0,0,8,6" />
+                  <controls:M3Button Style="{StaticResource M3TextButtonNeutral}" Content="导入 JSON" Click="Import_Click" Margin="0,0,8,6" />
+                  <controls:M3Button Style="{StaticResource M3TextButtonNeutral}" Content="重置位置" Click="ResetOverlay_Click" />
+                </WrapPanel>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+
+          <!-- ==================== 6. 关于与更新 ==================== -->
+          <StackPanel x:Name="SecAbout" Visibility="Collapsed">
+            <TextBlock Text="版本与更新" Style="{StaticResource SettingsGroupLabel}" />
+            <Border Style="{StaticResource SettingsSheet}">
+              <StackPanel>
+                <Grid MinHeight="44">
+                  <TextBlock Text="当前版本" FontSize="14" VerticalAlignment="Center" />
+                  <TextBlock Text="{Binding VersionText}" FontSize="14" FontFamily="{StaticResource FontMono}"
+                             HorizontalAlignment="Right" VerticalAlignment="Center" />
+                </Grid>
+                <Border Height="1" Background="{DynamicResource BrushOutlineVariant}" Margin="0,4,0,12" />
+                <StackPanel Orientation="Horizontal">
+                  <controls:M3Button Style="{StaticResource M3FilledTonalButton}" Content="检查更新"
+                                     IsBusy="{Binding IsCheckingUpdate}" Click="CheckUpdate_Click" />
+                  <controls:M3Button Style="{StaticResource M3FilledButton}" Content="下载更新" Margin="8,0,0,0"
+                                     Click="DownloadUpdate_Click"
+                                     Visibility="{Binding IsUpdateAvailable, Converter={StaticResource BoolToVisibility}}" />
+                </StackPanel>
+                <TextBlock Text="{Binding UpdateStatusText}" Style="{StaticResource HintText}" Margin="0,8,0,12" />
+
+                <Grid Margin="0,0,0,8">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <TextBox Grid.Column="0" Text="{Binding SettingsPathText, Mode=OneWay}" IsReadOnly="True"
+                           Style="{StaticResource M3TextBoxCompact}" controls:M3Field.Label="配置文件路径" />
+                  <controls:M3Button Grid.Column="1" Style="{StaticResource M3IconButton}" ToolTip="复制路径"
+                                     VerticalAlignment="Top" Margin="4,4,0,0" Click="CopySettingsPath_Click">
+                    <materialDesign:PackIcon Kind="ContentCopy" Width="18" Height="18"
+                                             Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=controls:M3Button}}" />
+                  </controls:M3Button>
+                </Grid>
+
+                <Grid Margin="0,0,0,10">
+                  <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                  </Grid.ColumnDefinitions>
+                  <TextBox Grid.Column="0" Text="{Binding LogPathText, Mode=OneWay}" IsReadOnly="True"
+                           Style="{StaticResource M3TextBoxCompact}" controls:M3Field.Label="日志目录" />
+                  <controls:M3Button Grid.Column="1" Style="{StaticResource M3IconButton}" ToolTip="复制目录"
+                                     VerticalAlignment="Top" Margin="4,4,0,0" Click="CopyLogPath_Click">
+                    <materialDesign:PackIcon Kind="ContentCopy" Width="18" Height="18"
+                                             Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=controls:M3Button}}" />
+                  </controls:M3Button>
+                </Grid>
+
+                <StackPanel Orientation="Horizontal">
+                  <controls:M3Button Style="{StaticResource M3TextButtonNeutral}" Content="打开配置目录" Click="OpenSettingsFolder_Click" />
+                  <controls:M3Button Style="{StaticResource M3TextButtonNeutral}" Content="打开日志目录" Margin="8,0,0,0" Click="OpenLogs_Click" />
+                </StackPanel>
+              </StackPanel>
+            </Border>
+          </StackPanel>
         </StackPanel>
-        <TextBlock Text="{Binding UpdateStatusText}" Style="{StaticResource HintText}" Margin="0,0,0,12" />
-
-        <Grid Margin="0,0,0,8">
-          <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="*" />
-            <ColumnDefinition Width="Auto" />
-          </Grid.ColumnDefinitions>
-          <TextBox Grid.Column="0" Text="{Binding SettingsPathText, Mode=OneWay}"
-                   IsReadOnly="True" Style="{StaticResource M3TextBoxCompact}"
-                   controls:M3Field.Label="配置文件路径"
-                   VerticalAlignment="Top" />
-          <controls:M3Button Grid.Column="1" Style="{StaticResource M3IconButton}"
-                             ToolTip="复制配置文件路径"
-                             AutomationProperties.Name="复制配置文件路径"
-                             VerticalAlignment="Top" Margin="4,4,0,0"
-                             Click="CopySettingsPath_Click">
-            <materialDesign:PackIcon Kind="ContentCopy" Width="18" Height="18"
-                                     Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=controls:M3Button}}" />
-          </controls:M3Button>
-        </Grid>
-
-        <Grid Margin="0,0,0,8">
-          <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="*" />
-            <ColumnDefinition Width="Auto" />
-          </Grid.ColumnDefinitions>
-          <TextBox Grid.Column="0" Text="{Binding LogPathText, Mode=OneWay}"
-                   IsReadOnly="True" Style="{StaticResource M3TextBoxCompact}"
-                   controls:M3Field.Label="日志目录"
-                   VerticalAlignment="Top" />
-          <controls:M3Button Grid.Column="1" Style="{StaticResource M3IconButton}"
-                             ToolTip="复制日志目录"
-                             AutomationProperties.Name="复制日志目录"
-                             VerticalAlignment="Top" Margin="4,4,0,0"
-                             Click="CopyLogPath_Click">
-            <materialDesign:PackIcon Kind="ContentCopy" Width="18" Height="18"
-                                     Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=controls:M3Button}}" />
-          </controls:M3Button>
-        </Grid>
-
-        <StackPanel Orientation="Horizontal">
-          <controls:M3Button Style="{StaticResource M3TextButtonNeutral}" Content="打开配置目录"
-                             Click="OpenSettingsFolder_Click" />
-          <controls:M3Button Style="{StaticResource M3TextButtonNeutral}" Content="打开日志目录"
-                             Margin="8,0,0,0" Click="OpenLogs_Click" />
-        </StackPanel>
-
-        <TextBlock Text="当前为未签名构建，Windows SmartScreen 可能提示未知发布者。"
-                   Style="{StaticResource HintText}" Margin="0,16,0,0" />
-      </StackPanel>
-    </ScrollViewer>
+      </ScrollViewer>
+    </Grid>
   </Grid>
 </UserControl>

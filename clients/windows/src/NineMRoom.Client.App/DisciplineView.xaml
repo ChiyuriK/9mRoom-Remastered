@@ -35,8 +35,8 @@
       <RowDefinition Height="*" />
     </Grid.RowDefinitions>
 
-    <!-- 极简单行顶栏：标题 + 2 分段 + 自动同步微状态 + 原理图解 -->
-    <Grid Grid.Row="0" Margin="0,0,28,14">
+    <!-- 顶部栏已由 FocusHubPage 统一提供，此处隐藏避免双层标题栏 -->
+    <Grid Grid.Row="0" Visibility="Collapsed" Margin="0,0,28,14">
       <Grid.ColumnDefinitions>
         <ColumnDefinition Width="Auto" />
         <ColumnDefinition Width="Auto" />

@@ -264,14 +264,16 @@
         <Border Grid.Row="1" Background="{DynamicResource BrushSurfaceContainerLow}"
                 BorderBrush="{DynamicResource BrushOutlineVariant}" BorderThickness="0,1,1,0"
                 Padding="10,10">
-          <Button x:Name="ProfileCardButton" Click="ProfileCard_Click"
-                  Background="Transparent" BorderThickness="0" Padding="4"
-                  HorizontalContentAlignment="Stretch" Cursor="Hand"
+          <Button x:Name="ProfileCardButton" Style="{x:Null}" Click="ProfileCard_Click"
+                  MinHeight="52"
+                  Background="Transparent" BorderThickness="0" Padding="0"
+                  HorizontalContentAlignment="Stretch" VerticalContentAlignment="Center"
+                  Cursor="Hand"
                   ToolTip="点击快捷切换专注/休息/离开/隐身模式">
             <Button.Template>
               <ControlTemplate TargetType="Button">
-                <Border x:Name="CardBg" Background="Transparent" CornerRadius="10" Padding="6,6">
-                  <ContentPresenter />
+                <Border x:Name="CardBg" Background="Transparent" CornerRadius="10" Padding="8,7">
+                  <ContentPresenter VerticalAlignment="Center" />
                 </Border>
                 <ControlTemplate.Triggers>
                   <Trigger Property="IsMouseOver" Value="True">
@@ -280,17 +282,17 @@
                 </ControlTemplate.Triggers>
               </ControlTemplate>
             </Button.Template>
-            <Grid>
+            <Grid VerticalAlignment="Center">
               <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
               </Grid.ColumnDefinitions>
 
-              <Grid Width="32" Height="32" HorizontalAlignment="Center" VerticalAlignment="Center">
+              <Grid Width="34" Height="34" HorizontalAlignment="Center" VerticalAlignment="Center">
                 <Ellipse Fill="{DynamicResource BrushPrimaryContainer}" />
                 <TextBlock Text="{Binding MyAvatarInitial}"
                            Foreground="{DynamicResource BrushOnPrimaryContainer}"
-                           FontSize="13" FontWeight="SemiBold"
+                           FontSize="13.5" FontWeight="SemiBold"
                            HorizontalAlignment="Center" VerticalAlignment="Center">
                   <TextBlock.Style>
                     <Style TargetType="TextBlock">
@@ -329,10 +331,10 @@
                     </Style.Triggers>
                   </Style>
                 </StackPanel.Style>
-                <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold"
+                <TextBlock Text="{Binding Name}" FontSize="13.5" FontWeight="SemiBold"
                            Foreground="{DynamicResource BrushOnSurface}"
                            TextTrimming="CharacterEllipsis" />
-                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,2,0,0">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="0,3,0,0">
                   <Ellipse Width="7" Height="7" VerticalAlignment="Center" Margin="0,0,5,0">
                     <Ellipse.Style>
                       <Style TargetType="Ellipse">
@@ -363,83 +365,127 @@
 
       <Grid Grid.Column="1" Margin="32,24,0,24">
 
-        <!-- ==================== 自习室（宽屏双栏：左主区 + 右可折叠动态/聊天面板） ==================== -->
+        <!-- ==================== 自习室（宽屏双栏：左统一席位单页 + 右可折叠动态/聊天面板） ==================== -->
         <Grid x:Name="RoomPage">
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*" />
             <ColumnDefinition Width="Auto" />
           </Grid.ColumnDefinitions>
-          <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-          </Grid.RowDefinitions>
 
-          <Grid Grid.Row="0" Grid.ColumnSpan="2" Margin="0,0,28,0">
-            <Grid.ColumnDefinitions>
-              <ColumnDefinition Width="*" />
-              <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-            <TextBlock Text="自习室" Style="{StaticResource PageTitle}" VerticalAlignment="Center" />
-            <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
-              <controls:M3Button Style="{StaticResource M3TextButtonNeutral}"
-                                 Content="状态编排"
-                                 Click="OpenLayout_Click" />
-              <controls:M3Button Style="{StaticResource M3TextButton}"
-                                 Content="{Binding RoomChatToggleText}"
-                                 Margin="4,0,0,0"
-                                 Click="ToggleRoomChat_Click" />
-            </StackPanel>
-          </Grid>
+          <!-- 左主区 -->
+          <Grid Grid.Column="0" Margin="0,0,16,0">
+            <Grid.RowDefinitions>
+              <RowDefinition Height="Auto" />
+              <RowDefinition Height="*" />
+            </Grid.RowDefinitions>
 
-          <controls:M3TabControl x:Name="RoomTabs" Grid.Row="1" Grid.Column="0" Margin="0,8,20,0" SelectedIndex="0"
-                                 SelectionChanged="RoomTabs_SelectionChanged">
-            <TabItem Header="状态与连接" />
-            <TabItem Header="室友席位" />
-          </controls:M3TabControl>
+            <!-- 顶栏：房间名（点击复制房间码） + 精简操作按钮 -->
+            <Border Grid.Row="0" BorderBrush="{DynamicResource BrushOutlineVariant}" BorderThickness="0,0,0,1"
+                    Padding="0,0,0,14" Margin="0,0,12,16">
+              <Grid>
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                  <TextBlock Text="{Binding RoomDisplayName}" FontSize="22" FontWeight="Bold"
+                             Foreground="{DynamicResource BrushOnSurface}"
+                             Cursor="Hand" ToolTip="点击复制房间码"
+                             MouseLeftButtonUp="CopyRoomCode_Click"
+                             Visibility="{Binding IsInRoom, Converter={StaticResource BoolToVisibility}}" />
+                  <TextBlock Text="自习室" FontSize="22" FontWeight="Bold"
+                             Foreground="{DynamicResource BrushOnSurface}">
+                    <TextBlock.Style>
+                      <Style TargetType="TextBlock">
+                        <Setter Property="Visibility" Value="Visible" />
+                        <Style.Triggers>
+                          <DataTrigger Binding="{Binding IsInRoom}" Value="True">
+                            <Setter Property="Visibility" Value="Collapsed" />
+                          </DataTrigger>
+                        </Style.Triggers>
+                      </Style>
+                    </TextBlock.Style>
+                  </TextBlock>
+                  <TextBlock Text="{Binding MemberCountText}" FontSize="13" FontFamily="{StaticResource FontMono}"
+                             Foreground="{DynamicResource BrushOnSurfaceVariant}"
+                             VerticalAlignment="Bottom" Margin="10,0,0,3"
+                             Visibility="{Binding IsInRoom, Converter={StaticResource BoolToVisibility}}" />
+                </StackPanel>
 
-          <Grid x:Name="RoomTabHost" Grid.Row="2" Grid.Column="0" Margin="0,16,12,0" ClipToBounds="True">
+                <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                  <controls:M3Button Style="{StaticResource M3TextButtonNeutral}"
+                                     Content="连接管理"
+                                     Visibility="{Binding IsInRoom, Converter={StaticResource BoolToVisibility}}"
+                                     Click="ToggleConnectionBar_Click" />
+                  <controls:M3Button Style="{StaticResource M3TextButtonNeutral}"
+                                     Content="状态编排"
+                                     Margin="2,0,0,0"
+                                     Click="OpenLayout_Click" />
+                  <controls:M3Button Style="{StaticResource M3TextButton}"
+                                     Content="{Binding RoomChatToggleText}"
+                                     Margin="2,0,0,0"
+                                     Click="ToggleRoomChat_Click" />
+                </StackPanel>
+              </Grid>
+            </Border>
 
-            <!-- 状态 -->
-            <ScrollViewer x:Name="StateTabContent" Style="{StaticResource M3PageScroll}">
-              <StackPanel>
+            <!-- 主滚动区 -->
+            <ScrollViewer Grid.Row="1" Style="{StaticResource M3PageScroll}">
+              <StackPanel Margin="0,0,12,24">
 
-                <Grid>
-                  <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                  </Grid.ColumnDefinitions>
-
-                  <TextBox x:Name="ServerBox"
-                           Grid.Column="0"
-                           Text="{Binding ServerBase, UpdateSourceTrigger=PropertyChanged}"
-                           Style="{StaticResource M3TextBox}"
-                           controls:M3Field.Label="服务器地址"
-                           IsReadOnly="{Binding IsConnected}"
-                           VerticalAlignment="Top"
-                           Margin="0,0,16,0" />
-
-                  <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top" Margin="0,20,0,0">
-                    <controls:M3Button x:Name="ConnectButton"
-                                       Style="{StaticResource M3FilledButton}"
-                                       Content="{Binding ConnectButtonText}"
-                                       IsBusy="{Binding IsConnecting}"
-                                       AutomationProperties.Name="连接或断开服务器"
-                                       Click="Connect_Click" />
-                    <controls:M3Button Style="{StaticResource M3OutlinedButton}"
-                                       Content="离开房间"
-                                       Margin="8,0,0,0"
-                                       AutomationProperties.Name="离开房间"
-                                       Click="LeaveRoom_Click"
-                                       Visibility="{Binding IsInRoom, Converter={StaticResource BoolToVisibility}}" />
+                <!-- 服务器连接与房间切换面板（未进房时默认展示；进房后点击右上角「连接管理」展开） -->
+                <Border x:Name="RoomConnectionBar" CornerRadius="16" Padding="18,16" Margin="0,0,0,16"
+                        Background="{DynamicResource BrushSurfaceContainerLow}"
+                        BorderBrush="{DynamicResource BrushOutlineVariant}" BorderThickness="1">
+                  <Border.Style>
+                    <Style TargetType="Border">
+                      <Setter Property="Visibility" Value="Visible" />
+                      <Style.Triggers>
+                        <DataTrigger Binding="{Binding IsInRoom}" Value="True">
+                          <Setter Property="Visibility" Value="Collapsed" />
+                        </DataTrigger>
+                      </Style.Triggers>
+                    </Style>
+                  </Border.Style>
+                  <StackPanel>
+                    <Grid>
+                      <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                      </Grid.ColumnDefinitions>
+                      <TextBox x:Name="ServerBox" Grid.Column="0"
+                               Text="{Binding ServerBase, UpdateSourceTrigger=PropertyChanged}"
+                               Style="{StaticResource M3TextBox}"
+                               controls:M3Field.Label="服务器地址"
+                               IsReadOnly="{Binding IsConnected}"
+                               Margin="0,0,14,0" />
+                      <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Top" Margin="0,20,0,0">
+                        <controls:M3Button x:Name="ConnectButton"
+                                           Style="{StaticResource M3FilledButton}"
+                                           Content="{Binding ConnectButtonText}"
+                                           IsBusy="{Binding IsConnecting}"
+                                           Click="Connect_Click" />
+                        <controls:M3Button Style="{StaticResource M3FilledTonalButton}"
+                                           Content="加入房间" Margin="8,0,0,0"
+                                           Click="OpenJoin_Click"
+                                           Visibility="{Binding IsConnected, Converter={StaticResource BoolToVisibility}}" />
+                        <controls:M3Button Style="{StaticResource M3OutlinedButton}"
+                                           Content="离开房间" Margin="8,0,0,0"
+                                           Click="LeaveRoom_Click"
+                                           Visibility="{Binding IsInRoom, Converter={StaticResource BoolToVisibility}}" />
+                      </StackPanel>
+                    </Grid>
+                    <TextBlock Text="{Binding RoomCodeDisplayText}" FontSize="12.5"
+                               Foreground="{DynamicResource BrushOnSurfaceVariant}" Margin="0,8,0,0"
+                               Visibility="{Binding IsInRoom, Converter={StaticResource BoolToVisibility}}" />
                   </StackPanel>
-                </Grid>
+                </Border>
 
-                <!-- 空状态：还没有加入房间 -->
-                <controls:EmptyState Margin="0,32,0,0"
+                <!-- 未进房空态 -->
+                <controls:EmptyState Margin="0,24,0,0"
                                      Glyph="AccountGroupOutline"
-                                     Title="还没有加入房间"
-                                     Body="连接服务器并加入一个房间后，你的应用、音乐与专注状态会同步给同一房间的人。">
+                                     Title="尚未进入自习室"
+                                     Body="连接服务器并加入一个房间后，就能与室友实时同步专注状态与进度。">
                   <controls:EmptyState.Style>
                     <Style TargetType="{x:Type controls:EmptyState}">
                       <Setter Property="Visibility" Value="Visible" />
@@ -452,28 +498,185 @@
                   </controls:EmptyState.Style>
                   <controls:EmptyState.ActionContent>
                     <controls:M3Button Style="{StaticResource M3FilledButton}"
-                                       Content="打开房间"
-                                       AutomationProperties.Name="打开房间"
+                                       Content="加入房间"
                                        Click="OpenJoin_Click"
                                        Visibility="{Binding IsConnected, Converter={StaticResource BoolToVisibility}}" />
                   </controls:EmptyState.ActionContent>
                 </controls:EmptyState>
 
-                <!-- 我的状态 -->
-                <StackPanel Visibility="{Binding IsInRoom, Converter={StaticResource BoolToVisibility}}">
-                  <StackPanel Orientation="Horizontal" Margin="0,32,0,8">
-                    <Button Click="ChangeAvatar_Click" Width="64" Height="64" Padding="0"
+                <!-- 已进房：单一整合席位面板（参照 v2 原型，1px 行分割，零冗余卡片堆叠） -->
+                <Border CornerRadius="16" ClipToBounds="True"
+                        Background="{DynamicResource BrushSurfaceContainerLow}"
+                        BorderBrush="{DynamicResource BrushOutlineVariant}" BorderThickness="1"
+                        Visibility="{Binding IsInRoom, Converter={StaticResource BoolToVisibility}}">
+                  <ListBox x:Name="MemberList" ItemsSource="{Binding Members}"
+                           Background="Transparent" BorderThickness="0" Padding="0"
+                           ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                           SelectionChanged="MemberList_SelectionChanged"
+                           AutomationProperties.Name="自习室席位列表">
+                    <ListBox.ItemContainerStyle>
+                      <Style TargetType="ListBoxItem">
+                        <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                        <Setter Property="Padding" Value="0" />
+                        <Setter Property="Cursor" Value="Hand" />
+                        <Setter Property="FocusVisualStyle" Value="{x:Null}" />
+                        <Setter Property="Template">
+                          <Setter.Value>
+                            <ControlTemplate TargetType="ListBoxItem">
+                              <Border x:Name="RowBg" Background="Transparent"
+                                      BorderBrush="{DynamicResource BrushOutlineVariant}"
+                                      BorderThickness="0,0,0,1" Padding="18,15">
+                                <ContentPresenter />
+                              </Border>
+                              <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True">
+                                  <Setter TargetName="RowBg" Property="Background" Value="{DynamicResource BrushSurfaceContainer}" />
+                                </Trigger>
+                                <Trigger Property="IsSelected" Value="True">
+                                  <Setter TargetName="RowBg" Property="Background" Value="{DynamicResource BrushSurfaceContainerHigh}" />
+                                </Trigger>
+                              </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                          </Setter.Value>
+                        </Setter>
+                      </Style>
+                    </ListBox.ItemContainerStyle>
+                    <ListBox.ItemTemplate>
+                      <DataTemplate>
+                        <Grid>
+                          <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                          </Grid.ColumnDefinitions>
+
+                          <!-- 圆形头像 + 右下状态点 -->
+                          <Grid Width="42" Height="42" VerticalAlignment="Top" Margin="0,2,14,0">
+                            <Ellipse Fill="{DynamicResource BrushPrimaryContainer}" />
+                            <TextBlock Text="{Binding Initial}"
+                                       Foreground="{DynamicResource BrushOnPrimaryContainer}"
+                                       FontSize="15" FontWeight="SemiBold"
+                                       HorizontalAlignment="Center" VerticalAlignment="Center">
+                              <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                  <Style.Triggers>
+                                    <DataTrigger Binding="{Binding HasAvatar}" Value="True">
+                                      <Setter Property="Visibility" Value="Collapsed" />
+                                    </DataTrigger>
+                                  </Style.Triggers>
+                                </Style>
+                              </TextBlock.Style>
+                            </TextBlock>
+                            <Ellipse>
+                              <Ellipse.Style>
+                                <Style TargetType="Ellipse">
+                                  <Setter Property="Visibility" Value="Collapsed" />
+                                  <Style.Triggers>
+                                    <DataTrigger Binding="{Binding HasAvatar}" Value="True">
+                                      <Setter Property="Visibility" Value="Visible" />
+                                    </DataTrigger>
+                                  </Style.Triggers>
+                                </Style>
+                              </Ellipse.Style>
+                              <Ellipse.Fill>
+                                <ImageBrush ImageSource="{Binding Avatar}" Stretch="UniformToFill" />
+                              </Ellipse.Fill>
+                            </Ellipse>
+                            <Ellipse Width="12" Height="12" HorizontalAlignment="Right" VerticalAlignment="Bottom"
+                                     Stroke="{DynamicResource BrushSurfaceContainerLow}" StrokeThickness="2">
+                              <Ellipse.Style>
+                                <Style TargetType="Ellipse">
+                                  <Setter Property="Fill" Value="{DynamicResource BrushStatusFocus}" />
+                                  <Style.Triggers>
+                                    <DataTrigger Binding="{Binding IsOnline}" Value="False">
+                                      <Setter Property="Fill" Value="{DynamicResource BrushStatusOffline}" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding IsReconnecting}" Value="True">
+                                      <Setter Property="Fill" Value="{DynamicResource BrushStatusAway}" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding IsLocked}" Value="True">
+                                      <Setter Property="Fill" Value="{DynamicResource BrushStatusBreak}" />
+                                    </DataTrigger>
+                                  </Style.Triggers>
+                                </Style>
+                              </Ellipse.Style>
+                            </Ellipse>
+                          </Grid>
+
+                          <!-- 右侧详情 -->
+                          <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                            <Grid>
+                              <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                              </Grid.ColumnDefinitions>
+                              <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource BrushOnSurface}" />
+                                <TextBlock Text="{Binding DeviceLabel}" FontSize="12"
+                                           Foreground="{DynamicResource BrushOnSurfaceVariant}"
+                                           Margin="8,0,0,0" VerticalAlignment="Center" />
+                                <TextBlock Text="{Binding PresenceLabel}" FontSize="12" FontWeight="Medium"
+                                           Foreground="{DynamicResource BrushStatusBreak}"
+                                           Margin="8,0,0,0" VerticalAlignment="Center">
+                                  <TextBlock.Style>
+                                    <Style TargetType="TextBlock">
+                                      <Setter Property="Visibility" Value="Collapsed" />
+                                      <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsOnline}" Value="False">
+                                          <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding IsLocked}" Value="True">
+                                          <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                        <DataTrigger Binding="{Binding IsReconnecting}" Value="True">
+                                          <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                      </Style.Triggers>
+                                    </Style>
+                                  </TextBlock.Style>
+                                </TextBlock>
+                              </StackPanel>
+                              <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                <TextBlock Text="{Binding TodayFocusText}" FontSize="13" FontFamily="{StaticResource FontMono}"
+                                           Foreground="{DynamicResource BrushOnSurfaceVariant}" />
+                                <TextBlock Text="{Binding AgoText, StringFormat=' · {0}'}" FontSize="12"
+                                           Foreground="{DynamicResource BrushOnSurfaceVariant}" Opacity="0.8" />
+                              </StackPanel>
+                            </Grid>
+
+                            <Border Margin="0,6,0,0" Padding="10,2,0,2"
+                                    BorderBrush="{DynamicResource BrushPrimary}" BorderThickness="2,0,0,0">
+                              <TextBlock Text="{Binding StatusText}" FontSize="13.5"
+                                         Foreground="{DynamicResource BrushOnSurface}"
+                                         TextTrimming="CharacterEllipsis" />
+                            </Border>
+                          </StackPanel>
+                        </Grid>
+                      </DataTemplate>
+                    </ListBox.ItemTemplate>
+                  </ListBox>
+                </Border>
+
+                <!-- 底部精简「我的模式与头像」快捷条（不喧宾夺主） -->
+                <Border Margin="0,14,0,0" Padding="16,12" CornerRadius="14"
+                        Background="{DynamicResource BrushSurfaceContainerLow}"
+                        BorderBrush="{DynamicResource BrushOutlineVariant}" BorderThickness="1"
+                        Visibility="{Binding IsInRoom, Converter={StaticResource BoolToVisibility}}">
+                  <Grid>
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="Auto" />
+                      <ColumnDefinition Width="*" />
+                      <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+
+                    <Button Style="{x:Null}" Click="ChangeAvatar_Click" Width="38" Height="38" Padding="0"
                             Background="Transparent" BorderThickness="0" Cursor="Hand"
-                            MouseEnter="AvatarButton_MouseEnter"
-                            MouseLeave="AvatarButton_MouseLeave"
-                            ToolTip="更换头像" AutomationProperties.Name="更换头像">
-                      <Grid Width="64" Height="64">
+                            MouseEnter="AvatarButton_MouseEnter" MouseLeave="AvatarButton_MouseLeave"
+                            ToolTip="更换头像" Margin="0,0,12,0">
+                      <Grid Width="38" Height="38">
                         <Ellipse Fill="{DynamicResource BrushPrimaryContainer}" />
-                        <TextBlock Text="{Binding MyAvatarInitial}"
-                                   Foreground="{DynamicResource BrushOnPrimaryContainer}"
-                                   FontSize="{StaticResource TypeTitleLargeSize}"
-                                   FontWeight="SemiBold"
-                                   HorizontalAlignment="Center" VerticalAlignment="Center">
+                        <TextBlock Text="{Binding MyAvatarInitial}" Foreground="{DynamicResource BrushOnPrimaryContainer}"
+                                   FontSize="14" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center">
                           <TextBlock.Style>
                             <Style TargetType="TextBlock">
                               <Style.Triggers>
@@ -501,281 +704,53 @@
                         </Ellipse>
                         <Grid x:Name="AvatarHoverOverlay" Opacity="0" IsHitTestVisible="False">
                           <Ellipse Fill="#99000000" />
-                          <materialDesign:PackIcon Kind="Camera" Width="24" Height="24"
-                                                   Foreground="White"
+                          <materialDesign:PackIcon Kind="Camera" Width="16" Height="16" Foreground="White"
                                                    HorizontalAlignment="Center" VerticalAlignment="Center" />
                         </Grid>
                       </Grid>
                     </Button>
-                    <StackPanel VerticalAlignment="Center" Margin="14,0,0,0">
-                      <TextBlock Text="我的状态" Style="{StaticResource SectionTitle}" />
-                    </StackPanel>
-                  </StackPanel>
 
-                  <Grid Margin="0,8,0,0">
-                    <Grid.ColumnDefinitions>
-                      <ColumnDefinition Width="Auto" />
-                      <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
-                    <Ellipse Width="10" Height="10" VerticalAlignment="Top" Margin="0,6,8,0">
-                      <Ellipse.Style>
-                        <Style TargetType="Ellipse">
-                          <Setter Property="Fill" Value="{DynamicResource BrushStatusOffline}" />
-                          <Style.Triggers>
-                            <DataTrigger Binding="{Binding IsPaused}" Value="True">
-                              <Setter Property="Fill" Value="{DynamicResource BrushStatusBreak}" />
-                            </DataTrigger>
-                            <DataTrigger Binding="{Binding ManualMode}" Value="focusing">
-                              <Setter Property="Fill" Value="{DynamicResource BrushStatusFocus}" />
-                            </DataTrigger>
-                            <DataTrigger Binding="{Binding ManualMode}" Value="invisible">
-                              <Setter Property="Fill" Value="{DynamicResource BrushStatusOffline}" />
-                            </DataTrigger>
-                          </Style.Triggers>
-                        </Style>
-                      </Ellipse.Style>
-                    </Ellipse>
-                    <TextBlock Grid.Column="1"
-                               Text="{Binding MyStatusText}"
-                               Style="{DynamicResource M3BodyLarge}"
-                               TextWrapping="Wrap" />
-                  </Grid>
-
-                  <TextBlock Text="{Binding ManualModeText, StringFormat=当前模式：{0}}"
-                             Style="{StaticResource ItemSupporting}" Margin="18,4,0,0"
-                             TextWrapping="Wrap" />
-
-                  <TextBlock Text="切换模式" Style="{StaticResource ItemSupporting}" Margin="0,20,0,0" />
-
-                  <StackPanel Orientation="Horizontal" Margin="16,8,0,0"
-                              AutomationProperties.Name="互斥的在线状态选择">
-                    <controls:M3SegmentedButton Content="自动" Tag="auto" GroupName="Mode" Position="First"
-                                                Checked="Mode_Checked"
-                                                IsChecked="{Binding ManualMode, Converter={StaticResource ModeEquals}, ConverterParameter=auto, Mode=OneWay}" />
-                    <controls:M3SegmentedButton Content="专注" Tag="focusing" GroupName="Mode" Position="Middle"
-                                                Checked="Mode_Checked"
-                                                IsChecked="{Binding ManualMode, Converter={StaticResource ModeEquals}, ConverterParameter=focusing, Mode=OneWay}" />
-                    <controls:M3SegmentedButton Content="休息" Tag="break" GroupName="Mode" Position="Middle"
-                                                Checked="Mode_Checked"
-                                                IsChecked="{Binding ManualMode, Converter={StaticResource ModeEquals}, ConverterParameter=break, Mode=OneWay}" />
-                    <controls:M3SegmentedButton Content="离开" Tag="away" GroupName="Mode" Position="Middle"
-                                                Checked="Mode_Checked"
-                                                IsChecked="{Binding ManualMode, Converter={StaticResource ModeEquals}, ConverterParameter=away, Mode=OneWay}" />
-                    <controls:M3SegmentedButton Content="隐身" Tag="invisible" GroupName="Mode" Position="Last"
-                                                Checked="Mode_Checked"
-                                                IsChecked="{Binding ManualMode, Converter={StaticResource ModeEquals}, ConverterParameter=invisible, Mode=OneWay}" />
-                  </StackPanel>
-
-                  <TextBlock Text="同步详情" Style="{StaticResource SectionTitle}" Margin="0,32,0,8" />
-
-                  <Grid>
-                    <Grid.ColumnDefinitions>
-                      <ColumnDefinition Width="Auto" />
-                      <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
-                    <TextBlock Text="当前待办" Style="{StaticResource ItemSupporting}"
-                               VerticalAlignment="Top" Margin="0,2,16,0" />
-                    <TextBlock Grid.Column="1" Text="{Binding ActiveTodoText}"
-                               Style="{StaticResource ValueText}" TextWrapping="Wrap" />
-                  </Grid>
-
-                  <Grid Margin="0,18,0,0">
-                    <Grid.ColumnDefinitions>
-                      <ColumnDefinition Width="*" />
-                      <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
-
-                    <StackPanel Grid.Column="0" Margin="0,0,24,0">
-                      <TextBlock Text="应用" Style="{StaticResource ItemSupporting}" />
-                      <TextBlock Text="{Binding MyAppText}" Style="{StaticResource BodyText}"
-                                 TextWrapping="Wrap" Margin="0,2,0,14" />
-                      <TextBlock Text="空闲" Style="{StaticResource ItemSupporting}" />
-                      <TextBlock Text="{Binding MyIdleText}" Style="{StaticResource BodyText}"
-                                 TextWrapping="Wrap" Margin="0,2,0,0" />
+                    <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
+                      <TextBlock Text="{Binding MyStatusText}" FontSize="13.5" FontWeight="Medium"
+                                 Foreground="{DynamicResource BrushOnSurface}" TextTrimming="CharacterEllipsis" />
+                      <TextBlock FontSize="12" Foreground="{DynamicResource BrushOnSurfaceVariant}" Margin="0,2,0,0"
+                                 TextTrimming="CharacterEllipsis">
+                        <Run Text="{Binding MyAppText, Mode=OneWay}" />
+                        <Run Text=" · " />
+                        <Run Text="{Binding MyMediaText, Mode=OneWay}" />
+                        <Run Text=" · " />
+                        <Run Text="{Binding LastSyncText, Mode=OneWay}" />
+                      </TextBlock>
                     </StackPanel>
 
-                    <StackPanel Grid.Column="1">
-                      <TextBlock Text="音乐" Style="{StaticResource ItemSupporting}" />
-                      <TextBlock Text="{Binding MyMediaText}" Style="{StaticResource BodyText}"
-                                 TextWrapping="Wrap" Margin="0,2,0,14" />
-                      <TextBlock Text="同步" Style="{StaticResource ItemSupporting}" />
-                      <TextBlock Text="{Binding LastSyncText}" Style="{StaticResource BodyText}"
-                                 TextWrapping="Wrap" Margin="0,2,0,0" />
+                    <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                      <controls:M3SegmentedButton Content="自动" Tag="auto" GroupName="Mode" Position="First"
+                                                  Checked="Mode_Checked"
+                                                  IsChecked="{Binding ManualMode, Converter={StaticResource ModeEquals}, ConverterParameter=auto, Mode=OneWay}" />
+                      <controls:M3SegmentedButton Content="专注" Tag="focusing" GroupName="Mode" Position="Middle"
+                                                  Checked="Mode_Checked"
+                                                  IsChecked="{Binding ManualMode, Converter={StaticResource ModeEquals}, ConverterParameter=focusing, Mode=OneWay}" />
+                      <controls:M3SegmentedButton Content="休息" Tag="break" GroupName="Mode" Position="Middle"
+                                                  Checked="Mode_Checked"
+                                                  IsChecked="{Binding ManualMode, Converter={StaticResource ModeEquals}, ConverterParameter=break, Mode=OneWay}" />
+                      <controls:M3SegmentedButton Content="离开" Tag="away" GroupName="Mode" Position="Middle"
+                                                  Checked="Mode_Checked"
+                                                  IsChecked="{Binding ManualMode, Converter={StaticResource ModeEquals}, ConverterParameter=away, Mode=OneWay}" />
+                      <controls:M3SegmentedButton Content="隐身" Tag="invisible" GroupName="Mode" Position="Last"
+                                                  Checked="Mode_Checked"
+                                                  IsChecked="{Binding ManualMode, Converter={StaticResource ModeEquals}, ConverterParameter=invisible, Mode=OneWay}" />
                     </StackPanel>
                   </Grid>
-                </StackPanel>
+                </Border>
               </StackPanel>
             </ScrollViewer>
-
-            <!-- 房间 -->
-            <Grid x:Name="RoomTabContent" Visibility="Collapsed">
-              <controls:EmptyState Glyph="DoorOpen"
-                                   Title="你还没有进入房间"
-                                   Body="连接服务器后，从房间页加入一个房间开始自习。">
-                <controls:EmptyState.Style>
-                  <Style TargetType="{x:Type controls:EmptyState}">
-                    <Setter Property="Visibility" Value="Visible" />
-                    <Style.Triggers>
-                      <DataTrigger Binding="{Binding IsInRoom}" Value="True">
-                        <Setter Property="Visibility" Value="Collapsed" />
-                      </DataTrigger>
-                    </Style.Triggers>
-                  </Style>
-                </controls:EmptyState.Style>
-                <controls:EmptyState.ActionContent>
-                  <controls:M3Button Style="{StaticResource M3FilledButton}"
-                                     Content="加入房间"
-                                     IsEnabled="{Binding IsConnected}"
-                                     AutomationProperties.Name="加入房间"
-                                     Click="OpenJoin_Click" />
-                </controls:EmptyState.ActionContent>
-              </controls:EmptyState>
-
-              <ScrollViewer Style="{StaticResource M3PageScroll}"
-                            Visibility="{Binding IsInRoom, Converter={StaticResource BoolToVisibility}}">
-                <StackPanel>
-                  <Grid Margin="0,0,0,16">
-                    <Grid.ColumnDefinitions>
-                      <ColumnDefinition Width="*" />
-                      <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-
-                    <StackPanel Grid.Column="0">
-                      <StackPanel Orientation="Horizontal">
-                        <TextBlock Text="{Binding RoomDisplayName}" Style="{DynamicResource M3TitleLarge}"
-                                 Cursor="Hand" ToolTip="点击复制房间码"
-                                 MouseLeftButtonUp="CopyRoomCode_Click" />
-                      </StackPanel>
-                      <TextBlock Text="{Binding RoomCodeDisplayText}" Style="{StaticResource ItemSupporting}"
-                                 Margin="0,2,0,0" TextWrapping="Wrap" />
-                    </StackPanel>
-
-                    <TextBlock Grid.Column="1" Text="{Binding MemberCountText}"
-                               Style="{StaticResource ItemSupporting}"
-                               VerticalAlignment="Top" Margin="16,8,0,0" />
-                  </Grid>
-
-                  <TextBlock Text="房间成员" Style="{StaticResource SectionTitle}" Margin="0,0,0,4" />
-                  <TextBlock Text="在线成员排在前面；点击成员查看详情。"
-                             Style="{StaticResource ItemSupporting}" Margin="0,0,0,8" />
-
-                  <ListBox x:Name="MemberList" ItemsSource="{Binding Members}"
-                           ItemContainerStyle="{StaticResource MemberRowStyle}"
-                           SelectionChanged="MemberList_SelectionChanged"
-                           AutomationProperties.Name="房间成员列表">
-                    <ListBox.ItemTemplate>
-                      <DataTemplate>
-                        <Grid>
-                          <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="Auto" />
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                          </Grid.ColumnDefinitions>
-
-                          <Border Width="40" Height="40" CornerRadius="10"
-                                  Margin="0,0,12,0" VerticalAlignment="Center"
-                                  RenderOptions.BitmapScalingMode="HighQuality">
-                            <Border.Style>
-                              <Style TargetType="Border">
-                                <Setter Property="Background" Value="{DynamicResource BrushPrimaryContainer}" />
-                                <Style.Triggers>
-                                  <DataTrigger Binding="{Binding HasAvatar}" Value="True">
-                                    <Setter Property="Background">
-                                      <Setter.Value>
-                                        <ImageBrush ImageSource="{Binding Avatar}" Stretch="UniformToFill" />
-                                      </Setter.Value>
-                                    </Setter>
-                                  </DataTrigger>
-                                </Style.Triggers>
-                              </Style>
-                            </Border.Style>
-                            <TextBlock Text="{Binding Initial}"
-                                       Foreground="{DynamicResource BrushOnPrimaryContainer}"
-                                       FontSize="{StaticResource TypeTitleMediumSize}"
-                                       FontWeight="SemiBold"
-                                       HorizontalAlignment="Center" VerticalAlignment="Center">
-                              <TextBlock.Style>
-                                <Style TargetType="TextBlock">
-                                  <Style.Triggers>
-                                    <DataTrigger Binding="{Binding HasAvatar}" Value="True">
-                                      <Setter Property="Visibility" Value="Collapsed" />
-                                    </DataTrigger>
-                                  </Style.Triggers>
-                                </Style>
-                              </TextBlock.Style>
-                            </TextBlock>
-                          </Border>
-
-                          <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="0,0,12,0">
-                            <StackPanel Orientation="Horizontal">
-                              <TextBlock Text="{Binding Name}" Style="{StaticResource ItemTitle}" />
-                              <TextBlock Text="{Binding DeviceLabel}" Style="{StaticResource ItemSupporting}"
-                                         Margin="8,0,0,0" VerticalAlignment="Center" />
-                              <TextBlock Text="{Binding PresenceLabel}"
-                                         Margin="8,0,0,0" VerticalAlignment="Center">
-                                <TextBlock.Style>
-                                  <Style TargetType="TextBlock" BasedOn="{StaticResource ItemSupporting}">
-                                    <Setter Property="Foreground" Value="{DynamicResource BrushStatusOffline}" />
-                                    <Setter Property="Visibility" Value="Collapsed" />
-                                    <Style.Triggers>
-                                      <DataTrigger Binding="{Binding IsOnline}" Value="False">
-                                        <Setter Property="Visibility" Value="Visible" />
-                                      </DataTrigger>
-                                      <DataTrigger Binding="{Binding IsReconnecting}" Value="True">
-                                        <Setter Property="Foreground" Value="{DynamicResource BrushStatusAway}" />
-                                      </DataTrigger>
-                                    </Style.Triggers>
-                                  </Style>
-                                </TextBlock.Style>
-                              </TextBlock>
-                            </StackPanel>
-                            <TextBlock Text="{Binding StatusText}"
-                                       TextTrimming="CharacterEllipsis" Margin="0,2,0,0">
-                              <TextBlock.Style>
-                                <Style TargetType="TextBlock" BasedOn="{StaticResource ItemSupporting}">
-                                  <Style.Triggers>
-                                    <DataTrigger Binding="{Binding IsReconnecting}" Value="True">
-                                      <Setter Property="Visibility" Value="Collapsed" />
-                                    </DataTrigger>
-                                  </Style.Triggers>
-                                </Style>
-                              </TextBlock.Style>
-                            </TextBlock>
-                          </StackPanel>
-
-                          <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                            <Ellipse Width="8" Height="8" Margin="0,0,6,0">
-                              <Ellipse.Style>
-                                <Style TargetType="Ellipse">
-                                  <Setter Property="Fill" Value="{DynamicResource BrushStatusFocus}" />
-                                  <Style.Triggers>
-                                    <DataTrigger Binding="{Binding IsOnline}" Value="False">
-                                      <Setter Property="Fill" Value="{DynamicResource BrushStatusOffline}" />
-                                    </DataTrigger>
-                                    <DataTrigger Binding="{Binding IsReconnecting}" Value="True">
-                                      <Setter Property="Fill" Value="{DynamicResource BrushStatusAway}" />
-                                    </DataTrigger>
-                                  </Style.Triggers>
-                                </Style>
-                              </Ellipse.Style>
-                            </Ellipse>
-                            <TextBlock Text="{Binding AgoText}" Style="{StaticResource ItemSupporting}" />
-                          </StackPanel>
-                        </Grid>
-                      </DataTemplate>
-                    </ListBox.ItemTemplate>
-                  </ListBox>
-                </StackPanel>
-              </ScrollViewer>
-            </Grid>
-
           </Grid>
 
           <!-- 右侧常驻动态/聊天面板（可一键折叠） -->
-          <Border Grid.Row="1" Grid.RowSpan="2" Grid.Column="1"
-                  Width="340"
-                  Margin="8,8,20,0"
-                  Padding="16,12,0,0"
+          <Border Grid.Column="1"
+                  Width="320"
+                  Margin="0,0,20,0"
+                  Padding="18,4,0,0"
                   BorderBrush="{DynamicResource BrushOutlineVariant}"
                   BorderThickness="1,0,0,0"
                   Visibility="{Binding IsRoomChatOpen, Converter={StaticResource BoolToVisibility}}">
@@ -785,12 +760,20 @@
                 <RowDefinition Height="*" />
               </Grid.RowDefinitions>
 
-              <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,12">
-                <controls:M3SegmentedButton x:Name="RightChatBtn" Content="房间聊天" Tag="chat" GroupName="RoomRightPane"
-                                            Position="First" IsChecked="True" Checked="RightPane_Checked" />
-                <controls:M3SegmentedButton x:Name="RightLogBtn" Content="动态日志" Tag="log" GroupName="RoomRightPane"
-                                            Position="Last" Checked="RightPane_Checked" />
-              </StackPanel>
+              <Grid Grid.Row="0" Margin="0,0,0,12">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*" />
+                  <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="房间动态" FontSize="15" FontWeight="SemiBold"
+                           Foreground="{DynamicResource BrushOnSurface}" VerticalAlignment="Center" />
+                <StackPanel Grid.Column="1" Orientation="Horizontal">
+                  <controls:M3SegmentedButton x:Name="RightChatBtn" Content="聊天" Tag="chat" GroupName="RoomRightPane"
+                                              Position="First" IsChecked="True" Checked="RightPane_Checked" />
+                  <controls:M3SegmentedButton x:Name="RightLogBtn" Content="日志" Tag="log" GroupName="RoomRightPane"
+                                              Position="Last" Checked="RightPane_Checked" />
+                </StackPanel>
+              </Grid>
 
               <Grid x:Name="ChatTabContent" Grid.Row="1">
                 <local:ChatPanel />
@@ -802,9 +785,9 @@
                     <ItemsControl ItemsSource="{Binding RoomLogs}">
                       <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                          <Grid MinHeight="40" Margin="0,0,0,2">
+                          <Grid MinHeight="38" Margin="0,0,0,2">
                             <Grid.ColumnDefinitions>
-                              <ColumnDefinition Width="68" />
+                              <ColumnDefinition Width="64" />
                               <ColumnDefinition Width="*" />
                             </Grid.ColumnDefinitions>
                             <TextBlock Text="{Binding Time}" Style="{StaticResource ItemSupporting}"
@@ -836,21 +819,35 @@
           </Border>
         </Grid>
 
-        <!-- ==================== 专注中心（合并番茄表盘 + 自律引擎） ==================== -->
+        <!-- ==================== 专注中心（单层下划线 3-Tab：番茄表盘 | CTDP 任务链 | RSIP 国策树） ==================== -->
         <Grid x:Name="FocusHubPage" Visibility="Collapsed">
           <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
           </Grid.RowDefinitions>
 
-          <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,28,14">
-            <controls:M3SegmentedButton x:Name="FocusSubPomodoro" Content="番茄表盘" Tag="pomodoro"
-                                        GroupName="FocusHubSub" Position="First" IsChecked="True"
-                                        Checked="FocusSub_Checked" />
-            <controls:M3SegmentedButton x:Name="FocusSubDiscipline" Content="自律引擎（任务链 / 国策树）" Tag="discipline"
-                                        GroupName="FocusHubSub" Position="Last"
-                                        Checked="FocusSub_Checked" />
-          </StackPanel>
+          <Border Grid.Row="0" Margin="0,0,28,12" BorderBrush="{DynamicResource BrushOutlineVariant}" BorderThickness="0,0,0,1">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+
+              <controls:M3TabControl x:Name="FocusHubTabs" Grid.Column="0" SelectedIndex="0"
+                                     SelectionChanged="FocusHubTabs_SelectionChanged">
+                <TabItem Header="番茄表盘" />
+                <TabItem Header="CTDP 任务链" />
+                <TabItem Header="RSIP 国策树" />
+              </controls:M3TabControl>
+
+              <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                <controls:M3Button Style="{StaticResource M3TextButtonNeutral}" Content="复盘"
+                                   Click="OpenDisciplineHistory_Click" />
+                <controls:M3Button Style="{StaticResource M3TextButtonNeutral}" Content="原理说明"
+                                   Margin="2,0,0,0" Click="OpenDisciplineGuide_Click" />
+              </StackPanel>
+            </Grid>
+          </Border>
 
           <Grid Grid.Row="1">
             <local:FocusView x:Name="FocusPage" Visibility="Visible" />

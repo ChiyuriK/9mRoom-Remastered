@@ -1,3 +1,4 @@
+using System.Collections.Specialized;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -7,6 +8,7 @@ namespace NineMRoom.Client.App;
 
 public partial class UsageView : System.Windows.Controls.UserControl
 {
+    private UsageViewModel? _observedVm;
     private static readonly (string Id, string Label)[] QuickCategories =
     [
         ("coding", "编程"),
@@ -24,6 +26,61 @@ public partial class UsageView : System.Windows.Controls.UserControl
     public UsageView()
     {
         InitializeComponent();
+        DataContextChanged += OnDataContextChanged;
+        Loaded += (_, _) => RebuildCategoryBar();
+    }
+
+    private void OnDataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
+    {
+        if (_observedVm is not null)
+        {
+            _observedVm.CategoryItems.CollectionChanged -= OnCategoriesChanged;
+        }
+
+        _observedVm = DataContext as UsageViewModel;
+        if (_observedVm is not null)
+        {
+            _observedVm.CategoryItems.CollectionChanged += OnCategoriesChanged;
+        }
+
+        RebuildCategoryBar();
+    }
+
+    private void OnCategoriesChanged(object? sender, NotifyCollectionChangedEventArgs e) => RebuildCategoryBar();
+
+    private void RebuildCategoryBar()
+    {
+        if (CategoryBarGrid is null || ViewModel is null)
+        {
+            return;
+        }
+
+        CategoryBarGrid.Children.Clear();
+        CategoryBarGrid.ColumnDefinitions.Clear();
+
+        var items = ViewModel.CategoryItems.Where(c => c.Percent > 0.3).ToList();
+        if (items.Count == 0)
+        {
+            return;
+        }
+
+        for (var i = 0; i < items.Count; i++)
+        {
+            var cat = items[i];
+            CategoryBarGrid.ColumnDefinitions.Add(new ColumnDefinition
+            {
+                Width = new GridLength(Math.Max(1.0, cat.Percent), GridUnitType.Star)
+            });
+
+            var seg = new Border
+            {
+                Background = cat.AccentBrush,
+                Margin = new Thickness(0, 0, i < items.Count - 1 ? 1.5 : 0, 0),
+                ToolTip = $"{cat.Name} · {cat.DurationText} ({cat.PercentText})"
+            };
+            Grid.SetColumn(seg, i);
+            CategoryBarGrid.Children.Add(seg);
+        }
     }
 
     private UsageViewModel? ViewModel => DataContext as UsageViewModel;

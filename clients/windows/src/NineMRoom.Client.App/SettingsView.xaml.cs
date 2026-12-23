@@ -66,6 +66,21 @@ public partial class SettingsView : UserControl
 
     private MainViewModel? ViewModel => DataContext as MainViewModel;
 
+    private void SettingsCategory_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (SecAppearance is null || SettingsCategoryList?.SelectedItem is not ListBoxItem { Tag: string tag })
+        {
+            return;
+        }
+
+        SecAppearance.Visibility = tag == "appearance" ? Visibility.Visible : Visibility.Collapsed;
+        SecConn.Visibility = tag == "conn" ? Visibility.Visible : Visibility.Collapsed;
+        SecDaemon.Visibility = tag == "daemon" ? Visibility.Visible : Visibility.Collapsed;
+        SecPrivacy.Visibility = tag == "privacy" ? Visibility.Visible : Visibility.Collapsed;
+        SecOverlay.Visibility = tag == "overlay" ? Visibility.Visible : Visibility.Collapsed;
+        SecAbout.Visibility = tag == "about" ? Visibility.Visible : Visibility.Collapsed;
+    }
+
     private void PickWallpaper_Click(object sender, RoutedEventArgs e)
     {
         if (ViewModel is null)

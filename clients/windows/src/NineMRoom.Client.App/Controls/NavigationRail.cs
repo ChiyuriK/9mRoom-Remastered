@@ -60,9 +60,9 @@ public class NavigationRail : ListBox
         {
             _selectionIndicator = new Border
             {
-                Height = 48,
-                Width = IsCollapsed ? 48 : 96,
-                CornerRadius = new CornerRadius(14),
+                Height = 46,
+                Width = IsCollapsed ? 48 : 140,
+                CornerRadius = new CornerRadius(12),
                 IsHitTestVisible = false,
                 Visibility = Visibility.Collapsed,
                 Background = TryFindResource("BrushPrimaryContainer") as Brush
@@ -132,8 +132,8 @@ public class NavigationRail : ListBox
         }
 
         var point = container.TranslatePoint(new Point(0, 0), _selectionLayer);
-        var top = point.Y + (container.ActualHeight - 48) / 2;
-        var width = IsCollapsed ? 48 : 96;
+        var top = point.Y + (container.ActualHeight - 46) / 2;
+        var width = IsCollapsed ? 48 : 140;
 
         _selectionIndicator.Visibility = Visibility.Visible;
 
@@ -371,8 +371,8 @@ public class NavigationRail : ListBox
                     WidthProperty,
                     new DoubleAnimation
                     {
-                        From = collapsed ? 96 : 48,
-                        To = collapsed ? 48 : 96,
+                        From = collapsed ? 140 : 48,
+                        To = collapsed ? 48 : 140,
                         Duration = duration,
                         EasingFunction = ease,
                         FillBehavior = FillBehavior.HoldEnd

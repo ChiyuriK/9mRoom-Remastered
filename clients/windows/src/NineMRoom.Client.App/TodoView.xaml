@@ -23,11 +23,10 @@
       <RowDefinition Height="*" />
     </Grid.RowDefinitions>
 
-    <StackPanel Grid.Row="0" Margin="0,0,28,16">
-      <TextBlock Text="待办" Style="{StaticResource PageTitle}" />
-      <TextBlock Text="列表默认展示文本；需要修改时从行尾菜单进入编辑态。变更会立即保存。"
-                 Style="{StaticResource PageSupporting}" />
-    </StackPanel>
+    <Border Grid.Row="0" Margin="0,0,28,16" Padding="0,0,0,14"
+            BorderBrush="{DynamicResource BrushOutlineVariant}" BorderThickness="0,0,0,1">
+      <TextBlock Text="待办" FontSize="22" FontWeight="Bold" />
+    </Border>
 
     <!-- 创建：输入字段 + 唯一主操作 -->
     <Grid Grid.Row="1" Margin="0,0,28,8">
@@ -37,9 +36,8 @@
       </Grid.ColumnDefinitions>
       <TextBox x:Name="NewTodoBox"
                Grid.Column="0"
-               Style="{StaticResource M3TextBox}"
-               controls:M3Field.Label="新待办"
-               controls:M3Field.HelperText="回车或点击「添加」创建；标题之后可再加子任务与时间。"
+               Style="{StaticResource M3TextBoxCompact}"
+               controls:M3Field.Label="新建待办…"
                KeyDown="NewTodo_KeyDown"
                Margin="0,0,12,0"
                VerticalAlignment="Top" />
@@ -48,7 +46,7 @@
                          Content="添加"
                          AutomationProperties.Name="添加待办"
                          VerticalAlignment="Top"
-                         Margin="0,20,0,0"
+                         Margin="0,4,0,0"
                          Click="AddTodo_Click" />
     </Grid>
 

@@ -82,6 +82,7 @@ public sealed class UsageViewModel : ObservableObject, IDisposable
     private string _syncStatusText = "未绑定同步码（纯本地模式）";
     private bool _isSyncing;
     private string _totalDurationText = "0 分钟";
+    private string _studyPercentText = "学习 0%";
     private string _localVsMergedHint = "仅展示本机数据";
     private string _topCategoryText = "-";
     private string _activeAppsText = "0 个应用";
@@ -290,6 +291,18 @@ public sealed class UsageViewModel : ObservableObject, IDisposable
         private set => SetProperty(ref _totalDurationText, value);
     }
 
+    public string StudyPercentText
+    {
+        get => _studyPercentText;
+        private set => SetProperty(ref _studyPercentText, value);
+    }
+
+    public MediaBrush HeatLegend0 => HeatmapBrush(0);
+    public MediaBrush HeatLegend1 => HeatmapBrush(1);
+    public MediaBrush HeatLegend2 => HeatmapBrush(2);
+    public MediaBrush HeatLegend3 => HeatmapBrush(3);
+    public MediaBrush HeatLegend4 => HeatmapBrush(4);
+
     public string LocalVsMergedHint
     {
         get => _localVsMergedHint;
@@ -366,6 +379,25 @@ public sealed class UsageViewModel : ObservableObject, IDisposable
         }
 
         TotalDurationText = FormatDuration(totalSeconds);
+        long studyTotalSec = 0;
+        foreach (var kv in categoryMap)
+        {
+            if (kv.Key.Equals("coding", StringComparison.OrdinalIgnoreCase) ||
+                kv.Key.Equals("writing", StringComparison.OrdinalIgnoreCase) ||
+                kv.Key.Equals("reading", StringComparison.OrdinalIgnoreCase) ||
+                kv.Key.Equals("meeting", StringComparison.OrdinalIgnoreCase) ||
+                kv.Key.Equals("study", StringComparison.OrdinalIgnoreCase))
+            {
+                studyTotalSec += kv.Value;
+            }
+        }
+        var studyPct = totalSeconds > 0 ? (int)Math.Round(studyTotalSec * 100.0 / totalSeconds) : 0;
+        StudyPercentText = $"学习 {studyPct}%";
+        OnPropertyChanged(nameof(HeatLegend0));
+        OnPropertyChanged(nameof(HeatLegend1));
+        OnPropertyChanged(nameof(HeatLegend2));
+        OnPropertyChanged(nameof(HeatLegend3));
+        OnPropertyChanged(nameof(HeatLegend4));
         LocalVsMergedHint = relevantRemote.Length > 0
             ? $"已合并本机与其他 {relevantRemote.Select(r => r.DeviceId).Distinct().Count()} 台设备（本机 {FormatDuration(localSummary.TotalSeconds)}）"
             : (HasSyncKey ? "当前仅本机有记录" : "仅展示本机数据");
@@ -860,16 +892,27 @@ public sealed class UsageViewModel : ObservableObject, IDisposable
 
     private static MediaBrush HeatmapBrush(int level)
     {
-        var hex = level switch
+        var baseColor = WpfApplication.Current?.TryFindResource("BrushPrimary") is SolidBrush sb
+            ? sb.Color
+            : MediaColor.FromRgb(0xD2, 0x4B, 0x7E);
+        if (level <= 0)
         {
-            1 => "#4D4F8CFF",
-            2 => "#8C4F8CFF",
-            3 => "#C84F8CFF",
-            4 => "#FF4F8CFF",
-            _ => "#1E8899AA"
+            var emptyCol = WpfApplication.Current?.TryFindResource("BrushSurfaceContainerHigh") is SolidBrush eb
+                ? eb.Color
+                : MediaColor.FromArgb(0x28, 0x88, 0x99, 0xAA);
+            var ebBrush = new SolidBrush(emptyCol);
+            ebBrush.Freeze();
+            return ebBrush;
+        }
+
+        byte alpha = level switch
+        {
+            1 => 0x4D,
+            2 => 0x88,
+            3 => 0xC4,
+            _ => 0xFF
         };
-        var color = (MediaColor)MediaColorConverter.ConvertFromString(hex);
-        var brush = new SolidBrush(color);
+        var brush = new SolidBrush(MediaColor.FromArgb(alpha, baseColor.R, baseColor.G, baseColor.B));
         brush.Freeze();
         return brush;
     }

@@ -47,8 +47,6 @@ public partial class MainWindow : Window
     private readonly OverlayWindow _overlay;
     private UIElement? _visiblePage;
     private bool _updateToastShown;
-    private int _roomTabIndex;
-    private int _roomTabTransition;
     private HwndSource? _hotkeySource;
     private bool _exiting;
     private bool _suppressMemberSelection;
@@ -627,20 +625,64 @@ public partial class MainWindow : Window
         LogTabContent.Visibility = showChat ? Visibility.Collapsed : Visibility.Visible;
     }
 
-    private void FocusSub_Checked(object sender, RoutedEventArgs e)
+    private void ToggleConnectionBar_Click(object sender, RoutedEventArgs e)
     {
-        if (FocusPage is null || DisciplinePage is null)
+        if (RoomConnectionBar is null)
         {
             return;
         }
 
-        var showDiscipline = ReferenceEquals(sender, FocusSubDiscipline);
-        FocusPage.Visibility = showDiscipline ? Visibility.Collapsed : Visibility.Visible;
-        DisciplinePage.Visibility = showDiscipline ? Visibility.Visible : Visibility.Collapsed;
-        if (showDiscipline)
+        RoomConnectionBar.Visibility = RoomConnectionBar.Visibility == Visibility.Visible
+            ? Visibility.Collapsed
+            : Visibility.Visible;
+    }
+
+    private void FocusHubTabs_SelectionChanged(object sender, SelectionChangedEventArgs e)
+    {
+        if (FocusPage is null || DisciplinePage is null || FocusHubTabs is null)
         {
-            _viewModel?.Discipline.RefreshAll();
+            return;
         }
+
+        var idx = FocusHubTabs.SelectedIndex;
+        if (idx <= 0)
+        {
+            FocusPage.Visibility = Visibility.Visible;
+            DisciplinePage.Visibility = Visibility.Collapsed;
+        }
+        else
+        {
+            FocusPage.Visibility = Visibility.Collapsed;
+            DisciplinePage.Visibility = Visibility.Visible;
+            if (_viewModel is not null)
+            {
+                _viewModel.Discipline.SelectedSection = idx == 2 ? "rsip" : "ctdp";
+                _viewModel.Discipline.EnsureFirstRunGuideShown();
+                _viewModel.Discipline.RefreshAll();
+            }
+        }
+    }
+
+    private void OpenDisciplineHistory_Click(object sender, RoutedEventArgs e)
+    {
+        if (_viewModel is null)
+        {
+            return;
+        }
+
+        var win = new DisciplineHistoryWindow(
+            _viewModel.Discipline.GetCtdpSnapshot(),
+            _viewModel.Discipline.GetRsipSnapshot())
+        {
+            Owner = this
+        };
+        win.ShowDialog();
+    }
+
+    private void OpenDisciplineGuide_Click(object sender, RoutedEventArgs e)
+    {
+        var win = new DisciplineGuideWindow { Owner = this };
+        win.ShowDialog();
     }
 
     private void ProfileCard_Click(object sender, RoutedEventArgs e)
@@ -697,7 +739,7 @@ public partial class MainWindow : Window
         {
             _viewModel?.Usage.Refresh();
         }
-        else if (ReferenceEquals(target, FocusHubPage) && FocusSubDiscipline?.IsChecked == true)
+        else if (ReferenceEquals(target, FocusHubPage) && FocusHubTabs?.SelectedIndex > 0)
         {
             _viewModel?.Discipline.RefreshAll();
         }
@@ -782,95 +824,6 @@ public partial class MainWindow : Window
         }
 
         page.BeginAnimation(OpacityProperty, animation);
-    }
-
-    // ==================== 房间页签 ====================
-
-    private void RoomTabs_SelectionChanged(object sender, SelectionChangedEventArgs e)
-    {
-        if (StateTabContent is null || RoomTabContent is null || RoomTabHost is null)
-        {
-            return;
-        }
-
-        var index = Math.Clamp(RoomTabs.SelectedIndex, 0, 1);
-        if (index == _roomTabIndex)
-        {
-            return;
-        }
-
-        var pages = new UIElement[] { StateTabContent, RoomTabContent };
-        var previousIndex = _roomTabIndex;
-        _roomTabIndex = index;
-        var oldPage = pages[previousIndex];
-        var newPage = pages[index];
-
-        // 点击右侧标签时旧页面向左滑出、新页面从右滑入；反向则相反。
-        var direction = index > previousIndex ? 1 : -1;
-        var width = RoomTabHost.ActualWidth > 1 ? RoomTabHost.ActualWidth : 800;
-        var transition = ++_roomTabTransition;
-
-        foreach (var candidate in pages)
-        {
-            if (!ReferenceEquals(candidate, oldPage) && !ReferenceEquals(candidate, newPage))
-            {
-                candidate.Visibility = Visibility.Collapsed;
-                candidate.IsHitTestVisible = true;
-            }
-        }
-
-        newPage.Visibility = Visibility.Visible;
-        newPage.IsHitTestVisible = true;
-        oldPage.IsHitTestVisible = false;
-
-        var oldTransform = EnsureTranslate(oldPage);
-        var newTransform = EnsureTranslate(newPage);
-        oldTransform.BeginAnimation(TranslateTransform.XProperty, null);
-        newTransform.BeginAnimation(TranslateTransform.XProperty, null);
-        oldTransform.X = 0;
-        newTransform.X = direction * width;
-
-        var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
-        oldTransform.BeginAnimation(
-            TranslateTransform.XProperty,
-            new DoubleAnimation(-direction * width, TimeSpan.FromMilliseconds(220))
-            {
-                EasingFunction = ease,
-                FillBehavior = FillBehavior.HoldEnd
-            });
-        var slideIn = new DoubleAnimation(0, TimeSpan.FromMilliseconds(220))
-        {
-            From = direction * width,
-            EasingFunction = ease,
-            FillBehavior = FillBehavior.HoldEnd
-        };
-        slideIn.Completed += (_, _) =>
-        {
-            if (transition != _roomTabTransition)
-            {
-                return;
-            }
-
-            oldPage.Visibility = Visibility.Collapsed;
-            oldPage.IsHitTestVisible = true;
-            oldTransform.BeginAnimation(TranslateTransform.XProperty, null);
-            newTransform.BeginAnimation(TranslateTransform.XProperty, null);
-            oldTransform.X = 0;
-            newTransform.X = 0;
-        };
-        newTransform.BeginAnimation(TranslateTransform.XProperty, slideIn);
-    }
-
-    private static TranslateTransform EnsureTranslate(UIElement element)
-    {
-        if (element.RenderTransform is TranslateTransform transform)
-        {
-            return transform;
-        }
-
-        transform = new TranslateTransform();
-        element.RenderTransform = transform;
-        return transform;
     }
 
     // ==================== 连接与房间 ====================

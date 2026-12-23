@@ -36,43 +36,43 @@
 
   <!-- Expanded: icon + label in a row, 56x32 pill behind the icon. -->
   <DataTemplate x:Key="M3NavRailExpandedItem">
-    <Grid Height="64" ClipToBounds="True" ToolTip="{Binding Label}">
+    <Grid Height="58" ClipToBounds="True" ToolTip="{Binding Label}">
       <Canvas x:Name="RippleHost" IsHitTestVisible="False" ClipToBounds="True" />
       <Border x:Name="Pill"
-              Width="96"
-              Height="48"
+              Width="140"
+              Height="46"
               Margin="16,0,0,0"
               HorizontalAlignment="Left"
               VerticalAlignment="Center">
         <Grid>
           <!-- 背景单独一层，只动画它的宽度；图标与文字的布局始终固定，避免展开时抖动。 -->
           <Border x:Name="PillBg"
-                  Width="96"
-                  Height="48"
+                  Width="140"
+                  Height="46"
                   HorizontalAlignment="Left"
                   VerticalAlignment="Center"
-                  CornerRadius="14"
+                  CornerRadius="12"
                   Background="Transparent">
             <Grid>
               <!-- 悬停层跟随背景宽度，用透明度做渐亮 / 渐暗。 -->
               <Border x:Name="HoverBg"
                       Background="{DynamicResource BrushOnSurface}"
-                      CornerRadius="14"
+                      CornerRadius="12"
                       Opacity="0"
                       IsHitTestVisible="False" />
               <Border x:Name="PressBg"
                       Background="{DynamicResource BrushSecondaryContainer}"
-                      CornerRadius="14"
+                      CornerRadius="12"
                       Opacity="0"
                       IsHitTestVisible="False" />
             </Grid>
           </Border>
           <StackPanel Orientation="Horizontal" VerticalAlignment="Center"
-                      Margin="12,0"
+                      Margin="13,0"
                       IsHitTestVisible="False">
             <materialDesign:PackIcon x:Name="NavIcon"
                                       Kind="{Binding Glyph}"
-                                      Width="24" Height="24"
+                                      Width="21" Height="21"
                                       VerticalAlignment="Center"
                                       RenderTransformOrigin="0.5,0.5"
                                       Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}">
@@ -84,9 +84,8 @@
                        Text="{Binding Label}"
                        Margin="12,0,0,0"
                        VerticalAlignment="Center"
-                       FontSize="{DynamicResource TypeLabelLargeSize}"
+                       FontSize="14.5"
                        FontWeight="Medium"
-                       TextTrimming="CharacterEllipsis"
                        Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" />
           </StackPanel>
         </Grid>
