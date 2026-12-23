@@ -33,6 +33,15 @@ function Write-Utf8NoBom([string]$path, [string]$content) {
     Write-Output "generated $path"
 }
 
+function Append-ColorGroup($sb, $obj, [string]$prefix) {
+    if ($null -eq $obj) { return }
+    foreach ($property in $obj.PSObject.Properties) {
+        $key = $prefix + (ConvertTo-Pascal $property.Name)
+        [void]$sb.AppendLine(('  <Color x:Key="Color{0}">{1}</Color>' -f $key, $property.Value))
+        [void]$sb.AppendLine(('  <SolidColorBrush x:Key="Brush{0}" Color="{{StaticResource Color{0}}}" />' -f $key))
+    }
+}
+
 function Write-TokenFile {
     param(
         [string]$Path,
@@ -45,23 +54,12 @@ function Write-TokenFile {
     [void]$sb.AppendLine('                    xmlns:sys="clr-namespace:System;assembly=System.Runtime">')
     [void]$sb.AppendLine('  <!-- Generated from design/tokens.json by design/generate-tokens.ps1. Do not edit. -->')
 
-    foreach ($property in $Variant.color.PSObject.Properties) {
-        $key = ConvertTo-Pascal $property.Name
-        [void]$sb.AppendLine(('  <Color x:Key="Color{0}">{1}</Color>' -f $key, $property.Value))
-        [void]$sb.AppendLine(('  <SolidColorBrush x:Key="Brush{0}" Color="{{StaticResource Color{0}}}" />' -f $key))
-    }
-
-    foreach ($property in $Variant.status.PSObject.Properties) {
-        $key = 'Status' + (ConvertTo-Pascal $property.Name)
-        [void]$sb.AppendLine(('  <Color x:Key="Color{0}">{1}</Color>' -f $key, $property.Value))
-        [void]$sb.AppendLine(('  <SolidColorBrush x:Key="Brush{0}" Color="{{StaticResource Color{0}}}" />' -f $key))
-    }
-
-    foreach ($property in $Variant.overlay.PSObject.Properties) {
-        $key = 'Overlay' + (ConvertTo-Pascal $property.Name)
-        [void]$sb.AppendLine(('  <Color x:Key="Color{0}">{1}</Color>' -f $key, $property.Value))
-        [void]$sb.AppendLine(('  <SolidColorBrush x:Key="Brush{0}" Color="{{StaticResource Color{0}}}" />' -f $key))
-    }
+    Append-ColorGroup $sb $Variant.color ''
+    Append-ColorGroup $sb $Variant.glass ''
+    Append-ColorGroup $sb $Variant.ambient 'Ambient'
+    Append-ColorGroup $sb $Variant.heat ''
+    Append-ColorGroup $sb $Variant.status 'Status'
+    Append-ColorGroup $sb $Variant.overlay 'Overlay'
 
     [void]$sb.AppendLine(('  <FontFamily x:Key="FontUi">{0}</FontFamily>' -f $data.font.familyUi))
     [void]$sb.AppendLine(('  <FontFamily x:Key="FontMono">{0}</FontFamily>' -f $data.font.familyMono))
@@ -119,7 +117,6 @@ function Write-WindowsPaletteCs {
         $presetId = $presetProp.Name
         foreach ($modeName in @('dark', 'light')) {
             $isLightLiteral = if ($modeName -eq 'light') { 'true' } else { 'false' }
-            $variant = $presetProp.Value.$modeName
             $methodName = (ConvertTo-Pascal $presetId) + (ConvertTo-Pascal $modeName)
             if ($presetId -eq 'sakura') {
                 continue
@@ -141,6 +138,15 @@ function Write-WindowsPaletteCs {
             [void]$sb.AppendLine(('    private static readonly Dictionary<string, string> {0} = new()' -f $fieldName))
             [void]$sb.AppendLine('    {')
             foreach ($prop in $variant.color.PSObject.Properties) {
+                [void]$sb.AppendLine(('        ["{0}"] = "{1}",' -f (ConvertTo-Pascal $prop.Name), $prop.Value))
+            }
+            foreach ($prop in $variant.glass.PSObject.Properties) {
+                [void]$sb.AppendLine(('        ["{0}"] = "{1}",' -f (ConvertTo-Pascal $prop.Name), $prop.Value))
+            }
+            foreach ($prop in $variant.ambient.PSObject.Properties) {
+                [void]$sb.AppendLine(('        ["Ambient{0}"] = "{1}",' -f (ConvertTo-Pascal $prop.Name), $prop.Value))
+            }
+            foreach ($prop in $variant.heat.PSObject.Properties) {
                 [void]$sb.AppendLine(('        ["{0}"] = "{1}",' -f (ConvertTo-Pascal $prop.Name), $prop.Value))
             }
             foreach ($prop in $variant.status.PSObject.Properties) {
@@ -174,6 +180,18 @@ function Write-AndroidColorKt {
     [void]$sb.AppendLine('import androidx.compose.ui.graphics.Color')
     [void]$sb.AppendLine('import com.ninemroom.app.data.ThemePreset')
     [void]$sb.AppendLine('')
+    [void]$sb.AppendLine('data class PresetAtmosphere(')
+    [void]$sb.AppendLine('    val canvasGlass: Color,')
+    [void]$sb.AppendLine('    val railGlass: Color,')
+    [void]$sb.AppendLine('    val rowHover: Color,')
+    [void]$sb.AppendLine('    val gradStart: Color,')
+    [void]$sb.AppendLine('    val gradMid: Color,')
+    [void]$sb.AppendLine('    val gradEnd: Color,')
+    [void]$sb.AppendLine('    val glowA: Color,')
+    [void]$sb.AppendLine('    val glowB: Color,')
+    [void]$sb.AppendLine('    val heat: List<Color>,')
+    [void]$sb.AppendLine(')')
+    [void]$sb.AppendLine('')
 
     $ktFields = @(
         'primary', 'onPrimary', 'primaryContainer', 'onPrimaryContainer',
@@ -203,6 +221,23 @@ function Write-AndroidColorKt {
             }
             [void]$sb.AppendLine(')')
             [void]$sb.AppendLine('')
+
+            $atmoName = (ConvertTo-Pascal $presetId) + (ConvertTo-Pascal $modeName) + 'Atmosphere'
+            $g = $variant.glass
+            $a = $variant.ambient
+            $h = $variant.heat
+            [void]$sb.AppendLine(('private val {0} = PresetAtmosphere(' -f $atmoName))
+            [void]$sb.AppendLine(('    canvasGlass = {0},' -f (Format-KotlinColor $g.canvasGlass)))
+            [void]$sb.AppendLine(('    railGlass = {0},' -f (Format-KotlinColor $g.railGlass)))
+            [void]$sb.AppendLine(('    rowHover = {0},' -f (Format-KotlinColor $g.rowHover)))
+            [void]$sb.AppendLine(('    gradStart = {0},' -f (Format-KotlinColor $a.gradStart)))
+            [void]$sb.AppendLine(('    gradMid = {0},' -f (Format-KotlinColor $a.gradMid)))
+            [void]$sb.AppendLine(('    gradEnd = {0},' -f (Format-KotlinColor $a.gradEnd)))
+            [void]$sb.AppendLine(('    glowA = {0},' -f (Format-KotlinColor $a.glowA)))
+            [void]$sb.AppendLine(('    glowB = {0},' -f (Format-KotlinColor $a.glowB)))
+            [void]$sb.AppendLine(('    heat = listOf({0}, {1}, {2}, {3}, {4}),' -f (Format-KotlinColor $h.heat0), (Format-KotlinColor $h.heat1), (Format-KotlinColor $h.heat2), (Format-KotlinColor $h.heat3), (Format-KotlinColor $h.heat4)))
+            [void]$sb.AppendLine(')')
+            [void]$sb.AppendLine('')
         }
     }
 
@@ -211,6 +246,13 @@ function Write-AndroidColorKt {
     [void]$sb.AppendLine('    ThemePreset.STARRY -> if (darkTheme) StarryDarkScheme else StarryLightScheme')
     [void]$sb.AppendLine('    ThemePreset.MATCHA -> if (darkTheme) MatchaDarkScheme else MatchaLightScheme')
     [void]$sb.AppendLine('    ThemePreset.STRATEGY -> if (darkTheme) StrategyDarkScheme else StrategyLightScheme')
+    [void]$sb.AppendLine('}')
+    [void]$sb.AppendLine('')
+    [void]$sb.AppendLine('fun presetAtmosphere(preset: ThemePreset, darkTheme: Boolean): PresetAtmosphere = when (preset) {')
+    [void]$sb.AppendLine('    ThemePreset.SAKURA -> if (darkTheme) SakuraDarkAtmosphere else SakuraLightAtmosphere')
+    [void]$sb.AppendLine('    ThemePreset.STARRY -> if (darkTheme) StarryDarkAtmosphere else StarryLightAtmosphere')
+    [void]$sb.AppendLine('    ThemePreset.MATCHA -> if (darkTheme) MatchaDarkAtmosphere else MatchaLightAtmosphere')
+    [void]$sb.AppendLine('    ThemePreset.STRATEGY -> if (darkTheme) StrategyDarkAtmosphere else StrategyLightAtmosphere')
     [void]$sb.AppendLine('}')
 
     Write-Utf8NoBom -path $Path -content $sb.ToString()

@@ -14,6 +14,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -70,6 +71,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -98,6 +101,7 @@ import com.ninemroom.app.data.ConnectionStatus
 import com.ninemroom.app.data.ThemeMode
 import com.ninemroom.app.data.ThemePreset
 import com.ninemroom.app.data.UpdateChecker
+import com.ninemroom.app.ui.theme.LocalPresetAtmosphere
 import com.ninemroom.app.data.UpdateInfo
 import com.ninemroom.app.feature.apps.AppRulesScreen
 import com.ninemroom.app.feature.apps.CategoryManagerScreen
@@ -289,12 +293,39 @@ fun NineRoomApp(
         }
     }
 
+    val atmosphere = LocalPresetAtmosphere.current
     BoxWithConstraints(
         Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background),
+            .background(
+                Brush.linearGradient(
+                    colors = listOf(atmosphere.gradStart, atmosphere.gradMid, atmosphere.gradEnd),
+                ),
+            ),
     ) {
         val useRail = maxWidth >= 600.dp
+
+        // v2_redesign_refined 多径向柔光氛围底图
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(atmosphere.glowA, Color.Transparent),
+                    center = Offset(size.width * 0.18f, size.height * 0.18f),
+                    radius = size.maxDimension * 0.52f,
+                ),
+                radius = size.maxDimension * 0.52f,
+                center = Offset(size.width * 0.18f, size.height * 0.18f),
+            )
+            drawCircle(
+                brush = Brush.radialGradient(
+                    colors = listOf(atmosphere.glowB, Color.Transparent),
+                    center = Offset(size.width * 0.84f, size.height * 0.78f),
+                    radius = size.maxDimension * 0.55f,
+                ),
+                radius = size.maxDimension * 0.55f,
+                center = Offset(size.width * 0.84f, size.height * 0.78f),
+            )
+        }
 
         if (bgBitmap != null) {
             Image(
@@ -382,22 +413,18 @@ fun NineRoomApp(
                             ConnectionPill(state.status, state.onlineCount)
                         },
                         colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-                            containerColor = MaterialTheme.colorScheme.background.copy(
-                                alpha = if (bgBitmap != null) 0.80f else 1f,
-                            ),
+                            containerColor = atmosphere.railGlass,
                         ),
                     )
-                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                 }
             },
             bottomBar = {
                 if (!useRail) {
                     Column {
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                         NavigationBar(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerLow.copy(
-                                alpha = if (bgBitmap != null) 0.90f else 1f,
-                            ),
+                            containerColor = atmosphere.railGlass,
                             tonalElevation = 0.dp,
                         ) {
                             navDestinations.forEach { destination ->
@@ -420,7 +447,7 @@ fun NineRoomApp(
                 }
             },
             snackbarHost = { SnackbarHost(snackbar) },
-            containerColor = if (bgBitmap != null) Color.Transparent else MaterialTheme.colorScheme.background,
+            containerColor = Color.Transparent,
             contentWindowInsets = WindowInsets.safeDrawing,
         ) { padding ->
             Row(

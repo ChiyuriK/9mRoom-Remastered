@@ -892,29 +892,22 @@ public sealed class UsageViewModel : ObservableObject, IDisposable
 
     private static MediaBrush HeatmapBrush(int level)
     {
-        var baseColor = WpfApplication.Current?.TryFindResource("BrushPrimary") is SolidBrush sb
-            ? sb.Color
-            : MediaColor.FromRgb(0xD2, 0x4B, 0x7E);
-        if (level <= 0)
+        var key = Math.Clamp(level, 0, 4) switch
         {
-            var emptyCol = WpfApplication.Current?.TryFindResource("BrushSurfaceContainerHigh") is SolidBrush eb
-                ? eb.Color
-                : MediaColor.FromArgb(0x28, 0x88, 0x99, 0xAA);
-            var ebBrush = new SolidBrush(emptyCol);
-            ebBrush.Freeze();
-            return ebBrush;
+            1 => "BrushHeat1",
+            2 => "BrushHeat2",
+            3 => "BrushHeat3",
+            4 => "BrushHeat4",
+            _ => "BrushHeat0"
+        };
+        if (WpfApplication.Current?.TryFindResource(key) is MediaBrush found)
+        {
+            return found;
         }
 
-        byte alpha = level switch
-        {
-            1 => 0x4D,
-            2 => 0x88,
-            3 => 0xC4,
-            _ => 0xFF
-        };
-        var brush = new SolidBrush(MediaColor.FromArgb(alpha, baseColor.R, baseColor.G, baseColor.B));
-        brush.Freeze();
-        return brush;
+        var fallback = new SolidBrush(MediaColor.FromRgb(0xD2, 0x4B, 0x7E));
+        fallback.Freeze();
+        return fallback;
     }
 
     public void Dispose()

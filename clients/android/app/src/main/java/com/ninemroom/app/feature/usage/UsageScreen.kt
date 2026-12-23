@@ -67,6 +67,7 @@ import com.ninemroom.app.data.LocalUsageSummary
 import com.ninemroom.app.data.RemoteUsageDailyEntry
 import com.ninemroom.app.data.SyncApi
 import com.ninemroom.app.data.UsageTimelineReader
+import com.ninemroom.app.ui.theme.LocalPresetAtmosphere
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -857,11 +858,12 @@ fun UsageScreen(
                     }
                 }
             }
-            val primaryColor = MaterialTheme.colorScheme.primary
+            val atmosphere = LocalPresetAtmosphere.current
+            val heatPalette = atmosphere.heat
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                    containerColor = atmosphere.canvasGlass,
                 ),
             ) {
                 Column(
@@ -879,12 +881,12 @@ fun UsageScreen(
                             horizontalArrangement = Arrangement.spacedBy(3.dp),
                         ) {
                             Text("低", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            listOf(0.14f, 0.32f, 0.55f, 0.78f, 1.0f).forEach { a ->
+                            heatPalette.forEach { col ->
                                 Box(
                                     modifier = Modifier
                                         .size(10.dp)
                                         .clip(RoundedCornerShape(2.dp))
-                                        .background(if (a < 0.2f) emptyBarColor else primaryColor.copy(alpha = a)),
+                                        .background(col),
                                 )
                             }
                             Text("高", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -901,13 +903,7 @@ fun UsageScreen(
                                 verticalArrangement = Arrangement.spacedBy(3.dp),
                             ) {
                                 week.forEach { day ->
-                                    val cellColor = when (day.level) {
-                                        1 -> primaryColor.copy(alpha = 0.30f)
-                                        2 -> primaryColor.copy(alpha = 0.55f)
-                                        3 -> primaryColor.copy(alpha = 0.80f)
-                                        4 -> primaryColor
-                                        else -> emptyBarColor
-                                    }
+                                    val cellColor = heatPalette[day.level.coerceIn(0, heatPalette.lastIndex)]
                                     Box(
                                         modifier = Modifier
                                             .fillMaxWidth()

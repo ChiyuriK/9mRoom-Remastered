@@ -13,7 +13,7 @@
       <Setter Property="CornerRadius" Value="16" />
       <Setter Property="Padding" Value="20,16" />
       <Setter Property="Margin" Value="0,0,0,16" />
-      <Setter Property="Background" Value="{DynamicResource BrushSurfaceContainerLow}" />
+      <Setter Property="Background" Value="{DynamicResource BrushCanvasGlass}" />
       <Setter Property="BorderBrush" Value="{DynamicResource BrushOutlineVariant}" />
       <Setter Property="BorderThickness" Value="1" />
     </Style>
@@ -35,7 +35,7 @@
             </Border>
             <ControlTemplate.Triggers>
               <Trigger Property="IsMouseOver" Value="True">
-                <Setter TargetName="Bg" Property="Background" Value="{DynamicResource BrushSurfaceContainer}" />
+                <Setter TargetName="Bg" Property="Background" Value="{DynamicResource BrushRowHover}" />
                 <Setter Property="Foreground" Value="{DynamicResource BrushOnSurface}" />
               </Trigger>
               <Trigger Property="IsSelected" Value="True">

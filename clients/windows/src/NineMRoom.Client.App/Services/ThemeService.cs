@@ -148,6 +148,67 @@ public static class ThemeService
                 _tokenDictionary[brushKey] = new SolidColorBrush(color);
             }
         }
+
+        UpdateAmbientBrushes(tokens);
+    }
+
+    private static void UpdateAmbientBrushes(IReadOnlyDictionary<string, string> tokens)
+    {
+        if (_tokenDictionary is null)
+        {
+            return;
+        }
+
+        var gStart = ParseColor(tokens.TryGetValue("AmbientGradStart", out var gs) ? gs : tokens["Surface"]);
+        var gMid = ParseColor(tokens.TryGetValue("AmbientGradMid", out var gm) ? gm : tokens["Surface"]);
+        var gEnd = ParseColor(tokens.TryGetValue("AmbientGradEnd", out var ge) ? ge : tokens["Surface"]);
+        var glowA = ParseColor(tokens.TryGetValue("AmbientGlowA", out var ga) ? ga : "#00000000");
+        var glowB = ParseColor(tokens.TryGetValue("AmbientGlowB", out var gb) ? gb : "#00000000");
+
+        if (_tokenDictionary["BrushAmbientLinear"] is LinearGradientBrush lin && !lin.IsFrozen && lin.GradientStops.Count == 3)
+        {
+            lin.GradientStops[0].Color = gStart;
+            lin.GradientStops[1].Color = gMid;
+            lin.GradientStops[2].Color = gEnd;
+        }
+        else
+        {
+            var brush = new LinearGradientBrush
+            {
+                StartPoint = new System.Windows.Point(0, 0),
+                EndPoint = new System.Windows.Point(1, 1)
+            };
+            brush.GradientStops.Add(new GradientStop(gStart, 0.0));
+            brush.GradientStops.Add(new GradientStop(gMid, 0.55));
+            brush.GradientStops.Add(new GradientStop(gEnd, 1.0));
+            _tokenDictionary["BrushAmbientLinear"] = brush;
+        }
+
+        UpsertRadialGlow("BrushAmbientGlowA", new System.Windows.Point(0.18, 0.20), 0.48, glowA);
+        UpsertRadialGlow("BrushAmbientGlowB", new System.Windows.Point(0.82, 0.78), 0.50, glowB);
+    }
+
+    private static void UpsertRadialGlow(string key, System.Windows.Point center, double radius, MediaColor color)
+    {
+        if (_tokenDictionary is null) return;
+        var transparent = MediaColor.FromArgb(0, color.R, color.G, color.B);
+        if (_tokenDictionary[key] is RadialGradientBrush rad && !rad.IsFrozen && rad.GradientStops.Count == 2)
+        {
+            rad.GradientStops[0].Color = color;
+            rad.GradientStops[1].Color = transparent;
+            return;
+        }
+
+        var brush = new RadialGradientBrush
+        {
+            Center = center,
+            GradientOrigin = center,
+            RadiusX = radius,
+            RadiusY = radius
+        };
+        brush.GradientStops.Add(new GradientStop(color, 0.0));
+        brush.GradientStops.Add(new GradientStop(transparent, 1.0));
+        _tokenDictionary[key] = brush;
     }
 
     private static MediaColor ParseColor(string hex) =>

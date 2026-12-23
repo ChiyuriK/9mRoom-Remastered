@@ -10,7 +10,7 @@
   -->
 
   <Style x:Key="M3CardFilled" TargetType="Border">
-    <Setter Property="Background" Value="{DynamicResource BrushSurfaceContainerLow}" />
+    <Setter Property="Background" Value="{DynamicResource BrushCanvasGlass}" />
     <Setter Property="BorderBrush" Value="{DynamicResource BrushOutlineVariant}" />
     <Setter Property="BorderThickness" Value="1" />
     <Setter Property="CornerRadius" Value="{DynamicResource ShapeLarge}" />

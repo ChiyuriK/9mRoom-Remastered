@@ -7,11 +7,17 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import com.ninemroom.app.data.ThemePreset
+
+val LocalPresetAtmosphere = staticCompositionLocalOf {
+    presetAtmosphere(ThemePreset.SAKURA, darkTheme = false)
+}
 
 @Composable
 fun NineRoomTheme(
@@ -27,6 +33,7 @@ fun NineRoomTheme(
             if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         else -> presetColorScheme(preset, darkTheme)
     }
+    val atmosphere = presetAtmosphere(preset, darkTheme)
 
     if (!view.isInEditMode) {
         SideEffect {
@@ -37,10 +44,12 @@ fun NineRoomTheme(
         }
     }
 
-    MaterialTheme(
-        colorScheme = scheme,
-        typography = NineRoomTypography,
-        shapes = NineRoomShapes,
-        content = content,
-    )
+    CompositionLocalProvider(LocalPresetAtmosphere provides atmosphere) {
+        MaterialTheme(
+            colorScheme = scheme,
+            typography = NineRoomTypography,
+            shapes = NineRoomShapes,
+            content = content,
+        )
+    }
 }

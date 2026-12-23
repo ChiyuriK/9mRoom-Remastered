@@ -6,25 +6,25 @@
   <SolidColorBrush x:Key="BrushPrimary" Color="{StaticResource ColorPrimary}" />
   <Color x:Key="ColorOnPrimary">#FFFFFF</Color>
   <SolidColorBrush x:Key="BrushOnPrimary" Color="{StaticResource ColorOnPrimary}" />
-  <Color x:Key="ColorPrimaryContainer">#FFD8E6</Color>
+  <Color x:Key="ColorPrimaryContainer">#FFE1EC</Color>
   <SolidColorBrush x:Key="BrushPrimaryContainer" Color="{StaticResource ColorPrimaryContainer}" />
-  <Color x:Key="ColorOnPrimaryContainer">#3E001D</Color>
+  <Color x:Key="ColorOnPrimaryContainer">#681437</Color>
   <SolidColorBrush x:Key="BrushOnPrimaryContainer" Color="{StaticResource ColorOnPrimaryContainer}" />
   <Color x:Key="ColorSecondary">#7E5263</Color>
   <SolidColorBrush x:Key="BrushSecondary" Color="{StaticResource ColorSecondary}" />
   <Color x:Key="ColorOnSecondary">#FFFFFF</Color>
   <SolidColorBrush x:Key="BrushOnSecondary" Color="{StaticResource ColorOnSecondary}" />
-  <Color x:Key="ColorSecondaryContainer">#FCD9E6</Color>
+  <Color x:Key="ColorSecondaryContainer">#FFE1EC</Color>
   <SolidColorBrush x:Key="BrushSecondaryContainer" Color="{StaticResource ColorSecondaryContainer}" />
-  <Color x:Key="ColorOnSecondaryContainer">#31111F</Color>
+  <Color x:Key="ColorOnSecondaryContainer">#681437</Color>
   <SolidColorBrush x:Key="BrushOnSecondaryContainer" Color="{StaticResource ColorOnSecondaryContainer}" />
-  <Color x:Key="ColorTertiary">#7D5736</Color>
+  <Color x:Key="ColorTertiary">#B86A14</Color>
   <SolidColorBrush x:Key="BrushTertiary" Color="{StaticResource ColorTertiary}" />
   <Color x:Key="ColorOnTertiary">#FFFFFF</Color>
   <SolidColorBrush x:Key="BrushOnTertiary" Color="{StaticResource ColorOnTertiary}" />
-  <Color x:Key="ColorTertiaryContainer">#FFDCBF</Color>
+  <Color x:Key="ColorTertiaryContainer">#FFE6C7</Color>
   <SolidColorBrush x:Key="BrushTertiaryContainer" Color="{StaticResource ColorTertiaryContainer}" />
-  <Color x:Key="ColorOnTertiaryContainer">#2E1600</Color>
+  <Color x:Key="ColorOnTertiaryContainer">#4A2700</Color>
   <SolidColorBrush x:Key="BrushOnTertiaryContainer" Color="{StaticResource ColorOnTertiaryContainer}" />
   <Color x:Key="ColorError">#BA1A1A</Color>
   <SolidColorBrush x:Key="BrushError" Color="{StaticResource ColorError}" />
@@ -34,37 +34,37 @@
   <SolidColorBrush x:Key="BrushErrorContainer" Color="{StaticResource ColorErrorContainer}" />
   <Color x:Key="ColorOnErrorContainer">#410002</Color>
   <SolidColorBrush x:Key="BrushOnErrorContainer" Color="{StaticResource ColorOnErrorContainer}" />
-  <Color x:Key="ColorSurface">#FFF7FA</Color>
+  <Color x:Key="ColorSurface">#FFF8FA</Color>
   <SolidColorBrush x:Key="BrushSurface" Color="{StaticResource ColorSurface}" />
   <Color x:Key="ColorOnSurface">#22191D</Color>
   <SolidColorBrush x:Key="BrushOnSurface" Color="{StaticResource ColorOnSurface}" />
-  <Color x:Key="ColorSurfaceVariant">#EEDAE2</Color>
+  <Color x:Key="ColorSurfaceVariant">#F6E5EC</Color>
   <SolidColorBrush x:Key="BrushSurfaceVariant" Color="{StaticResource ColorSurfaceVariant}" />
-  <Color x:Key="ColorOnSurfaceVariant">#56424A</Color>
+  <Color x:Key="ColorOnSurfaceVariant">#634E57</Color>
   <SolidColorBrush x:Key="BrushOnSurfaceVariant" Color="{StaticResource ColorOnSurfaceVariant}" />
   <Color x:Key="ColorSurfaceTint">#D24B7E</Color>
   <SolidColorBrush x:Key="BrushSurfaceTint" Color="{StaticResource ColorSurfaceTint}" />
-  <Color x:Key="ColorSurfaceDim">#E8D6DD</Color>
+  <Color x:Key="ColorSurfaceDim">#F2DCE5</Color>
   <SolidColorBrush x:Key="BrushSurfaceDim" Color="{StaticResource ColorSurfaceDim}" />
-  <Color x:Key="ColorSurfaceBright">#FFF7FA</Color>
+  <Color x:Key="ColorSurfaceBright">#FFFBFD</Color>
   <SolidColorBrush x:Key="BrushSurfaceBright" Color="{StaticResource ColorSurfaceBright}" />
   <Color x:Key="ColorSurfaceContainerLowest">#FFFFFF</Color>
   <SolidColorBrush x:Key="BrushSurfaceContainerLowest" Color="{StaticResource ColorSurfaceContainerLowest}" />
-  <Color x:Key="ColorSurfaceContainerLow">#FDF0F4</Color>
+  <Color x:Key="ColorSurfaceContainerLow">#FDF2F6</Color>
   <SolidColorBrush x:Key="BrushSurfaceContainerLow" Color="{StaticResource ColorSurfaceContainerLow}" />
-  <Color x:Key="ColorSurfaceContainer">#F7E8EE</Color>
+  <Color x:Key="ColorSurfaceContainer">#F9EAF0</Color>
   <SolidColorBrush x:Key="BrushSurfaceContainer" Color="{StaticResource ColorSurfaceContainer}" />
-  <Color x:Key="ColorSurfaceContainerHigh">#F1DFE6</Color>
+  <Color x:Key="ColorSurfaceContainerHigh">#F6E5EC</Color>
   <SolidColorBrush x:Key="BrushSurfaceContainerHigh" Color="{StaticResource ColorSurfaceContainerHigh}" />
-  <Color x:Key="ColorSurfaceContainerHighest">#EBD7DF</Color>
+  <Color x:Key="ColorSurfaceContainerHighest">#EED8E1</Color>
   <SolidColorBrush x:Key="BrushSurfaceContainerHighest" Color="{StaticResource ColorSurfaceContainerHighest}" />
-  <Color x:Key="ColorOutline">#8A717B</Color>
+  <Color x:Key="ColorOutline">#55D24B7E</Color>
   <SolidColorBrush x:Key="BrushOutline" Color="{StaticResource ColorOutline}" />
-  <Color x:Key="ColorOutlineVariant">#DEC3CD</Color>
+  <Color x:Key="ColorOutlineVariant">#26D24B7E</Color>
   <SolidColorBrush x:Key="BrushOutlineVariant" Color="{StaticResource ColorOutlineVariant}" />
-  <Color x:Key="ColorInverseSurface">#382D32</Color>
+  <Color x:Key="ColorInverseSurface">#34272D</Color>
   <SolidColorBrush x:Key="BrushInverseSurface" Color="{StaticResource ColorInverseSurface}" />
-  <Color x:Key="ColorInverseOnSurface">#FCEEF3</Color>
+  <Color x:Key="ColorInverseOnSurface">#FFF8FA</Color>
   <SolidColorBrush x:Key="BrushInverseOnSurface" Color="{StaticResource ColorInverseOnSurface}" />
   <Color x:Key="ColorInversePrimary">#FFAAD0</Color>
   <SolidColorBrush x:Key="BrushInversePrimary" Color="{StaticResource ColorInversePrimary}" />
@@ -72,44 +72,64 @@
   <SolidColorBrush x:Key="BrushScrim" Color="{StaticResource ColorScrim}" />
   <Color x:Key="ColorShadow">#000000</Color>
   <SolidColorBrush x:Key="BrushShadow" Color="{StaticResource ColorShadow}" />
-  <Color x:Key="ColorStatusFocus">#2E7D57</Color>
+  <Color x:Key="ColorCanvasGlass">#C4FFFBFD</Color>
+  <SolidColorBrush x:Key="BrushCanvasGlass" Color="{StaticResource ColorCanvasGlass}" />
+  <Color x:Key="ColorRailGlass">#D4FDF2F6</Color>
+  <SolidColorBrush x:Key="BrushRailGlass" Color="{StaticResource ColorRailGlass}" />
+  <Color x:Key="ColorRowHover">#11D24B7E</Color>
+  <SolidColorBrush x:Key="BrushRowHover" Color="{StaticResource ColorRowHover}" />
+  <Color x:Key="ColorAmbientGradStart">#FFF3F7</Color>
+  <SolidColorBrush x:Key="BrushAmbientGradStart" Color="{StaticResource ColorAmbientGradStart}" />
+  <Color x:Key="ColorAmbientGradMid">#FAE0EC</Color>
+  <SolidColorBrush x:Key="BrushAmbientGradMid" Color="{StaticResource ColorAmbientGradMid}" />
+  <Color x:Key="ColorAmbientGradEnd">#EFE6FC</Color>
+  <SolidColorBrush x:Key="BrushAmbientGradEnd" Color="{StaticResource ColorAmbientGradEnd}" />
+  <Color x:Key="ColorAmbientGlowA">#CCFFD4E5</Color>
+  <SolidColorBrush x:Key="BrushAmbientGlowA" Color="{StaticResource ColorAmbientGlowA}" />
+  <Color x:Key="ColorAmbientGlowB">#BFE6D6FF</Color>
+  <SolidColorBrush x:Key="BrushAmbientGlowB" Color="{StaticResource ColorAmbientGlowB}" />
+  <Color x:Key="ColorHeat0">#F3E2E9</Color>
+  <SolidColorBrush x:Key="BrushHeat0" Color="{StaticResource ColorHeat0}" />
+  <Color x:Key="ColorHeat1">#F8BDD4</Color>
+  <SolidColorBrush x:Key="BrushHeat1" Color="{StaticResource ColorHeat1}" />
+  <Color x:Key="ColorHeat2">#EC8EB3</Color>
+  <SolidColorBrush x:Key="BrushHeat2" Color="{StaticResource ColorHeat2}" />
+  <Color x:Key="ColorHeat3">#DF6494</Color>
+  <SolidColorBrush x:Key="BrushHeat3" Color="{StaticResource ColorHeat3}" />
+  <Color x:Key="ColorHeat4">#C4386E</Color>
+  <SolidColorBrush x:Key="BrushHeat4" Color="{StaticResource ColorHeat4}" />
+  <Color x:Key="ColorStatusFocus">#2A7A54</Color>
   <SolidColorBrush x:Key="BrushStatusFocus" Color="{StaticResource ColorStatusFocus}" />
-  <Color x:Key="ColorStatusBreak">#A86416</Color>
+  <Color x:Key="ColorStatusBreak">#B86A14</Color>
   <SolidColorBrush x:Key="BrushStatusBreak" Color="{StaticResource ColorStatusBreak}" />
-  <Color x:Key="ColorStatusAway">#6E5D65</Color>
+  <Color x:Key="ColorStatusAway">#634E57</Color>
   <SolidColorBrush x:Key="BrushStatusAway" Color="{StaticResource ColorStatusAway}" />
-  <Color x:Key="ColorStatusOffline">#8A717B</Color>
+  <Color x:Key="ColorStatusOffline">#9D848F</Color>
   <SolidColorBrush x:Key="BrushStatusOffline" Color="{StaticResource ColorStatusOffline}" />
-  <Color x:Key="ColorOverlaySurface">#E6FDF0F4</Color>
+  <Color x:Key="ColorOverlaySurface">#E6FFFBFD</Color>
   <SolidColorBrush x:Key="BrushOverlaySurface" Color="{StaticResource ColorOverlaySurface}" />
-  <Color x:Key="ColorOverlayOutline">#80DEC3CD</Color>
+  <Color x:Key="ColorOverlayOutline">#3BD24B7E</Color>
   <SolidColorBrush x:Key="BrushOverlayOutline" Color="{StaticResource ColorOverlayOutline}" />
-  <FontFamily x:Key="FontUi">Noto Sans SC, Microsoft YaHei UI, Segoe UI</FontFamily>
-  <FontFamily x:Key="FontMono">Cascadia Mono, Consolas</FontFamily>
-  <sys:Double x:Key="TypeDisplayLargeSize">57</sys:Double>
+  <FontFamily x:Key="FontUi">Segoe UI Variable Text, Microsoft YaHei UI, Segoe UI</FontFamily>
+  <FontFamily x:Key="FontMono">Cascadia Mono, Consolas, Segoe UI</FontFamily>
+  <sys:Double x:Key="TypeDisplayLargeSize">56</sys:Double>
   <sys:Double x:Key="TypeDisplayLargeLine">64</sys:Double>
   <FontWeight x:Key="TypeDisplayLargeWeight">Normal</FontWeight>
-  <sys:Double x:Key="TypeDisplayMediumSize">45</sys:Double>
-  <sys:Double x:Key="TypeDisplayMediumLine">52</sys:Double>
-  <FontWeight x:Key="TypeDisplayMediumWeight">Normal</FontWeight>
   <sys:Double x:Key="TypeDisplaySmallSize">36</sys:Double>
   <sys:Double x:Key="TypeDisplaySmallLine">44</sys:Double>
   <FontWeight x:Key="TypeDisplaySmallWeight">Normal</FontWeight>
-  <sys:Double x:Key="TypeHeadlineLargeSize">32</sys:Double>
-  <sys:Double x:Key="TypeHeadlineLargeLine">40</sys:Double>
-  <FontWeight x:Key="TypeHeadlineLargeWeight">Normal</FontWeight>
   <sys:Double x:Key="TypeHeadlineMediumSize">28</sys:Double>
   <sys:Double x:Key="TypeHeadlineMediumLine">36</sys:Double>
   <FontWeight x:Key="TypeHeadlineMediumWeight">Normal</FontWeight>
   <sys:Double x:Key="TypeHeadlineSmallSize">24</sys:Double>
   <sys:Double x:Key="TypeHeadlineSmallLine">32</sys:Double>
   <FontWeight x:Key="TypeHeadlineSmallWeight">Normal</FontWeight>
-  <sys:Double x:Key="TypeTitleLargeSize">22</sys:Double>
+  <sys:Double x:Key="TypeTitleLargeSize">21</sys:Double>
   <sys:Double x:Key="TypeTitleLargeLine">28</sys:Double>
-  <FontWeight x:Key="TypeTitleLargeWeight">Normal</FontWeight>
-  <sys:Double x:Key="TypeTitleMediumSize">16</sys:Double>
+  <FontWeight x:Key="TypeTitleLargeWeight">Medium</FontWeight>
+  <sys:Double x:Key="TypeTitleMediumSize">16.5</sys:Double>
   <sys:Double x:Key="TypeTitleMediumLine">24</sys:Double>
-  <FontWeight x:Key="TypeTitleMediumWeight">Medium</FontWeight>
+  <FontWeight x:Key="TypeTitleMediumWeight">SemiBold</FontWeight>
   <sys:Double x:Key="TypeTitleSmallSize">14.5</sys:Double>
   <sys:Double x:Key="TypeTitleSmallLine">21</sys:Double>
   <FontWeight x:Key="TypeTitleSmallWeight">Medium</FontWeight>

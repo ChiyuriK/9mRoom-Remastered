@@ -54,7 +54,14 @@
       <RowDefinition Height="*" />
     </Grid.RowDefinitions>
 
-    <!-- 可选自定义背景壁纸（叠在 BrushSurface 上，通过透明度与模糊度柔和融入当前主题） -->
+    <!-- v2_redesign_refined 柔光渐变氛围底图（每套主题 × 日/夜均自带专属多径向光晕） -->
+    <Grid Grid.RowSpan="3" Panel.ZIndex="-2" IsHitTestVisible="False">
+      <Border Background="{DynamicResource BrushAmbientLinear}" />
+      <Border Background="{DynamicResource BrushAmbientGlowA}" />
+      <Border Background="{DynamicResource BrushAmbientGlowB}" />
+    </Grid>
+
+    <!-- 可选自定义背景壁纸（叠在主题氛围底图之上） -->
     <Image Grid.RowSpan="3"
            Panel.ZIndex="-1"
            Source="{Binding BackgroundImage}"
@@ -69,7 +76,7 @@
     </Image>
 
     <!-- ==================== Top app bar：持久连接状态 + 窗口控制 ==================== -->
-    <Border Grid.Row="0" Background="{DynamicResource BrushSurface}"
+    <Border Grid.Row="0" Background="{DynamicResource BrushRailGlass}"
             BorderBrush="{DynamicResource BrushOutlineVariant}" BorderThickness="0,0,0,1">
       <Grid x:Name="TitleBar" Height="{StaticResource SizeAppBar}" Background="Transparent"
             MouseLeftButtonDown="TitleBar_MouseDown">
@@ -261,7 +268,7 @@
         </controls:NavigationRail>
 
         <!-- 左下角：个人微型名片卡（点击快捷切在线模式） -->
-        <Border Grid.Row="1" Background="{DynamicResource BrushSurfaceContainerLow}"
+        <Border Grid.Row="1" Background="{DynamicResource BrushRailGlass}"
                 BorderBrush="{DynamicResource BrushOutlineVariant}" BorderThickness="0,1,1,0"
                 Padding="10,10">
           <Button x:Name="ProfileCardButton" Style="{x:Null}" Click="ProfileCard_Click"
@@ -277,7 +284,7 @@
                 </Border>
                 <ControlTemplate.Triggers>
                   <Trigger Property="IsMouseOver" Value="True">
-                    <Setter TargetName="CardBg" Property="Background" Value="{DynamicResource BrushSurfaceContainerHigh}" />
+                    <Setter TargetName="CardBg" Property="Background" Value="{DynamicResource BrushRowHover}" />
                   </Trigger>
                 </ControlTemplate.Triggers>
               </ControlTemplate>
@@ -435,7 +442,7 @@
 
                 <!-- 服务器连接与房间切换面板（未进房时默认展示；进房后点击右上角「连接管理」展开） -->
                 <Border x:Name="RoomConnectionBar" CornerRadius="16" Padding="18,16" Margin="0,0,0,16"
-                        Background="{DynamicResource BrushSurfaceContainerLow}"
+                        Background="{DynamicResource BrushCanvasGlass}"
                         BorderBrush="{DynamicResource BrushOutlineVariant}" BorderThickness="1">
                   <Border.Style>
                     <Style TargetType="Border">
@@ -506,7 +513,7 @@
 
                 <!-- 已进房：单一整合席位面板（参照 v2 原型，1px 行分割，零冗余卡片堆叠） -->
                 <Border CornerRadius="16" ClipToBounds="True"
-                        Background="{DynamicResource BrushSurfaceContainerLow}"
+                        Background="{DynamicResource BrushCanvasGlass}"
                         BorderBrush="{DynamicResource BrushOutlineVariant}" BorderThickness="1"
                         Visibility="{Binding IsInRoom, Converter={StaticResource BoolToVisibility}}">
                   <ListBox x:Name="MemberList" ItemsSource="{Binding Members}"
@@ -530,10 +537,10 @@
                               </Border>
                               <ControlTemplate.Triggers>
                                 <Trigger Property="IsMouseOver" Value="True">
-                                  <Setter TargetName="RowBg" Property="Background" Value="{DynamicResource BrushSurfaceContainer}" />
+                                  <Setter TargetName="RowBg" Property="Background" Value="{DynamicResource BrushRowHover}" />
                                 </Trigger>
                                 <Trigger Property="IsSelected" Value="True">
-                                  <Setter TargetName="RowBg" Property="Background" Value="{DynamicResource BrushSurfaceContainerHigh}" />
+                                  <Setter TargetName="RowBg" Property="Background" Value="{DynamicResource BrushRowHover}" />
                                 </Trigger>
                               </ControlTemplate.Triggers>
                             </ControlTemplate>
@@ -659,7 +666,7 @@
 
                 <!-- 底部精简「我的模式与头像」快捷条（不喧宾夺主） -->
                 <Border Margin="0,14,0,0" Padding="16,12" CornerRadius="14"
-                        Background="{DynamicResource BrushSurfaceContainerLow}"
+                        Background="{DynamicResource BrushCanvasGlass}"
                         BorderBrush="{DynamicResource BrushOutlineVariant}" BorderThickness="1"
                         Visibility="{Binding IsInRoom, Converter={StaticResource BoolToVisibility}}">
                   <Grid>
@@ -749,8 +756,9 @@
           <!-- 右侧常驻动态/聊天面板（可一键折叠） -->
           <Border Grid.Column="1"
                   Width="320"
-                  Margin="0,0,20,0"
-                  Padding="18,4,0,0"
+                  Margin="0,-24,0,-24"
+                  Padding="18,22,20,24"
+                  Background="{DynamicResource BrushRailGlass}"
                   BorderBrush="{DynamicResource BrushOutlineVariant}"
                   BorderThickness="1,0,0,0"
                   Visibility="{Binding IsRoomChatOpen, Converter={StaticResource BoolToVisibility}}">

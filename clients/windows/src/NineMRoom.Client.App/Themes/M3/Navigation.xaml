@@ -56,7 +56,7 @@
             <Grid>
               <!-- 悬停层跟随背景宽度，用透明度做渐亮 / 渐暗。 -->
               <Border x:Name="HoverBg"
-                      Background="{DynamicResource BrushOnSurface}"
+                      Background="{DynamicResource BrushPrimary}"
                       CornerRadius="12"
                       Opacity="0"
                       IsHitTestVisible="False" />
@@ -133,7 +133,7 @@
 
 
   <Style x:Key="M3NavigationRail" TargetType="{x:Type controls:NavigationRail}">
-    <Setter Property="Background" Value="{DynamicResource BrushSurfaceContainerLow}" />
+    <Setter Property="Background" Value="{DynamicResource BrushRailGlass}" />
     <Setter Property="BorderThickness" Value="0" />
     <Setter Property="Padding" Value="0,8" />
     <Setter Property="Width" Value="{DynamicResource SizeNavRailExpanded}" />

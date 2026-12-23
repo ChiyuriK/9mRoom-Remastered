@@ -61,7 +61,7 @@
 
         <!-- 主整合画布：90 天主题色热力图 + 时长/学习占比 + 100% 铺满分类色带 + 可点击改分类应用排行 -->
         <Border CornerRadius="16" Padding="22,20" Margin="0,0,0,18"
-                Background="{DynamicResource BrushSurfaceContainerLow}"
+                Background="{DynamicResource BrushCanvasGlass}"
                 BorderBrush="{DynamicResource BrushOutlineVariant}" BorderThickness="1">
           <StackPanel>
             <!-- 1. 专注热力（近 90 天，跟随当前主题色） -->
@@ -188,7 +188,7 @@
 
         <!-- 今日 24 小时分布（紧凑单卡） -->
         <Border CornerRadius="16" Padding="20,16" Margin="0,0,0,18"
-                Background="{DynamicResource BrushSurfaceContainerLow}"
+                Background="{DynamicResource BrushCanvasGlass}"
                 BorderBrush="{DynamicResource BrushOutlineVariant}" BorderThickness="1"
                 Visibility="{Binding IsTodayRange, Converter={StaticResource BoolToVisibility}}">
           <StackPanel>
@@ -242,7 +242,7 @@
 
         <!-- 个人同步码与记录设置 -->
         <Border CornerRadius="16" Padding="20,18"
-                Background="{DynamicResource BrushSurfaceContainerLow}"
+                Background="{DynamicResource BrushCanvasGlass}"
                 BorderBrush="{DynamicResource BrushOutlineVariant}" BorderThickness="1">
           <StackPanel>
             <TextBlock Text="跨设备同步（Sync Key）" FontSize="15" FontWeight="SemiBold" Margin="0,0,0,10" />
