@@ -234,9 +234,12 @@ public sealed class SyncClient
         response.EnsureSuccessStatusCode();
         var text = await response.Content.ReadAsStringAsync(cancellationToken);
         using var doc = JsonDocument.Parse(text);
-        if (!doc.RootElement.TryGetProperty("days", out var daysEl) || daysEl.ValueKind != JsonValueKind.Array)
+        if (!doc.RootElement.TryGetProperty("entries", out var daysEl) || daysEl.ValueKind != JsonValueKind.Array)
         {
-            return Array.Empty<HeatmapDayEntry>();
+            if (!doc.RootElement.TryGetProperty("days", out daysEl) || daysEl.ValueKind != JsonValueKind.Array)
+            {
+                return Array.Empty<HeatmapDayEntry>();
+            }
         }
 
         var result = new List<HeatmapDayEntry>();

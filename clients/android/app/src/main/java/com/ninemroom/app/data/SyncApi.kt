@@ -261,7 +261,7 @@ class SyncApi(
         client.newCall(request).execute().use { response ->
             if (response.code == 404 || !response.isSuccessful) return@withContext emptyList()
             val json = JSONObject(response.body?.string().orEmpty())
-            val arr = json.optJSONArray("days") ?: return@withContext emptyList()
+            val arr = json.optJSONArray("entries") ?: json.optJSONArray("days") ?: return@withContext emptyList()
             buildList {
                 for (i in 0 until arr.length()) {
                     val obj = arr.optJSONObject(i) ?: continue
