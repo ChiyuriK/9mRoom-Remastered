@@ -99,11 +99,11 @@
           </Border>
         </StackPanel>
 
-        <!-- 顶栏中心：全局迷你计时胶囊（专注/休息运行中自动显现，点击直达专注页） -->
-        <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,14,0">
-          <Button Click="MiniTimerPill_Click"
+        <!-- 顶栏中心：全局迷你计时胶囊居中 + 连接状态靠右 -->
+        <Grid Grid.Column="1" Margin="14,0">
+          <Button Style="{x:Null}" Click="MiniTimerPill_Click"
+                  HorizontalAlignment="Center" VerticalAlignment="Center"
                   Cursor="Hand"
-                  Margin="0,0,10,0"
                   Padding="0"
                   Background="Transparent"
                   BorderThickness="0"
@@ -111,7 +111,7 @@
                   Visibility="{Binding IsMiniTimerVisible, Converter={StaticResource BoolToVisibility}}">
             <Button.Template>
               <ControlTemplate TargetType="Button">
-                <Border CornerRadius="999" Padding="12,5"
+                <Border CornerRadius="999" Padding="14,6"
                         Background="{DynamicResource BrushPrimaryContainer}"
                         BorderBrush="{DynamicResource BrushOutlineVariant}" BorderThickness="1">
                   <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
@@ -127,11 +127,12 @@
                         </Style>
                       </Ellipse.Style>
                     </Ellipse>
-                    <TextBlock Text="{Binding MiniTimerStateText}" FontSize="12.5" FontWeight="SemiBold"
+                    <TextBlock Text="{Binding MiniTimerStateText}" FontSize="13" FontWeight="SemiBold"
                                Foreground="{DynamicResource BrushOnPrimaryContainer}"
-                               VerticalAlignment="Center" Margin="7,0,6,0" />
-                    <TextBlock Text="{Binding MiniTimerRemainingText}" FontSize="12.5" FontWeight="SemiBold"
-                               FontFamily="{StaticResource FontMono}"
+                               VerticalAlignment="Center" Margin="7,0,7,0" />
+                    <TextBlock Text="{Binding MiniTimerRemainingText}" FontSize="13" FontWeight="SemiBold"
+                               FontFamily="{StaticResource FontUi}"
+                               Typography.NumeralAlignment="Tabular"
                                Foreground="{DynamicResource BrushOnPrimaryContainer}"
                                VerticalAlignment="Center" />
                   </StackPanel>
@@ -141,7 +142,7 @@
           </Button>
 
           <!-- 持久状态：无外框纯圆点 + 文字 -->
-          <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="4,0"
+          <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="4,0"
                       ToolTip="连接状态会持续显示，直到连接状态真实改变。">
             <Ellipse Width="8" Height="8" VerticalAlignment="Center">
               <Ellipse.Style>
@@ -162,7 +163,7 @@
                        Foreground="{DynamicResource BrushOnSurfaceVariant}"
                        VerticalAlignment="Center" Margin="8,0,0,0" />
           </StackPanel>
-        </StackPanel>
+        </Grid>
 
         <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,8,0">
           <controls:M3Button x:Name="OverflowButton"

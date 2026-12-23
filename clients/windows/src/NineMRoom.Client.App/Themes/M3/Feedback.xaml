@@ -10,20 +10,20 @@
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="ProgressBar">
-          <Grid Background="Transparent" VerticalAlignment="Center">
+          <Grid Background="Transparent" VerticalAlignment="Center" Height="{TemplateBinding Height}">
             <Border x:Name="PART_Track"
-                    Height="4"
-                    CornerRadius="2"
+                    Height="{TemplateBinding Height}"
+                    CornerRadius="4"
                     Background="{TemplateBinding Background}" />
             <Border x:Name="PART_Indicator"
-                    Height="4"
-                    CornerRadius="2"
+                    Height="{TemplateBinding Height}"
+                    CornerRadius="4"
                     Background="{TemplateBinding Foreground}"
                     HorizontalAlignment="Left" />
             <Border x:Name="IndeterminateBand"
-                    Height="4"
+                    Height="{TemplateBinding Height}"
                     Width="120"
-                    CornerRadius="2"
+                    CornerRadius="4"
                     Background="{TemplateBinding Foreground}"
                     HorizontalAlignment="Left"
                     Visibility="Collapsed"

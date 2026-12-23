@@ -13,67 +13,81 @@
   </UserControl.Resources>
 
   <ScrollViewer Style="{StaticResource M3PageScroll}">
-    <Grid Margin="0,12,28,24" VerticalAlignment="Top">
+    <Grid MinHeight="{Binding ViewportHeight, RelativeSource={RelativeSource AncestorType=ScrollViewer}}">
+    <Grid Margin="12,12,32,20" VerticalAlignment="Center" MaxWidth="1040">
       <Grid.ColumnDefinitions>
-        <ColumnDefinition Width="*" MinWidth="320" />
-        <ColumnDefinition Width="28" />
-        <ColumnDefinition Width="*" MinWidth="320" />
+        <ColumnDefinition Width="1.05*" MinWidth="360" />
+        <ColumnDefinition Width="40" />
+        <ColumnDefinition Width="0.95*" MinWidth="340" />
       </Grid.ColumnDefinitions>
 
-      <!-- 左栏：无框居中大表盘（60 精细刻度 + 点击进全屏沉浸） + 简洁控制条 -->
-      <StackPanel Grid.Column="0" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,8,0,0">
-        <Border CornerRadius="999" Padding="14,5" HorizontalAlignment="Center" Margin="0,0,0,12"
-                Background="{DynamicResource BrushPrimaryContainer}">
-          <TextBlock Text="{Binding TimerPhaseText}" FontSize="14.5" FontWeight="SemiBold"
-                     Foreground="{DynamicResource BrushOnPrimaryContainer}" />
-        </Border>
-
-        <!-- Style="{x:Null}" 防止 MaterialDesign 默认 Button 高度把 276×276 表盘裁扁 -->
-        <Button Style="{x:Null}" Width="276" Height="276"
+      <!-- 左栏：320×320 60 精细刻度大表盘（点击进全屏沉浸） + 胶囊控制条 -->
+      <StackPanel Grid.Column="0" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <!-- Style="{x:Null}" 防止 MaterialDesign 默认 Button 高度裁扁表盘；刻度与进度弧直接挂在可视树上确保始终渲染 -->
+        <Button x:Name="DialButton" Style="{x:Null}" Width="320" Height="320"
                 Click="EnterImmersive_Click" Cursor="Hand"
                 Background="Transparent" BorderThickness="0" Padding="0"
                 ToolTip="点击进入沉浸全屏番茄钟（Esc 退出）">
           <Button.Template>
             <ControlTemplate TargetType="Button">
-              <Grid Width="276" Height="276" Background="Transparent">
-                <Canvas x:Name="PartDialTicks" Width="276" Height="276" IsHitTestVisible="False" />
-                <Ellipse Width="222" Height="222"
-                         HorizontalAlignment="Center" VerticalAlignment="Center"
-                         Stroke="{DynamicResource BrushOutlineVariant}" StrokeThickness="7" />
-                <Path x:Name="PartProgressArc"
-                      Stroke="{DynamicResource BrushPrimary}" StrokeThickness="8.5"
-                      StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
-
-                <!-- 主计时数字绝对居中于圆心 -->
-                <TextBlock Text="{Binding TimerText}" FontSize="56" FontWeight="SemiBold"
-                           FontFamily="{StaticResource FontMono}"
-                           Foreground="{DynamicResource BrushOnSurface}"
-                           HorizontalAlignment="Center" VerticalAlignment="Center" />
-
-                <!-- 目标时长与悬停全屏提示定位于下半区 -->
-                <TextBlock Text="{Binding TimerTargetText}" FontSize="16"
-                           FontFamily="{StaticResource FontMono}"
-                           Foreground="{DynamicResource BrushOnSurfaceVariant}"
-                           HorizontalAlignment="Center" VerticalAlignment="Bottom"
-                           Margin="0,0,0,70" />
-                <TextBlock x:Name="ImmersiveHint" Text="点击进入全屏沉浸" FontSize="13.5" FontWeight="Medium"
-                           Foreground="{DynamicResource BrushPrimary}"
-                           HorizontalAlignment="Center" VerticalAlignment="Bottom"
-                           Margin="0,0,0,44" Opacity="0" />
-              </Grid>
+              <Border x:Name="DialHitArea" Background="Transparent" CornerRadius="160">
+                <ContentPresenter />
+              </Border>
               <ControlTemplate.Triggers>
                 <Trigger Property="IsMouseOver" Value="True">
-                  <Setter TargetName="ImmersiveHint" Property="Opacity" Value="0.95" />
+                  <Setter TargetName="DialHitArea" Property="Background" Value="{DynamicResource BrushRowHover}" />
                 </Trigger>
               </ControlTemplate.Triggers>
             </ControlTemplate>
           </Button.Template>
+
+          <Grid Width="320" Height="320" Background="Transparent">
+            <!-- 60 精细外环刻度（由 FocusView.xaml.cs 直接填充并随主题自动换色） -->
+            <Canvas x:Name="PartDialTicks" Width="320" Height="320" IsHitTestVisible="False" />
+
+            <!-- 底环轨道 -->
+            <Ellipse Width="260" Height="260"
+                     HorizontalAlignment="Center" VerticalAlignment="Center"
+                     Stroke="{DynamicResource BrushOutlineVariant}" StrokeThickness="9" />
+
+            <!-- 进度弧 -->
+            <Path x:Name="PartProgressArc"
+                  Stroke="{DynamicResource BrushPrimary}" StrokeThickness="10"
+                  StrokeStartLineCap="Round" StrokeEndLineCap="Round" />
+
+            <!-- 阶段小标签（内弧上方） -->
+            <TextBlock Text="{Binding TimerPhaseText}" FontSize="13.5" FontWeight="SemiBold"
+                       Foreground="{DynamicResource BrushOnSurfaceVariant}"
+                       HorizontalAlignment="Center" VerticalAlignment="Top"
+                       Margin="0,72,0,0" />
+
+            <!-- 主计时数字绝对居中于圆心（Tabular 数字，消除等宽冒号大缝） -->
+            <TextBlock Text="{Binding TimerText}" FontSize="64" FontWeight="Bold"
+                       FontFamily="{StaticResource FontUi}"
+                       Typography.NumeralAlignment="Tabular"
+                       Foreground="{DynamicResource BrushOnSurface}"
+                       HorizontalAlignment="Center" VerticalAlignment="Center"
+                       Margin="0,-4,0,0" />
+
+            <!-- 目标时长与全屏沉浸提示（内弧下方） -->
+            <TextBlock Text="{Binding TimerTargetText}" FontSize="16" FontWeight="Medium"
+                       FontFamily="{StaticResource FontUi}"
+                       Typography.NumeralAlignment="Tabular"
+                       Foreground="{DynamicResource BrushOnSurfaceVariant}"
+                       HorizontalAlignment="Center" VerticalAlignment="Bottom"
+                       Margin="0,0,0,86" />
+            <TextBlock Text="点击进入全屏沉浸" FontSize="13" FontWeight="Medium"
+                       Foreground="{DynamicResource BrushPrimary}"
+                       HorizontalAlignment="Center" VerticalAlignment="Bottom"
+                       Margin="0,0,0,58" Opacity="0.88" />
+          </Grid>
         </Button>
 
-        <!-- 主操作按钮（清晰可点击轮廓与填充） -->
-        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,18,0,0">
+        <!-- 主操作胶囊按钮 -->
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,20,0,0">
           <controls:M3Button Content="{Binding TimerButtonText}"
-                             MinWidth="124" Height="42" FontSize="15"
+                             MinWidth="128" Height="44" FontSize="15.5"
+                             controls:M3Button.CornerRadius="22"
                              AutomationProperties.Name="{Binding TimerButtonText}"
                              Click="TimerToggle_Click">
             <controls:M3Button.Style>
@@ -90,49 +104,51 @@
             </controls:M3Button.Style>
           </controls:M3Button>
           <controls:M3Button Style="{StaticResource M3OutlinedButton}" Content="重置"
-                             MinWidth="86" Height="42" FontSize="14.5"
+                             MinWidth="84" Height="44" FontSize="15"
+                             controls:M3Button.CornerRadius="22"
                              AutomationProperties.Name="重置计时"
-                             Margin="10,0,0,0"
+                             Margin="12,0,0,0"
                              Click="TimerReset_Click" />
           <controls:M3Button Style="{StaticResource M3OutlinedButton}"
-                             Width="42" Height="42" MinWidth="42" Padding="0"
+                             Width="44" Height="44" MinWidth="44" Padding="0"
+                             controls:M3Button.CornerRadius="22"
                              ToolTip="全屏沉浸番茄钟"
-                             Margin="10,0,0,0"
+                             Margin="12,0,0,0"
                              Click="EnterImmersive_Click">
             <materialDesign:PackIcon Kind="Fullscreen" Width="20" Height="20"
                                      Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=controls:M3Button}}" />
           </controls:M3Button>
         </StackPanel>
 
-        <!-- 紧凑时长与自动循环条 -->
-        <Border Margin="0,22,0,0" Padding="18,12" CornerRadius="14"
+        <!-- 紧凑时长与自动循环条（不裁切） -->
+        <Border Margin="0,22,0,0" Padding="16,8" CornerRadius="16"
                 Background="{DynamicResource BrushCanvasGlass}"
                 BorderBrush="{DynamicResource BrushOutlineVariant}" BorderThickness="1">
           <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-            <TextBlock Text="专注" FontSize="14.5" Foreground="{DynamicResource BrushOnSurfaceVariant}" VerticalAlignment="Center" />
+            <TextBlock Text="专注" FontSize="14" Foreground="{DynamicResource BrushOnSurfaceVariant}" VerticalAlignment="Center" />
             <TextBox Text="{Binding FocusMinutes, UpdateSourceTrigger=LostFocus}"
                      Style="{StaticResource M3NumberBox}"
                      IsEnabled="{Binding IsTimerRunning, Converter={StaticResource Not}}"
-                     Width="72" Margin="8,0,6,0"
+                     Width="58" MinWidth="58" Height="34" Margin="7,0,5,0"
                      PreviewTextInput="Minutes_PreviewTextInput" LostFocus="Minutes_LostFocus" />
-            <TextBlock Text="分" FontSize="14" Foreground="{DynamicResource BrushOnSurfaceVariant}" VerticalAlignment="Center" Margin="0,0,16,0" />
+            <TextBlock Text="分" FontSize="13.5" Foreground="{DynamicResource BrushOnSurfaceVariant}" VerticalAlignment="Center" Margin="0,0,14,0" />
 
-            <TextBlock Text="休息" FontSize="14.5" Foreground="{DynamicResource BrushOnSurfaceVariant}" VerticalAlignment="Center" />
+            <TextBlock Text="休息" FontSize="14" Foreground="{DynamicResource BrushOnSurfaceVariant}" VerticalAlignment="Center" />
             <TextBox Text="{Binding BreakMinutes, UpdateSourceTrigger=LostFocus}"
                      Style="{StaticResource M3NumberBox}"
                      IsEnabled="{Binding IsTimerRunning, Converter={StaticResource Not}}"
-                     Width="68" Margin="8,0,6,0"
+                     Width="54" MinWidth="54" Height="34" Margin="7,0,5,0"
                      PreviewTextInput="Minutes_PreviewTextInput" LostFocus="Minutes_LostFocus" />
-            <TextBlock Text="分" FontSize="14" Foreground="{DynamicResource BrushOnSurfaceVariant}" VerticalAlignment="Center" Margin="0,0,18,0" />
+            <TextBlock Text="分" FontSize="13.5" Foreground="{DynamicResource BrushOnSurfaceVariant}" VerticalAlignment="Center" Margin="0,0,16,0" />
 
-            <TextBlock Text="自动循环" FontSize="14.5" Foreground="{DynamicResource BrushOnSurfaceVariant}" VerticalAlignment="Center" Margin="0,0,10,0" />
+            <TextBlock Text="自动循环" FontSize="14" Foreground="{DynamicResource BrushOnSurfaceVariant}" VerticalAlignment="Center" Margin="0,0,10,0" />
             <CheckBox Style="{StaticResource M3Switch}" IsChecked="{Binding TimerCycleEnabled}" VerticalAlignment="Center" />
           </StackPanel>
         </Border>
       </StackPanel>
 
-      <!-- 右栏：统一单一面板（今日专注 + 关联待办 + 每日目标 + 近 7 天摘要） -->
-      <Border Grid.Column="2" CornerRadius="16" Padding="24,22" VerticalAlignment="Top"
+      <!-- 右栏：克制通透的今日专注与关联待办卡片（与左表盘黄金比例居中对齐） -->
+      <Border Grid.Column="2" CornerRadius="20" Padding="26,24" VerticalAlignment="Center"
               Background="{DynamicResource BrushCanvasGlass}"
               BorderBrush="{DynamicResource BrushOutlineVariant}" BorderThickness="1">
         <StackPanel>
@@ -142,43 +158,45 @@
               <ColumnDefinition Width="*" />
               <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
-            <TextBlock Text="今日专注" FontSize="15" FontWeight="SemiBold"
+            <TextBlock Text="今日专注" FontSize="15" FontWeight="Medium"
                        Foreground="{DynamicResource BrushOnSurfaceVariant}" VerticalAlignment="Center" />
             <TextBlock Grid.Column="1" Text="{Binding StreakText}" FontSize="14.5" FontWeight="SemiBold"
                        Foreground="{DynamicResource BrushPrimary}" VerticalAlignment="Center" />
           </Grid>
 
           <TextBlock Text="{Binding TodayFocusText}" FontSize="36" FontWeight="Bold"
-                     FontFamily="{StaticResource FontMono}"
+                     FontFamily="{StaticResource FontUi}"
+                     Typography.NumeralAlignment="Tabular"
                      Foreground="{DynamicResource BrushOnSurface}" Margin="0,6,0,0" />
 
-          <ProgressBar Value="{Binding GoalPercent, Mode=OneWay}" Maximum="100" Height="8" Margin="0,14,0,0"
+          <ProgressBar Value="{Binding GoalPercent, Mode=OneWay}" Maximum="100" Height="8" Margin="0,16,0,0"
                        AutomationProperties.Name="每日专注目标进度" />
 
           <Grid Margin="0,10,0,0">
-            <TextBlock Text="{Binding GoalProgressText}" FontSize="14" Foreground="{DynamicResource BrushOnSurfaceVariant}" />
-            <TextBlock Text="{Binding WeekFocusText, StringFormat=近 7 天 {0}}" FontSize="14"
-                       FontFamily="{StaticResource FontMono}"
+            <TextBlock Text="{Binding GoalProgressText}" FontSize="13.5" Foreground="{DynamicResource BrushOnSurfaceVariant}" />
+            <TextBlock Text="{Binding WeekFocusText, StringFormat=近 7 天 {0}}" FontSize="13.5"
+                       FontFamily="{StaticResource FontUi}"
+                       Typography.NumeralAlignment="Tabular"
                        Foreground="{DynamicResource BrushOnSurfaceVariant}" HorizontalAlignment="Right" />
           </Grid>
 
-          <Border Height="1" Background="{DynamicResource BrushOutlineVariant}" Margin="0,18,0,16" />
+          <Border Height="1" Background="{DynamicResource BrushOutlineVariant}" Margin="0,20,0,18" />
 
           <!-- 关联待办 -->
-          <TextBlock Text="关联待办" FontSize="15" FontWeight="SemiBold"
-                     Foreground="{DynamicResource BrushOnSurfaceVariant}" Margin="0,0,0,8" />
+          <TextBlock Text="关联待办" FontSize="15" FontWeight="Medium"
+                     Foreground="{DynamicResource BrushOnSurfaceVariant}" Margin="0,0,0,12" />
           <StackPanel Orientation="Horizontal" Margin="0,0,0,4">
-            <Ellipse Width="10" Height="10" Stroke="{DynamicResource BrushPrimary}" StrokeThickness="2"
-                     VerticalAlignment="Center" Margin="0,0,10,0" />
+            <Ellipse Width="12" Height="12" Stroke="{DynamicResource BrushPrimary}" StrokeThickness="2"
+                     VerticalAlignment="Center" Margin="0,0,12,0" />
             <TextBlock Text="{Binding ActiveTodoText, TargetNullValue=暂无待办，可在「待办」页置顶一条}"
-                       FontSize="15.5" FontWeight="Medium"
+                       FontSize="16" FontWeight="Medium"
                        Foreground="{DynamicResource BrushOnSurface}" TextWrapping="Wrap" />
           </StackPanel>
 
-          <Border Height="1" Background="{DynamicResource BrushOutlineVariant}" Margin="0,18,0,14" />
+          <Border Height="1" Background="{DynamicResource BrushOutlineVariant}" Margin="0,20,0,16" />
 
-          <!-- 精简目标设置与近 7 天 -->
-          <Grid Margin="0,0,0,14">
+          <!-- 精简目标设置 -->
+          <Grid>
             <Grid.ColumnDefinitions>
               <ColumnDefinition Width="*" />
               <ColumnDefinition Width="Auto" />
@@ -187,23 +205,38 @@
             <TextBlock Text="每日专注目标（分钟）" FontSize="14.5" Foreground="{DynamicResource BrushOnSurfaceVariant}" VerticalAlignment="Center" />
             <TextBox Grid.Column="1" Text="{Binding DailyGoalMinutes, UpdateSourceTrigger=LostFocus}"
                      Style="{StaticResource M3NumberBox}"
-                     IsEnabled="{Binding StatsEnabled}" Width="92" Margin="0,0,14,0"
+                     IsEnabled="{Binding StatsEnabled}" Width="84" Margin="0,0,12,0"
                      PreviewTextInput="Minutes_PreviewTextInput" LostFocus="Minutes_LostFocus" />
             <CheckBox Grid.Column="2" Style="{StaticResource M3Switch}" IsChecked="{Binding StatsEnabled}"
                       ToolTip="开启/关闭专注时长记录" VerticalAlignment="Center" />
           </Grid>
 
-          <ItemsControl ItemsSource="{Binding FocusHistory}">
+          <!-- 可折叠近 7 天明细（默认收起保持卡片通透平衡，点开即看每日记录） -->
+          <Grid Margin="0,12,0,0">
+            <controls:M3Button x:Name="ToggleHistoryBtn" Style="{StaticResource M3TextButtonNeutral}"
+                               HorizontalAlignment="Left" Padding="0,4" MinWidth="0" Height="30"
+                               Click="ToggleHistory_Click">
+              <StackPanel Orientation="Horizontal">
+                <TextBlock x:Name="HistoryToggleLabel" Text="展开近 7 天明细" FontSize="13.5" VerticalAlignment="Center" />
+                <materialDesign:PackIcon x:Name="HistoryToggleIcon" Kind="ChevronDown" Width="17" Height="17"
+                                         VerticalAlignment="Center" Margin="4,0,0,0" />
+              </StackPanel>
+            </controls:M3Button>
+          </Grid>
+
+          <ItemsControl x:Name="FocusHistoryPanel" ItemsSource="{Binding FocusHistory}"
+                        Visibility="Collapsed" Margin="0,6,0,0">
             <ItemsControl.ItemTemplate>
               <DataTemplate>
-                <Grid Height="36">
+                <Grid Height="32">
                   <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                   </Grid.ColumnDefinitions>
-                  <TextBlock Text="{Binding Label}" FontSize="14.5" Foreground="{DynamicResource BrushOnSurfaceVariant}" VerticalAlignment="Center" />
-                  <TextBlock Grid.Column="1" Text="{Binding DurationText}" FontSize="14.5"
-                             FontFamily="{StaticResource FontMono}"
+                  <TextBlock Text="{Binding Label}" FontSize="14" Foreground="{DynamicResource BrushOnSurfaceVariant}" VerticalAlignment="Center" />
+                  <TextBlock Grid.Column="1" Text="{Binding DurationText}" FontSize="14"
+                             FontFamily="{StaticResource FontUi}"
+                             Typography.NumeralAlignment="Tabular"
                              Foreground="{DynamicResource BrushOnSurface}" VerticalAlignment="Center" />
                 </Grid>
               </DataTemplate>
@@ -211,6 +244,7 @@
           </ItemsControl>
         </StackPanel>
       </Border>
+    </Grid>
     </Grid>
   </ScrollViewer>
 </UserControl>

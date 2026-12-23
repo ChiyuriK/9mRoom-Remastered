@@ -200,8 +200,8 @@
     <Setter Property="Cursor" Value="Hand" />
     <Setter Property="FocusVisualStyle" Value="{x:Null}" />
     <Setter Property="HorizontalContentAlignment" Value="Stretch" />
-    <Setter Property="MinHeight" Value="48" />
-    <Setter Property="Margin" Value="0,0,8,0" />
+    <Setter Property="MinHeight" Value="40" />
+    <Setter Property="Margin" Value="0" />
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="CheckBox">
@@ -211,16 +211,17 @@
               <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
 
-            <ContentPresenter VerticalAlignment="Center"
-                              Margin="0,8,16,8"
+            <ContentPresenter x:Name="SwitchContent"
+                              VerticalAlignment="Center"
+                              Margin="0,6,14,6"
                               TextElement.Foreground="{TemplateBinding Foreground}"
                               TextElement.FontSize="{TemplateBinding FontSize}" />
 
-            <Grid x:Name="SwitchRoot" Grid.Column="1" Width="52" Height="48" VerticalAlignment="Center">
+            <Grid x:Name="SwitchRoot" Grid.Column="1" Width="52" Height="40" VerticalAlignment="Center">
               <Grid.Effect>
                 <DropShadowEffect Color="#000000" ShadowDepth="1" BlurRadius="10" Opacity="0" />
               </Grid.Effect>
-              <Border x:Name="StateLayer" Width="52" Height="40" CornerRadius="20"
+              <Border x:Name="StateLayer" Width="52" Height="36" CornerRadius="18"
                       Background="{TemplateBinding Foreground}" Opacity="0" />
               <Border x:Name="Track" Width="52" Height="32" CornerRadius="16"
                       Background="{DynamicResource BrushSurfaceContainerHighest}"
@@ -247,6 +248,9 @@
             </Grid>
           </Grid>
           <ControlTemplate.Triggers>
+            <Trigger Property="HasContent" Value="False">
+              <Setter TargetName="SwitchContent" Property="Visibility" Value="Collapsed" />
+            </Trigger>
             <Trigger Property="IsMouseOver" Value="True">
               <Trigger.EnterActions>
                 <BeginStoryboard>

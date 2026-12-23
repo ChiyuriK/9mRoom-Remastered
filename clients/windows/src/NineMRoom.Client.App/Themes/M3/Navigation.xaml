@@ -67,6 +67,12 @@
                       IsHitTestVisible="False" />
             </Grid>
           </Border>
+          <!-- 左侧主色激活竖条（对齐 v2 原型） -->
+          <Border x:Name="ActiveAccentBar"
+                  Width="3.5" Height="22" CornerRadius="2"
+                  Background="{DynamicResource BrushPrimary}"
+                  HorizontalAlignment="Left" VerticalAlignment="Center"
+                  Visibility="Collapsed" IsHitTestVisible="False" />
           <StackPanel Orientation="Horizontal" VerticalAlignment="Center"
                       Margin="13,0"
                       IsHitTestVisible="False">
@@ -120,8 +126,9 @@
       </DataTrigger>
       <DataTrigger Binding="{Binding IsSelected, RelativeSource={RelativeSource AncestorType=ListBoxItem}}" Value="True">
         <Setter TargetName="HoverBg" Property="Visibility" Value="Collapsed" />
-        <Setter TargetName="NavIcon" Property="Foreground" Value="{DynamicResource BrushOnPrimaryContainer}" />
-        <Setter TargetName="NavLabel" Property="Foreground" Value="{DynamicResource BrushOnPrimaryContainer}" />
+        <Setter TargetName="ActiveAccentBar" Property="Visibility" Value="Visible" />
+        <Setter TargetName="NavIcon" Property="Foreground" Value="{DynamicResource BrushPrimary}" />
+        <Setter TargetName="NavLabel" Property="Foreground" Value="{DynamicResource BrushPrimary}" />
         <Setter TargetName="NavLabel" Property="FontWeight" Value="SemiBold" />
       </DataTrigger>
       <DataTrigger Binding="{Binding IsCollapsed, RelativeSource={RelativeSource AncestorType={x:Type controls:NavigationRail}}}" Value="True">
@@ -263,7 +270,8 @@
               </Trigger.ExitActions>
             </Trigger>
             <Trigger Property="IsSelected" Value="True">
-              <Setter Property="Foreground" Value="{DynamicResource BrushPrimary}" />
+              <Setter Property="Foreground" Value="{DynamicResource BrushOnSurface}" />
+              <Setter Property="FontWeight" Value="SemiBold" />
             </Trigger>
             <MultiDataTrigger>
               <MultiDataTrigger.Conditions>
