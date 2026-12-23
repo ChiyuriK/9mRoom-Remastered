@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -9,7 +11,7 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.ninemroom.app"
+        applicationId = "com.ninemroom.remastered"
         minSdk = 26
         targetSdk = 35
         versionCode = 16
@@ -18,11 +20,28 @@ android {
 
     signingConfigs {
         create("remastered") {
+            val localPropsFile = rootProject.file("../../.tools/signing/signing.properties")
+            val localProps = Properties().apply {
+                if (localPropsFile.exists()) {
+                    localPropsFile.inputStream().use { load(it) }
+                }
+            }
             val envPath = System.getenv("SIGNING_KEYSTORE_PATH")
-            storeFile = if (!envPath.isNullOrBlank()) file(envPath) else file("debug.keystore")
-            storePassword = System.getenv("SIGNING_STORE_PASS") ?: "android"
-            keyAlias = System.getenv("SIGNING_KEY_ALIAS") ?: "androiddebugkey"
-            keyPassword = System.getenv("SIGNING_KEY_PASS") ?: "android"
+            val localKeystore = rootProject.file("../../.tools/signing/remastered-release.jks")
+            storeFile = when {
+                !envPath.isNullOrBlank() -> file(envPath)
+                localKeystore.exists() -> localKeystore
+                else -> file("debug.keystore")
+            }
+            storePassword = System.getenv("SIGNING_STORE_PASS")
+                ?: localProps.getProperty("storePassword")
+                ?: "android"
+            keyAlias = System.getenv("SIGNING_KEY_ALIAS")
+                ?: localProps.getProperty("keyAlias")
+                ?: "androiddebugkey"
+            keyPassword = System.getenv("SIGNING_KEY_PASS")
+                ?: localProps.getProperty("keyPassword")
+                ?: "android"
         }
     }
 

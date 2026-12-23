@@ -105,7 +105,7 @@ public static class LogService
         var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         if (!string.IsNullOrEmpty(local))
         {
-            yield return Path.Combine(local, "9mRoom", "logs");
+            yield return Path.Combine(local, SettingsStore.AppFolderName, "logs");
         }
 
         yield return Path.Combine(AppContext.BaseDirectory, "logs");

@@ -271,7 +271,7 @@ public static class IconCache
         var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         if (!string.IsNullOrEmpty(local))
         {
-            yield return Path.Combine(local, "9mRoom", "icons");
+            yield return Path.Combine(local, SettingsStore.AppFolderName, "icons");
         }
 
         yield return Path.Combine(AppContext.BaseDirectory, "icons");

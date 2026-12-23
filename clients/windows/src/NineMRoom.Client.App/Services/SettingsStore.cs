@@ -62,12 +62,155 @@ public sealed class AppSettings
 
 public static class SettingsStore
 {
+    public const string AppFolderName = "9mRoom-Remastered";
+    private const string LegacyFolderName = "9mRoom";
+    private const string MigrationMarker = ".migrated-from-legacy";
+
     private static readonly JsonSerializerOptions Json = new() { WriteIndented = true };
     private static readonly Dictionary<string, bool> WritableDirectories = new(StringComparer.OrdinalIgnoreCase);
 
     public static string CurrentPath { get; private set; } = string.Empty;
 
     public static event Action<bool>? Saved;
+
+    /// <summary>
+    /// 首次从旧版 9mRoom 升级到隔离目录 9mRoom-Remastered 时，自动复制旧配置、统计与自律数据，
+    /// 同时重置 ClientId，确保原版与 Remastered 双开进同一房间时互不顶号。
+    /// </summary>
+    public static void MigrateLegacyDataIfNeeded()
+    {
+        try
+        {
+            var appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+            var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            if (string.IsNullOrEmpty(appData))
+            {
+                return;
+            }
+
+            var targetRoaming = Path.Combine(appData, AppFolderName);
+            var targetSettings = Path.Combine(targetRoaming, "settings.json");
+            var markerPath = Path.Combine(targetRoaming, MigrationMarker);
+            if (File.Exists(markerPath) || File.Exists(targetSettings))
+            {
+                return;
+            }
+
+            var legacyRoaming = Path.Combine(appData, LegacyFolderName);
+            var legacyLocal = string.IsNullOrEmpty(localAppData)
+                ? string.Empty
+                : Path.Combine(localAppData, LegacyFolderName);
+            var targetLocal = string.IsNullOrEmpty(localAppData)
+                ? string.Empty
+                : Path.Combine(localAppData, AppFolderName);
+
+            var hasLegacyRoaming = Directory.Exists(legacyRoaming);
+            var hasLegacyLocal = !string.IsNullOrEmpty(legacyLocal) && Directory.Exists(legacyLocal);
+            if (!hasLegacyRoaming && !hasLegacyLocal)
+            {
+                return;
+            }
+
+            Directory.CreateDirectory(targetRoaming);
+
+            if (hasLegacyRoaming)
+            {
+                foreach (var file in Directory.GetFiles(legacyRoaming))
+                {
+                    var name = Path.GetFileName(file);
+                    if (name.EndsWith("-wal", StringComparison.OrdinalIgnoreCase) ||
+                        name.EndsWith("-shm", StringComparison.OrdinalIgnoreCase) ||
+                        name.Equals(".write-test", StringComparison.OrdinalIgnoreCase))
+                    {
+                        continue;
+                    }
+
+                    CopyFileShared(file, Path.Combine(targetRoaming, name));
+                }
+            }
+
+            if (hasLegacyLocal && !string.IsNullOrEmpty(targetLocal))
+            {
+                foreach (var sub in new[] { "avatar", "wallpapers" })
+                {
+                    var srcSub = Path.Combine(legacyLocal, sub);
+                    if (!Directory.Exists(srcSub))
+                    {
+                        continue;
+                    }
+
+                    var dstSub = Path.Combine(targetLocal, sub);
+                    Directory.CreateDirectory(dstSub);
+                    foreach (var file in Directory.GetFiles(srcSub))
+                    {
+                        CopyFileShared(file, Path.Combine(dstSub, Path.GetFileName(file)));
+                    }
+                }
+            }
+
+            if (File.Exists(targetSettings))
+            {
+                try
+                {
+                    var migrated = JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(targetSettings));
+                    if (migrated is not null)
+                    {
+                        // 必须生成新的 ClientId，防止与原版 9mRoom 双开时在房间里互踢
+                        migrated.ClientId = Guid.NewGuid().ToString("n")[..16];
+
+                        if (!string.IsNullOrWhiteSpace(migrated.BackgroundImagePath) &&
+                            !string.IsNullOrEmpty(legacyLocal) &&
+                            !string.IsNullOrEmpty(targetLocal))
+                        {
+                            var legacyWallDir = Path.Combine(legacyLocal, "wallpapers");
+                            if (migrated.BackgroundImagePath.StartsWith(legacyWallDir, StringComparison.OrdinalIgnoreCase))
+                            {
+                                var candidateWall = Path.Combine(
+                                    targetLocal,
+                                    "wallpapers",
+                                    Path.GetFileName(migrated.BackgroundImagePath));
+                                if (File.Exists(candidateWall))
+                                {
+                                    migrated.BackgroundImagePath = candidateWall;
+                                }
+                            }
+                        }
+
+                        File.WriteAllText(targetSettings, JsonSerializer.Serialize(migrated, Json));
+                    }
+                }
+                catch
+                {
+                    // 保留已复制的原始配置
+                }
+            }
+
+            File.WriteAllText(markerPath, DateTimeOffset.UtcNow.ToString("O"));
+        }
+        catch
+        {
+            // 迁移失败不应阻塞正常启动
+        }
+    }
+
+    private static void CopyFileShared(string sourcePath, string destPath)
+    {
+        try
+        {
+            if (File.Exists(destPath))
+            {
+                return;
+            }
+
+            using var src = new FileStream(sourcePath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            using var dst = new FileStream(destPath, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+            src.CopyTo(dst);
+        }
+        catch
+        {
+            // 单文件占用或不可读时跳过
+        }
+    }
 
     public static AppSettings Load()
     {
@@ -185,13 +328,13 @@ public static class SettingsStore
         var appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
         if (!string.IsNullOrEmpty(appData))
         {
-            yield return Path.Combine(appData, "9mRoom", "settings.json");
+            yield return Path.Combine(appData, AppFolderName, "settings.json");
         }
 
         var localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
         if (!string.IsNullOrEmpty(localAppData))
         {
-            yield return Path.Combine(localAppData, "9mRoom", "settings.json");
+            yield return Path.Combine(localAppData, AppFolderName, "settings.json");
         }
 
         yield return Path.Combine(AppContext.BaseDirectory, "settings.json");

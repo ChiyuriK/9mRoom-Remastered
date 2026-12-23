@@ -15,6 +15,7 @@ public partial class App : WpfApplication
     {
         base.OnStartup(e);
         ShutdownMode = ShutdownMode.OnExplicitShutdown;
+        SettingsStore.MigrateLegacyDataIfNeeded();
         _settings = SettingsStore.Load();
         ThemeService.Apply(_settings.Theme, _settings.ThemePreset);
 

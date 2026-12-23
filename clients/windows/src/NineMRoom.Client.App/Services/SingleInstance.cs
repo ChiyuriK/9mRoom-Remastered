@@ -5,8 +5,8 @@ namespace NineMRoom.Client.App;
 
 public sealed class SingleInstance : IDisposable
 {
-    private const string MutexName = @"Local\9mRoom.Client";
-    private const string PipeName = "9mRoom.client.activate";
+    private const string MutexName = @"Local\9mRoom.Remastered.Client";
+    private const string PipeName = "9mRoom.remastered.activate";
 
     private readonly Mutex _mutex;
     private readonly CancellationTokenSource _cancellation = new();

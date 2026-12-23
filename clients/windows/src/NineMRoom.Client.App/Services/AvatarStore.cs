@@ -13,7 +13,7 @@ public static class AvatarStore
     public const int MaxBytes = 128 * 1024;
 
     private static string CacheDirectory =>
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "9mRoom", "avatar");
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), SettingsStore.AppFolderName, "avatar");
 
     public static string CachePath => Path.Combine(CacheDirectory, "avatar.jpg");
 

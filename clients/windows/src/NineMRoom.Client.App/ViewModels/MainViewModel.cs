@@ -762,7 +762,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         {
             var dir = System.IO.Path.Combine(
                 Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "9mRoom",
+                SettingsStore.AppFolderName,
                 "wallpapers");
             System.IO.Directory.CreateDirectory(dir);
             var ext = System.IO.Path.GetExtension(sourcePath);
@@ -808,7 +808,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             {
                 var dir = System.IO.Path.Combine(
                     Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                    "9mRoom",
+                    SettingsStore.AppFolderName,
                     "wallpapers");
                 if (oldPath.StartsWith(dir, StringComparison.OrdinalIgnoreCase) && System.IO.File.Exists(oldPath))
                 {
@@ -3075,7 +3075,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             fileName = isZip ? $"9mRoom-Remastered-{VersionText}-win-x64.zip" : $"9mRoom-Setup-{VersionText}.msi";
         }
 
-        var workDir = Path.Combine(Path.GetTempPath(), "9mRoom-Update");
+        var workDir = Path.Combine(Path.GetTempPath(), "9mRoom-Remastered-Update");
         Directory.CreateDirectory(workDir);
         var target = Path.Combine(workDir, fileName);
         _updateStatusText = "正在下载更新… 0%";

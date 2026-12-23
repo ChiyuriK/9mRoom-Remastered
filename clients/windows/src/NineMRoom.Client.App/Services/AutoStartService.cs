@@ -5,7 +5,7 @@ namespace NineMRoom.Client.App;
 public static class AutoStartService
 {
     private const string RunKey = @"Software\Microsoft\Windows\CurrentVersion\Run";
-    private const string ValueName = "9mRoom";
+    private const string ValueName = "9mRoomRemastered";
 
     public static bool IsEnabled()
     {
