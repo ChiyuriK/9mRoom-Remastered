@@ -1,6 +1,7 @@
 package com.ninemroom.app.feature.settings
 
 import android.Manifest
+import android.content.ClipData
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
@@ -78,10 +79,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.ClipEntry
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.ninemroom.app.R
@@ -180,7 +181,7 @@ fun SettingsScreen(
     var updateStatus by remember { mutableStateOf("") }
     var updateInfo by remember { mutableStateOf<UpdateInfo?>(null) }
     val context = LocalContext.current
-    val clipboard = LocalClipboardManager.current
+    val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
     val appSettings = remember { AppSettings(context) }
     var currentIcon by remember { mutableStateOf(AppIconSwitcher.current(context)) }
@@ -451,7 +452,9 @@ fun SettingsScreen(
                                 val res = onCreateFriendRoom(friendRoomName)
                                 res.onSuccess { code ->
                                     friendRoomName = ""
-                                    clipboard.setText(AnnotatedString(code))
+                                    clipboard.setClipEntry(
+                                        ClipEntry(ClipData.newPlainText("friend_room_code", code)),
+                                    )
                                     quickStatusMessage = "已创建好友房间 $code（已复制）"
                                 }.onFailure { err ->
                                     quickStatusMessage = err.message ?: "创建失败"
@@ -479,8 +482,12 @@ fun SettingsScreen(
                             val code = onGeneratePairingCode()
                             if (code.isNotBlank()) {
                                 pairingInput = code
-                                clipboard.setText(AnnotatedString(code))
-                                quickStatusMessage = "30 秒配对码已复制"
+                                scope.launch {
+                                    clipboard.setClipEntry(
+                                        ClipEntry(ClipData.newPlainText("pairing_code", code)),
+                                    )
+                                    quickStatusMessage = "30 秒配对码已复制"
+                                }
                             }
                         },
                     ) { Text("生成配对码") }
