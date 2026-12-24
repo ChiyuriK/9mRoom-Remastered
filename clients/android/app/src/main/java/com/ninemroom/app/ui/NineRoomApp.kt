@@ -1,6 +1,7 @@
 package com.ninemroom.app.ui
 
 import android.Manifest
+import android.content.ClipData
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -77,10 +78,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.ClipEntry
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -269,7 +270,7 @@ fun NineRoomApp(
     val current = Destination.entries.firstOrNull { it.route == currentRoute } ?: Destination.Home
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
-    val clipboard = LocalClipboardManager.current
+    val clipboard = LocalClipboard.current
     val app = remember { context.applicationContext as NineRoomApplication }
     val focusTimerState by app.focusTimer.state.collectAsStateWithLifecycle()
     val ctdpState by app.disciplineStore.ctdp.collectAsStateWithLifecycle()
@@ -537,8 +538,10 @@ fun NineRoomApp(
                                     currentTodo = state.currentTodo,
                                     onCopyRoomCode = {
                                         if (state.roomCode.isNotBlank()) {
-                                            clipboard.setText(AnnotatedString(state.roomCode))
                                             scope.launch {
+                                                clipboard.setClipEntry(
+                                                    ClipEntry(ClipData.newPlainText("room_code", state.roomCode)),
+                                                )
                                                 snackbar.showSnackbar("房间码已复制：${state.roomCode}")
                                             }
                                         }

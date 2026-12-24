@@ -1,5 +1,6 @@
 package com.ninemroom.app.feature.usage
 
+import android.content.ClipData
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -50,9 +51,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.ClipEntry
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -149,7 +150,7 @@ fun UsageScreen(
     val foregroundReader = remember { ForegroundAppReader(context) }
     val reader = remember { UsageTimelineReader(context, foregroundReader, app.appRuleStore) }
     val syncApi = remember { SyncApi() }
-    val clipboard = LocalClipboardManager.current
+    val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
 
     var hasPermission by remember { mutableStateOf(reader.hasPermission()) }
@@ -1078,7 +1079,9 @@ fun UsageScreen(
                                         settings.syncKey = key
                                         syncKeyInput = key
                                         boundSyncKey = key
-                                        clipboard.setText(AnnotatedString(key))
+                                        clipboard.setClipEntry(
+                                            ClipEntry(ClipData.newPlainText("sync_key", key)),
+                                        )
                                         syncStatus = "已生成并复制同步码"
                                         isSyncing = false
                                         syncWithServer(silent = false)
@@ -1123,8 +1126,12 @@ fun UsageScreen(
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             OutlinedButton(
                                 onClick = {
-                                    clipboard.setText(AnnotatedString(boundSyncKey))
-                                    syncStatus = "已复制同步码到剪贴板"
+                                    scope.launch {
+                                        clipboard.setClipEntry(
+                                            ClipEntry(ClipData.newPlainText("sync_key", boundSyncKey)),
+                                        )
+                                        syncStatus = "已复制同步码到剪贴板"
+                                    }
                                 },
                             ) {
                                 Text("复制同步码")
