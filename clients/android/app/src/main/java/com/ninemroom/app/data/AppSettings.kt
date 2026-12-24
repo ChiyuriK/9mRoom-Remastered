@@ -18,10 +18,10 @@ enum class ThemePreset(
     val darkAccent: Long,
     val darkBg: Long,
 ) {
-    SAKURA("sakura", "樱雾柔粉", "温柔玫瑰樱 · 日/夜双调", 0xFFFFF7FA, 0xFFD24B7E, 0xFFFFAAD0, 0xFF161115),
-    STARRY("starry", "深夜星室", "星海靛青 · 沉静书房", 0xFFF8F9FF, 0xFF3D5BA9, 0xFFA8C0FF, 0xFF0F131C),
-    MATCHA("matcha", "日系纸墨", "暖米松烟 · 久看不累", 0xFFFAF8F2, 0xFF36694E, 0xFF9CD4B4, 0xFF121613),
-    STRATEGY("strategy", "战术黑金", "羊皮勋章金 · 国策质感", 0xFFFAF7F0, 0xFF8C6216, 0xFFECC373, 0xFF141310),
+    SAKURA("sakura", "樱雾柔粉", "温柔玫瑰樱，日夜双调", 0xFFFFF7FA, 0xFFD24B7E, 0xFFFFAAD0, 0xFF161115),
+    STARRY("starry", "深夜星室", "星海靛青，沉静书房", 0xFFF8F9FF, 0xFF3D5BA9, 0xFFA8C0FF, 0xFF0F131C),
+    MATCHA("matcha", "日系纸墨", "暖米松烟，久看不累", 0xFFFAF8F2, 0xFF36694E, 0xFF9CD4B4, 0xFF121613),
+    STRATEGY("strategy", "战术黑金", "羊皮勋章金，国策质感", 0xFFFAF7F0, 0xFF8C6216, 0xFFECC373, 0xFF141310),
     ;
 
     companion object {

@@ -80,9 +80,9 @@
           <Border x:Name="PreviewBorder" Background="#D9232327" BorderBrush="#8034343A"
                   BorderThickness="1" CornerRadius="10" Padding="12" Height="120">
             <StackPanel>
-              <TextBlock x:Name="PreviewTitle" Text="demo · 1 人在线 · 专注中"
+              <TextBlock x:Name="PreviewTitle" Text="demo  1 人在线  专注中"
                          Foreground="#9B9BA4" FontSize="10" Margin="0,0,0,6" />
-              <TextBlock x:Name="PreviewText" Text="朔月 · endfield | 完成 9mRoom 待办"
+              <TextBlock x:Name="PreviewText" Text="朔月 / endfield | 完成 9mRoom 待办"
                          Foreground="#ECECF0" TextWrapping="Wrap" />
             </StackPanel>
           </Border>

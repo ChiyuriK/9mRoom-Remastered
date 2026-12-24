@@ -126,7 +126,7 @@
                   BorderThickness="1" CornerRadius="10" Padding="12"
                   HorizontalAlignment="Left">
             <StackPanel>
-              <TextBlock x:Name="PreviewTitle" Text="demo · 1 人在线 · 专注中"
+              <TextBlock x:Name="PreviewTitle" Text="demo  1 人在线  专注中"
                          Foreground="#9B9BA4" FontSize="10" Margin="0,0,0,6" />
               <StackPanel x:Name="PreviewLines" Orientation="Horizontal">
                 <TextBlock x:Name="PreviewName" Text="朔月" Foreground="#ECECF0" />

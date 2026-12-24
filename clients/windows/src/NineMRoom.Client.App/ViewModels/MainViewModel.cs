@@ -75,7 +75,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private string _myIdleText = "-";
     private string _lastSyncText = "未同步";
     private string _trayText = "9mRoom";
-    private string _overlayHeader = "9mRoom · 未连接";
+    private string _overlayHeader = "9mRoom  未连接";
     private string _persistentNoticeText = string.Empty;
     private bool _isConnecting;
     private string _manualMode = "auto";
@@ -4523,14 +4523,14 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         if (info.Value.Exists && info.Value.Kind == "server")
         {
             JoinCanSetHome = true;
-            JoinRoomInfoText = $"服务端房间 · {info.Value.Online} 人在线 · 可设为家";
+            JoinRoomInfoText = $"服务端房间  {info.Value.Online} 人在线  可设为家";
             return;
         }
 
         JoinCanSetHome = false;
         JoinSetHome = false;
         JoinRoomInfoText = info.Value.Exists
-            ? "用户创建的房间 · 不能设为家"
+            ? "用户创建的房间（不能设为家）"
             : "房间不存在，请向管理员确认房间号";
     }
 
@@ -4721,7 +4721,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                     preview = preview[..100] + "…";
                 }
 
-                NotifySystem("9mRoom · 房间聊天", $"{message.Name}：{preview}");
+                NotifySystem("9mRoom 房间聊天", $"{message.Name}：{preview}");
             }
         });
         client.Message += message => _dispatcher.Invoke(() => MyStatusText = message);
@@ -5001,19 +5001,19 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             : idle >= TimeSpan.FromMinutes(5) ? "离开" : "专注中";
 
         TrayText = _paused
-            ? "9mRoom · 已暂停上报"
+            ? "9mRoom  已暂停上报"
             : _client is { IsConnected: true } connected
-                ? $"9mRoom · {RoomDisplayName} · {connected.OnlineCount} 人在线 · {modeText}"
+                ? $"9mRoom  {RoomDisplayName}  {connected.OnlineCount} 人在线  {modeText}"
                 : _isServerConnected
-                    ? "9mRoom · 已连接服务器 · 未进入房间"
-                    : "9mRoom · 未连接";
+                    ? "9mRoom  已连接服务器，未进入房间"
+                    : "9mRoom  未连接";
 
-        var prefix = _paused ? "已暂停 · " : string.Empty;
+        var prefix = _paused ? "已暂停  " : string.Empty;
         OverlayHeader = _client is { IsConnected: true } online
-            ? $"{prefix}{RoomDisplayName} · {online.OnlineCount} 人在线 · {modeText}"
+            ? $"{prefix}{RoomDisplayName}  {online.OnlineCount} 人在线  {modeText}"
             : _isServerConnected
-                ? $"{prefix}9mRoom · 未进入房间"
-                : $"{prefix}9mRoom · 未连接";
+                ? $"{prefix}9mRoom  未进入房间"
+                : $"{prefix}9mRoom  未连接";
 
         if (_client is not null)
         {

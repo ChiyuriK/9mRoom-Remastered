@@ -86,6 +86,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ninemroom.app.NineRoomApplication
 import com.ninemroom.app.data.AppSettings
 import com.ninemroom.app.data.FocusPhase
+import com.ninemroom.app.ui.CleanSlider
+import com.ninemroom.app.ui.GlassSegmentedControl
+import com.ninemroom.app.ui.glassCardBorder
+import com.ninemroom.app.ui.glassCardColors
 import java.io.File
 import kotlin.math.PI
 import kotlin.math.cos
@@ -107,23 +111,13 @@ fun FocusScreen(onTimerChanged: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         item {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("专注", style = MaterialTheme.typography.headlineMedium)
-                Text(
-                    if (state.isBreak) "休息一下，等下再进入下一轮" else "把注意力留给眼前这一件事",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 4.dp),
-                )
-            }
-        }
-
-        item {
-            PhaseSelector(
-                focusSelected = !state.isBreak,
+            GlassSegmentedControl(
+                options = listOf("专注", "休息"),
+                selectedIndex = if (state.isBreak) 1 else 0,
                 enabled = !state.running,
-                onFocus = { focusTimer.setPhase(FocusPhase.FOCUS) },
-                onBreak = { focusTimer.setPhase(FocusPhase.BREAK) },
+                onSelect = { idx ->
+                    focusTimer.setPhase(if (idx == 0) FocusPhase.FOCUS else FocusPhase.BREAK)
+                },
             )
         }
 
@@ -138,7 +132,11 @@ fun FocusScreen(onTimerChanged: () -> Unit) {
         }
 
         item {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Button(
                     onClick = {
                         when {
@@ -148,7 +146,8 @@ fun FocusScreen(onTimerChanged: () -> Unit) {
                         }
                         onTimerChanged()
                     },
-                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                    modifier = Modifier.weight(1.15f),
                 ) {
                     Icon(
                         if (state.running) Icons.Outlined.Pause else Icons.Outlined.PlayArrow,
@@ -158,10 +157,12 @@ fun FocusScreen(onTimerChanged: () -> Unit) {
                     Spacer(Modifier.size(6.dp))
                     Text(
                         when {
-                            state.running -> "暂停${state.phaseName}"
-                            state.remainingSeconds in 1 until state.durationSeconds -> "继续${state.phaseName}"
-                            else -> "开始${state.phaseName}"
+                            state.running -> "暂停"
+                            state.remainingSeconds in 1 until state.durationSeconds -> "继续"
+                            else -> "开始"
                         },
+                        maxLines = 1,
+                        softWrap = false,
                     )
                 }
                 OutlinedButton(
@@ -169,14 +170,29 @@ fun FocusScreen(onTimerChanged: () -> Unit) {
                         focusTimer.reset()
                         onTimerChanged()
                     },
-                    modifier = Modifier.weight(1f),
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 12.dp),
+                    modifier = Modifier.weight(0.95f),
                 ) {
                     Icon(Icons.Outlined.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.size(6.dp))
-                    Text("重置")
+                    Text("重置", maxLines = 1, softWrap = false)
                 }
-                IconButton(onClick = { immersiveOpen = true }) {
-                    Icon(Icons.Outlined.Fullscreen, contentDescription = "全屏沉浸")
+                Surface(
+                    shape = CircleShape,
+                    color = com.ninemroom.app.ui.theme.LocalPresetAtmosphere.current.canvasGlass,
+                    border = glassCardBorder(),
+                    modifier = Modifier
+                        .size(46.dp)
+                        .clip(CircleShape)
+                        .clickable { immersiveOpen = true },
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            Icons.Outlined.Fullscreen,
+                            contentDescription = "全屏沉浸",
+                            tint = MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
                 }
             }
         }
@@ -495,7 +511,7 @@ private fun ImmersiveFocusDialog(
                             }
                         }
                         Text("遮罩暗度 $dimPct%", style = MaterialTheme.typography.labelMedium)
-                        Slider(
+                        CleanSlider(
                             value = dimPct.toFloat(),
                             onValueChange = {
                                 val snapped = ((it / 5f).roundToInt() * 5).coerceIn(0, 75)
@@ -503,10 +519,9 @@ private fun ImmersiveFocusDialog(
                                 settings.immersiveDimPercent = snapped
                             },
                             valueRange = 0f..75f,
-                            steps = 14,
                         )
                         Text("背景模糊 ${blurPx}px", style = MaterialTheme.typography.labelMedium)
-                        Slider(
+                        CleanSlider(
                             value = blurPx.toFloat(),
                             onValueChange = {
                                 val snapped = ((it / 2f).roundToInt() * 2).coerceIn(0, 24)
@@ -514,7 +529,6 @@ private fun ImmersiveFocusDialog(
                                 settings.immersiveBlurPx = snapped
                             },
                             valueRange = 0f..24f,
-                            steps = 11,
                         )
                     }
                 }
@@ -865,13 +879,14 @@ private fun formatFocus(seconds: Long): String {
 @Composable
 private fun StatCard(label: String, value: String, modifier: Modifier = Modifier) {
     Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        colors = glassCardColors(),
+        border = glassCardBorder(),
         shape = MaterialTheme.shapes.large,
         modifier = modifier,
     ) {
         Column(Modifier.padding(16.dp)) {
             Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(value, style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 4.dp))
+            Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 4.dp))
         }
     }
 }

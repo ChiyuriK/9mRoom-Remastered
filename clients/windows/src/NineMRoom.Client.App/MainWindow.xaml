@@ -614,13 +614,19 @@
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                               </Grid.ColumnDefinitions>
-                              <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                                <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="SemiBold"
-                                           Foreground="{DynamicResource BrushOnSurface}" />
-                                <TextBlock Text="{Binding DeviceLabel}" FontSize="12"
+                              <Grid Margin="0,0,12,0" VerticalAlignment="Center">
+                                <Grid.ColumnDefinitions>
+                                  <ColumnDefinition Width="Auto" MaxWidth="280" />
+                                  <ColumnDefinition Width="Auto" />
+                                  <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="{Binding Name}" FontSize="15" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource BrushOnSurface}"
+                                           TextTrimming="CharacterEllipsis" />
+                                <TextBlock Grid.Column="1" Text="{Binding DeviceLabel}" FontSize="12"
                                            Foreground="{DynamicResource BrushOnSurfaceVariant}"
                                            Margin="8,0,0,0" VerticalAlignment="Center" />
-                                <TextBlock Text="{Binding PresenceLabel}" FontSize="12" FontWeight="Medium"
+                                <TextBlock Grid.Column="2" Text="{Binding PresenceLabel}" FontSize="12" FontWeight="Medium"
                                            Foreground="{DynamicResource BrushStatusBreak}"
                                            Margin="8,0,0,0" VerticalAlignment="Center">
                                   <TextBlock.Style>
@@ -640,7 +646,7 @@
                                     </Style>
                                   </TextBlock.Style>
                                 </TextBlock>
-                              </StackPanel>
+                              </Grid>
                               <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                                 <TextBlock Text="{Binding TodayFocusText}" FontSize="13.5" FontFamily="{StaticResource FontMono}"
                                            Foreground="{DynamicResource BrushOnSurfaceVariant}" />

@@ -190,7 +190,7 @@ public partial class DisciplineGuideWindow : Window
         DemoEdge2.Foreground = Brush("#2E9E6E");
         RsipDemoBoard.Background = Brush("#142E9E6E");
         RsipDemoBoard.BorderBrush = Brush("#332E9E6E");
-        RsipDemoCaption.Text = "当前状态：3 条国策全部存活 · 历史内化 Lv.2（累计 14 天，即使剪枝也不会归零）";
+        RsipDemoCaption.Text = "当前状态：3 条国策全部存活，历史内化 Lv.2（累计 14 天，即使剪枝也不会归零）";
     }
 
     private void OpenArticle_Click(object sender, RoutedEventArgs e)

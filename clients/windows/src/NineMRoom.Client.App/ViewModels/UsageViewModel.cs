@@ -717,7 +717,7 @@ public sealed class UsageViewModel : ObservableObject, IDisposable
         }
 
         var deviceCount = overview?.Devices.Count ?? 1;
-        SyncStatusText = $"已同步 · {deviceCount} 台设备 · {DateTime.Now:HH:mm:ss}";
+        SyncStatusText = $"已同步  {deviceCount} 台设备  {DateTime.Now:HH:mm:ss}";
         Refresh();
     }
 

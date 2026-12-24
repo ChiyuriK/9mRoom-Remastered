@@ -76,7 +76,7 @@ public partial class UsageView : System.Windows.Controls.UserControl
             {
                 Background = cat.AccentBrush,
                 Margin = new Thickness(0, 0, i < items.Count - 1 ? 1.5 : 0, 0),
-                ToolTip = $"{cat.Name} · {cat.DurationText} ({cat.PercentText})"
+                ToolTip = $"{cat.Name}  {cat.DurationText} ({cat.PercentText})"
             };
             Grid.SetColumn(seg, i);
             CategoryBarGrid.Children.Add(seg);

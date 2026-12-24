@@ -243,7 +243,7 @@ class PresenceService : Service() {
     private fun renderChip(state: RoomUiState) {
         val view = overlayView ?: return
         val params = overlayParams ?: return
-        view.text = "${state.roomName.ifBlank { "9mRoom" }} · ${state.onlineCount} 人"
+        view.text = "${state.roomName.ifBlank { "9mRoom" }}  ${state.onlineCount} 人"
         view.alpha = state.overlayOpacity
         if (appliedSize != state.overlaySize) {
             appliedSize = state.overlaySize

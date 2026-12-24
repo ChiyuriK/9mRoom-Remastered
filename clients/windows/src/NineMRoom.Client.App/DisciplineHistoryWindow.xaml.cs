@@ -52,9 +52,9 @@ public partial class DisciplineHistoryWindow : Window
                 return new ChainRecordRow(
                     c.Name,
                     role,
-                    $"当前 #{c.NodeCount} · 最高 #{best}",
+                    $"当前 #{c.NodeCount}  最高 #{best}",
                     ratio,
-                    $"单节 {c.DurationMinutes} 分钟 · 生效判例 {c.Precedents.Count} 条");
+                    $"单节 {c.DurationMinutes} 分钟  生效判例 {c.Precedents.Count} 条");
             })
             .ToList();
 
@@ -72,7 +72,7 @@ public partial class DisciplineHistoryWindow : Window
             {
                 var lv = DisciplinePresets.InternalizationLevel(kv.Value);
                 var pct = InternalizationPercent(kv.Value);
-                var stateBadge = activeTitles.Contains(kv.Key) ? "在树中" : "曾剪枝 · 内化保留";
+                var stateBadge = activeTitles.Contains(kv.Key) ? "在树中" : "曾剪枝（内化保留）";
                 return new InternRow(kv.Key, $"Lv.{lv}", stateBadge, $"累计 {kv.Value} 天", pct);
             })
             .ToList();

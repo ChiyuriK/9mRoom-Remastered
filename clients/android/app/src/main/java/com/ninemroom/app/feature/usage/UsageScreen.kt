@@ -68,6 +68,9 @@ import com.ninemroom.app.data.LocalUsageSummary
 import com.ninemroom.app.data.RemoteUsageDailyEntry
 import com.ninemroom.app.data.SyncApi
 import com.ninemroom.app.data.UsageTimelineReader
+import com.ninemroom.app.ui.GlassSegmentedControl
+import com.ninemroom.app.ui.glassCardBorder
+import com.ninemroom.app.ui.glassCardColors
 import com.ninemroom.app.ui.theme.LocalPresetAtmosphere
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -379,7 +382,7 @@ fun UsageScreen(
     val emptyBarColor = MaterialTheme.colorScheme.surfaceVariant
 
     LazyColumn(
-        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item {
@@ -388,14 +391,7 @@ fun UsageScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text("屏幕统计", style = MaterialTheme.typography.headlineMedium)
-                    Text(
-                        "自动识别应用分类，支持 PC 与手机多端合并",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+                Text("统计", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
                 Row {
                     IconButton(onClick = { scope.launch { reloadLocal() } }) {
                         Icon(Icons.Outlined.Refresh, contentDescription = "刷新")
@@ -442,31 +438,24 @@ fun UsageScreen(
         }
 
         item {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilterChip(
-                        selected = selectedRange == "today",
-                        onClick = { selectedRange = "today" },
-                        label = { Text("今天") },
-                    )
-                    FilterChip(
-                        selected = selectedRange == "week",
-                        onClick = { selectedRange = "week" },
-                        label = { Text("近 7 天") },
-                    )
-                }
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                GlassSegmentedControl(
+                    options = listOf("今天", "近 7 天"),
+                    selectedIndex = if (selectedRange == "today") 0 else 1,
+                    onSelect = { idx -> selectedRange = if (idx == 0) "today" else "week" },
+                )
                 if (boundSyncKey.isNotBlank()) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
                         Text(
                             "合并多设备",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
-                        Spacer(Modifier.width(6.dp))
+                        Spacer(Modifier.width(8.dp))
                         Switch(
                             checked = showMerged,
                             onCheckedChange = {
@@ -479,37 +468,37 @@ fun UsageScreen(
             }
         }
 
-        // 总览卡 + 多色分类堆叠色带
+        // 总览卡（毛玻璃）+ 多色分类堆叠色带
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                ),
+                colors = glassCardColors(),
+                border = glassCardBorder(),
+                shape = RoundedCornerShape(18.dp),
             ) {
                 Column(
                     modifier = Modifier.padding(18.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Text(
-                        if (selectedRange == "today") "今日屏幕使用时长" else "近 7 天屏幕使用时长",
+                        if (selectedRange == "today") "今日屏幕时长" else "近 7 天屏幕时长",
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Text(
                         formatDuration(totalSeconds),
                         style = MaterialTheme.typography.displaySmall,
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = FontWeight.Bold,
                     )
                     val topCat = mergedCategories.firstOrNull()
                     val subtitle = buildString {
                         if (otherEntries.isNotEmpty()) {
-                            append("本机 ${formatDuration(localSeconds)} · 已合并多设备")
+                            append("本机 ${formatDuration(localSeconds)}  已合并多设备")
                         } else {
-                            append("仅本机统计")
+                            append("本机数据")
                         }
                         if (topCat != null) {
-                            append(" · 主要分类：${topCat.label}")
+                            append("  占比最高：${topCat.label}")
                         }
                     }
                     Text(
@@ -524,7 +513,7 @@ fun UsageScreen(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(12.dp)
+                                .height(11.dp)
                                 .clip(RoundedCornerShape(6.dp))
                                 .background(emptyBarColor),
                             horizontalArrangement = Arrangement.spacedBy(2.dp),
@@ -540,13 +529,13 @@ fun UsageScreen(
                                     )
                                 }
                         }
-                        // 紧凑色块图例
+                        // 紧凑色块图例（隐藏低于 1% 的 0% 噪点）
                         FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                             verticalArrangement = Arrangement.spacedBy(6.dp),
                             modifier = Modifier.padding(top = 4.dp),
                         ) {
-                            mergedCategories.take(5).forEach { cat ->
+                            mergedCategories.filter { it.ratio >= 0.005f }.take(5).forEach { cat ->
                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                     Box(
                                         modifier = Modifier
@@ -568,7 +557,7 @@ fun UsageScreen(
             }
         }
 
-        // 24 小时四档热力色阶柱图（可点选查看任意小时明细）
+        // 今日 24 小时分布（毛玻璃）
         if (selectedRange == "today" && localToday != null) {
             item {
                 val hourly = localToday!!.hourlySeconds
@@ -579,9 +568,9 @@ fun UsageScreen(
 
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                    ),
+                    colors = glassCardColors(),
+                    border = glassCardBorder(),
+                    shape = RoundedCornerShape(18.dp),
                 ) {
                     Column(
                         modifier = Modifier.padding(16.dp),
@@ -592,12 +581,12 @@ fun UsageScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Text("24 小时活跃色阶", style = MaterialTheme.typography.titleMedium)
+                            Text("今日 24 小时分布", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                             IntensityLegend()
                         }
 
                         Surface(
-                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f),
                             shape = RoundedCornerShape(10.dp),
                         ) {
                             Row(
@@ -608,18 +597,18 @@ fun UsageScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Text(
-                                    "%02d:00 – %02d:59".format(inspectedHour, inspectedHour),
+                                    "%02d:00–%02d:59".format(inspectedHour, inspectedHour),
                                     style = MaterialTheme.typography.labelMedium,
                                     fontWeight = FontWeight.Medium,
                                 )
                                 Text(
                                     if (selectedHour == null && inspectedSec > 0L) {
-                                        "今日峰值 · ${formatDuration(inspectedSec)}"
+                                        "峰值 ${formatDuration(inspectedSec)}"
                                     } else {
                                         formatDuration(inspectedSec)
                                     },
                                     style = MaterialTheme.typography.labelMedium,
-                                    color = hourIntensityColor(inspectedSec, MaterialTheme.colorScheme.onSurfaceVariant),
+                                    color = MaterialTheme.colorScheme.primary,
                                     fontWeight = FontWeight.SemiBold,
                                 )
                             }
@@ -684,13 +673,13 @@ fun UsageScreen(
             }
         }
 
-        // 分类占比（专属色系）
+        // 分类占比（毛玻璃）
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                ),
+                colors = glassCardColors(),
+                border = glassCardBorder(),
+                shape = RoundedCornerShape(18.dp),
             ) {
                 Column(
                     modifier = Modifier.padding(16.dp),
@@ -701,7 +690,7 @@ fun UsageScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text("分类占比", style = MaterialTheme.typography.titleMedium)
+                        Text("分类占比", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                         TextButton(onClick = onOpenAppRules) {
                             Text("调整分类")
                         }
@@ -731,7 +720,7 @@ fun UsageScreen(
                                         Text(cat.label, style = MaterialTheme.typography.bodyMedium)
                                     }
                                     Text(
-                                        "${formatDuration(cat.seconds)} · ${"%.0f%%".format(cat.ratio * 100f)}",
+                                        "${formatDuration(cat.seconds)}  ${"%.0f%%".format(cat.ratio * 100f)}",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
@@ -752,19 +741,19 @@ fun UsageScreen(
             }
         }
 
-        // Top 应用
+        // 应用明细
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                ),
+                colors = glassCardColors(),
+                border = glassCardBorder(),
+                shape = RoundedCornerShape(18.dp),
             ) {
                 Column(
                     modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    Text("应用排行（Top 15）", style = MaterialTheme.typography.titleMedium)
+                    Text("应用明细", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                     if (mergedApps.isEmpty()) {
                         Text(
                             "暂无应用记录",
@@ -863,9 +852,9 @@ fun UsageScreen(
             val heatPalette = atmosphere.heat
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(
-                    containerColor = atmosphere.canvasGlass,
-                ),
+                colors = glassCardColors(),
+                border = glassCardBorder(),
+                shape = RoundedCornerShape(18.dp),
             ) {
                 Column(
                     modifier = Modifier.padding(16.dp),
@@ -926,9 +915,9 @@ fun UsageScreen(
                 val maxDay = mergedWeekDays.maxOfOrNull { it.totalSeconds }?.coerceAtLeast(60L) ?: 60L
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                    ),
+                    colors = glassCardColors(),
+                    border = glassCardBorder(),
+                    shape = RoundedCornerShape(18.dp),
                 ) {
                     Column(
                         modifier = Modifier.padding(16.dp),
@@ -939,7 +928,7 @@ fun UsageScreen(
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Text("近 7 天活跃趋势", style = MaterialTheme.typography.titleMedium)
+                            Text("近 7 天趋势", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                             IntensityLegend()
                         }
                         mergedWeekDays.forEach { day ->
@@ -985,15 +974,15 @@ fun UsageScreen(
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                    ),
+                    colors = glassCardColors(),
+                    border = glassCardBorder(),
+                    shape = RoundedCornerShape(18.dp),
                 ) {
                     Column(
                         modifier = Modifier.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Text("多设备明细", style = MaterialTheme.typography.titleMedium)
+                        Text("多设备明细", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                         deviceRows.forEachIndexed { idx, row ->
                             if (idx > 0) HorizontalDivider()
                             Row(
@@ -1004,7 +993,7 @@ fun UsageScreen(
                                 Column {
                                     Text(row.name, style = MaterialTheme.typography.bodyMedium)
                                     Text(
-                                        "${row.typeLabel} · ${row.hint}",
+                                        "${row.typeLabel}  ${row.hint}",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
@@ -1017,21 +1006,21 @@ fun UsageScreen(
             }
         }
 
-        // 个人同步码（Sync Key）设置卡片
+        // 跨设备同步设置卡片
         item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                ),
+                colors = glassCardColors(),
+                border = glassCardBorder(),
+                shape = RoundedCornerShape(18.dp),
             ) {
                 Column(
                     modifier = Modifier.padding(16.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    Text("个人同步码（Sync Key）", style = MaterialTheme.typography.titleMedium)
+                    Text("跨设备同步", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                     Text(
-                        "在 Windows 和 Android 端填入同一个同步码，即可跨设备合并每日屏幕时间（服务端仅存哈希，不上传详细时间轴）。",
+                        "在电脑与手机填入同一个同步码，即可合并每日统计（仅上传每日分类摘要）。",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -1040,7 +1029,7 @@ fun UsageScreen(
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text("同步每日摘要到服务端", style = MaterialTheme.typography.bodyMedium)
+                        Text("自动同步每日统计", style = MaterialTheme.typography.bodyMedium)
                         Switch(
                             checked = syncUsageEnabled,
                             onCheckedChange = {
@@ -1142,7 +1131,7 @@ fun UsageScreen(
                                     syncKeyInput = ""
                                     boundSyncKey = ""
                                     remoteEntries = emptyList()
-                                    syncStatus = "已解绑同步码（纯本地模式）"
+                                    syncStatus = "已解绑同步码"
                                 },
                             ) {
                                 Text("解绑")

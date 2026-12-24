@@ -56,6 +56,8 @@ import com.ninemroom.app.NineRoomApplication
 import com.ninemroom.app.data.RoomMember
 import com.ninemroom.app.feature.room.MemberDetail
 import com.ninemroom.app.ui.MemberAvatar
+import com.ninemroom.app.ui.glassCardBorder
+import com.ninemroom.app.ui.glassCardColors
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -143,9 +145,8 @@ private fun RoomHeaderCard(
     onCopyRoomCode: () -> Unit,
 ) {
     Card(
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.primaryContainer,
-        ),
+        colors = glassCardColors(),
+        border = glassCardBorder(),
         shape = MaterialTheme.shapes.extraLarge,
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -155,13 +156,13 @@ private fun RoomHeaderCard(
                     Text(
                         roomName,
                         style = MaterialTheme.typography.headlineSmall,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        color = MaterialTheme.colorScheme.onSurface,
                         modifier = Modifier.clickable(onClick = onCopyRoomCode),
                     )
                     Text(
-                        "点击房间名复制房间码",
+                        "点击复制房间码",
                         style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.72f),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = 4.dp),
                     )
                 }
@@ -178,7 +179,7 @@ private fun RoomHeaderCard(
                 )
             }
 
-            Spacer(Modifier.height(18.dp))
+            Spacer(Modifier.height(16.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Surface(
                     shape = CircleShape,
@@ -187,9 +188,9 @@ private fun RoomHeaderCard(
                 ) {}
                 Spacer(Modifier.width(7.dp))
                 Text(
-                    if (onlineCount == 0) "等待成员同步" else "$onlineCount 人在线 · 同步正常",
+                    if (onlineCount == 0) "等待成员同步" else "$onlineCount 人在线",
                     style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                    color = MaterialTheme.colorScheme.onSurface,
                 )
             }
         }
@@ -256,10 +257,8 @@ private fun MyStatusCard(
         ?: "已进入房间，等待状态同步…"
 
     Card(
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        ),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
+        colors = glassCardColors(),
+        border = glassCardBorder(),
         shape = RoundedCornerShape(20.dp),
         modifier = Modifier.fillMaxWidth(),
     ) {
@@ -351,10 +350,8 @@ private fun QuickActions(onTimerChanged: () -> Unit) {
     val phaseLabel = if (state.isBreak) "休息" else "专注"
 
     Card(
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        ),
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
+        colors = glassCardColors(),
+        border = glassCardBorder(),
         shape = RoundedCornerShape(20.dp),
         modifier = Modifier.fillMaxWidth(),
     ) {

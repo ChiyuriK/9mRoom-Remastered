@@ -862,7 +862,7 @@ public sealed class DisciplineViewModel : ObservableObject, IDisposable
         {
             HasPendingVerdict = false;
             _automation.ResetFocusGuardStreak();
-            ToastRequested?.Invoke("下必为例 · 写入判例", msg, ToastKind.Success);
+            ToastRequested?.Invoke("下必为例 / 写入判例", msg, ToastKind.Success);
         }
     }
 
@@ -1250,7 +1250,7 @@ public sealed class DisciplineViewModel : ObservableObject, IDisposable
                     finally { _applyingRemoteState = false; }
                 });
 
-            SyncStatusText = $"已同步 · {DateTime.Now:HH:mm}";
+            SyncStatusText = $"已同步  {DateTime.Now:HH:mm}";
             SyncStatusToolTip = $"上次自动双向同步时间：{DateTime.Now:HH:mm:ss}";
             if (!silent)
             {
@@ -1357,7 +1357,7 @@ public sealed class DisciplineViewModel : ObservableObject, IDisposable
                     detail,
                     $"专注期间允许临时使用 {violation.AppName}",
                     violation.AppId);
-                SystemNotificationRequested?.Invoke("CTDP 专注监考 · 下必为例", $"{violation.ChainName}：{detail}");
+                SystemNotificationRequested?.Invoke("CTDP 专注监考", $"{violation.ChainName}：{detail}");
                 ToastRequested?.Invoke("触发专注监考", $"{detail}，请前往「自律」页完成二元裁决。", ToastKind.Warning);
             }
         }
@@ -1444,7 +1444,7 @@ public sealed class DisciplineViewModel : ObservableObject, IDisposable
                 _ => "未开启监考"
             };
             var bookingSummary = chain.BookingEnabled
-                ? $"预约：{chain.BookingSignal}（{chain.BookingDelayMinutes}m · 辅助链 #{chain.AuxNodeCount}）"
+                ? $"预约：{chain.BookingSignal}（{chain.BookingDelayMinutes}m  辅助链 #{chain.AuxNodeCount}）"
                 : "直接启动（无预约辅助链）";
 
             var accent = chain.Role switch
@@ -1463,7 +1463,7 @@ public sealed class DisciplineViewModel : ObservableObject, IDisposable
                 roleLabel,
                 string.IsNullOrWhiteSpace(chain.SacredSeat) ? "未设置神圣座位仪式" : $"神圣座位：{chain.SacredSeat}",
                 DisciplinePresets.FormatHierarchy(chain.NodeCount),
-                $"单次 {chain.DurationMinutes} 分钟 · 最高 #{chain.BestNodeCount} · 判例 {chain.Precedents.Count} 条",
+                $"单次 {chain.DurationMinutes} 分钟  最高 #{chain.BestNodeCount}  判例 {chain.Precedents.Count} 条",
                 guardSummary,
                 bookingSummary,
                 chain.NodeCount,
@@ -1515,12 +1515,12 @@ public sealed class DisciplineViewModel : ObservableObject, IDisposable
         IsActiveProbe = session.Phase == "probe";
         IsActiveFocus = session.Phase == "focus";
 
-        ActiveTitle = $"{chain.Name} · {DisciplinePresets.FormatHierarchy(chain.NodeCount)}";
+        ActiveTitle = $"{chain.Name}  {DisciplinePresets.FormatHierarchy(chain.NodeCount)}";
         ActivePhaseBadge = session.Phase switch
         {
-            "booking" => $"预约缓冲中 · 触发信号：{chain.BookingSignal}",
+            "booking" => $"预约缓冲中  触发信号：{chain.BookingSignal}",
             "probe" => "侦查试探中（顺手可转正，随时可结束且不计断链）",
-            _ => $"{chain.UnitType} · 专注进行中"
+            _ => $"{chain.UnitType}  专注进行中"
         };
         ActiveSacredSeat = string.IsNullOrWhiteSpace(chain.SacredSeat) ? "专注当前节点，守住神圣座位" : $"神圣座位：{chain.SacredSeat}";
 
@@ -1606,7 +1606,7 @@ public sealed class DisciplineViewModel : ObservableObject, IDisposable
                 new Thickness(row.Depth * 22, 0, 0, 10),
                 BrushFromHex(n.ColorHex),
                 $"已稳态 {n.ConsecutiveDays} 天",
-                $"内化 Lv.{row.InternalizationLevel} · 累计 {row.InternalizationDays} 天",
+                $"内化 Lv.{row.InternalizationLevel}  累计 {row.InternalizationDays} 天",
                 row.DescendantCount > 0 ? $"连坐风险：{row.DescendantCount} 个子节点" : string.Empty,
                 row.DescendantCount > 0,
                 eval?.Summary ?? "手动国策",
@@ -1915,7 +1915,7 @@ public sealed class DisciplineViewModel : ObservableObject, IDisposable
                 BrushFromHex(willPrune ? "#DC2626" : dotHex),
                 statusText,
                 $"稳态 {n.ConsecutiveDays}d",
-                $"内化 Lv.{row.InternalizationLevel} · {row.InternalizationDays}天",
+                $"内化 Lv.{row.InternalizationLevel}  {row.InternalizationDays}天",
                 internPct,
                 row.DescendantCount > 0 ? $"连坐 {row.DescendantCount}" : string.Empty,
                 row.DescendantCount > 0,

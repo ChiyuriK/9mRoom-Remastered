@@ -95,7 +95,11 @@ import com.ninemroom.app.data.ThemeMode
 import com.ninemroom.app.data.ThemePreset
 import com.ninemroom.app.data.UpdateChecker
 import com.ninemroom.app.data.UpdateInfo
+import com.ninemroom.app.ui.CleanSlider
 import com.ninemroom.app.ui.InAppUpdateDialog
+import com.ninemroom.app.ui.glassCardBorder
+import com.ninemroom.app.ui.glassCardColors
+import com.ninemroom.app.ui.theme.LocalPresetAtmosphere
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -117,6 +121,7 @@ fun SettingsScreen(
     onBackgroundImageChanged: (String) -> Unit = {},
     onBackgroundOpacityChanged: (Float) -> Unit = {},
     onBackgroundBlurChanged: (Int) -> Unit = {},
+    onOpenAppearance: () -> Unit = {},
     onOpenAppRules: () -> Unit,
     onOpenUsageStats: () -> Unit,
     serverUrl: String,
@@ -174,7 +179,6 @@ fun SettingsScreen(
     var showMediaPicker by remember { mutableStateOf(false) }
     var showThemeDialog by remember { mutableStateOf(false) }
     var showLicenses by remember { mutableStateOf(false) }
-    var showAppearanceSubPage by rememberSaveable { mutableStateOf(false) }
     var friendRoomName by rememberSaveable { mutableStateOf("") }
     var pairingInput by rememberSaveable { mutableStateOf("") }
     var quickStatusMessage by remember { mutableStateOf("") }
@@ -191,220 +195,6 @@ fun SettingsScreen(
         runCatching {
             context.packageManager.getPackageInfo(context.packageName, 0).versionName
         }.getOrNull().orEmpty().ifBlank { "1.0.0" }
-    }
-
-    if (showAppearanceSubPage) {
-        val wallpaperPicker = rememberLauncherForActivityResult(
-            ActivityResultContracts.GetContent(),
-        ) { uri: Uri? ->
-            if (uri != null) {
-                scope.launch {
-                    val savedPath = withContext(Dispatchers.IO) {
-                        saveWallpaperFromUri(context, uri, backgroundImagePath)
-                    }
-                    if (!savedPath.isNullOrBlank()) {
-                        onBackgroundImageChanged(savedPath)
-                    }
-                }
-            }
-        }
-        LazyColumn(
-            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            item {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    IconButton(onClick = { showAppearanceSubPage = false }) {
-                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "返回")
-                    }
-                    Text("外观、主题与壁纸", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-                }
-            }
-            item {
-                SettingsCard("主界面配色预设", Icons.Outlined.ColorLens) {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        ThemePreset.entries.chunked(2).forEach { pair ->
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                pair.forEach { preset ->
-                                    val selected = !dynamicColor && themePreset == preset
-                                    Surface(
-                                        shape = RoundedCornerShape(14.dp),
-                                        color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer,
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .border(
-                                                width = if (selected) 1.5.dp else 1.dp,
-                                                color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
-                                                shape = RoundedCornerShape(14.dp),
-                                            )
-                                            .clip(RoundedCornerShape(14.dp))
-                                            .clickable { onThemePresetChange(preset) },
-                                    ) {
-                                        Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                                            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                                                Box(Modifier.size(14.dp).clip(CircleShape).background(Color(preset.lightBg)).border(0.8.dp, Color(0x33000000), CircleShape))
-                                                Box(Modifier.size(14.dp).clip(CircleShape).background(Color(preset.lightAccent)))
-                                                Box(Modifier.size(14.dp).clip(CircleShape).background(Color(preset.darkAccent)))
-                                                Box(Modifier.size(14.dp).clip(CircleShape).background(Color(preset.darkBg)).border(0.8.dp, Color(0x44FFFFFF), CircleShape))
-                                            }
-                                            Text(preset.label, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                                            Text(preset.subtitle, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    SettingSwitch(
-                        title = "系统动态取色（Material You）",
-                        description = "Android 12+ 开启后跟随壁纸取色",
-                        checked = dynamicColor,
-                        onCheckedChange = onDynamicColorChange,
-                    )
-                }
-            }
-            item {
-                SettingsCard("国策树与全屏专注风格", Icons.Outlined.ColorLens) {
-                    Text("RSIP 国策树独立主题", style = MaterialTheme.typography.bodyLarge)
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                        modifier = Modifier.padding(top = 6.dp, bottom = 8.dp),
-                    ) {
-                        listOf(
-                            "parchment" to "维多利亚羊皮",
-                            "tactical" to "战术黑金",
-                            "blueprint" to "工程蓝图",
-                            "emerald" to "战术翠绿",
-                        ).forEach { (key, label) ->
-                            FilterChip(
-                                selected = rsipTheme == key,
-                                onClick = {
-                                    rsipTheme = key
-                                    appSettings.rsipTheme = key
-                                },
-                                label = { Text(label) },
-                            )
-                        }
-                    }
-                    HorizontalDivider(modifier = Modifier.padding(vertical = 6.dp))
-                    Text("全屏专注背景预设", style = MaterialTheme.typography.bodyLarge)
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(6.dp),
-                        modifier = Modifier.padding(top = 6.dp),
-                    ) {
-                        listOf(
-                            "twilight" to "暮樱晚霞",
-                            "starlight" to "深夜星海",
-                            "wallpaper" to "跟随主壁纸",
-                            "minimal" to "极简暗幕",
-                        ).forEach { (key, label) ->
-                            FilterChip(
-                                selected = immersiveBgMode == key,
-                                onClick = {
-                                    immersiveBgMode = key
-                                    appSettings.immersiveBgMode = key
-                                },
-                                label = { Text(label) },
-                            )
-                        }
-                    }
-                }
-            }
-            item {
-                SettingsCard("程序图标与背景壁纸", Icons.Outlined.ColorLens) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        AppIconVariant.entries.forEach { variant ->
-                            val selected = currentIcon == variant
-                            val drawableRes = if (variant == AppIconVariant.MIYU) R.drawable.icon_preview_miyu else R.drawable.icon_preview_standard
-                            Surface(
-                                shape = RoundedCornerShape(14.dp),
-                                color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer,
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .border(
-                                        width = if (selected) 1.5.dp else 1.dp,
-                                        color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
-                                        shape = RoundedCornerShape(14.dp),
-                                    )
-                                    .clip(RoundedCornerShape(14.dp))
-                                    .clickable {
-                                        if (currentIcon != variant) {
-                                            currentIcon = variant
-                                            appSettings.appIcon = variant
-                                            AppIconSwitcher.apply(context, variant)
-                                            onAppIconChanged(variant)
-                                        }
-                                    },
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(10.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                ) {
-                                    Image(
-                                        painter = painterResource(drawableRes),
-                                        contentDescription = variant.label,
-                                        modifier = Modifier.size(38.dp).clip(RoundedCornerShape(10.dp)),
-                                    )
-                                    Column {
-                                        Text(variant.label, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                                        Text(variant.subtitle, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    HorizontalDivider(modifier = Modifier.padding(vertical = 10.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = { wallpaperPicker.launch("image/*") }) {
-                            Text(if (backgroundImagePath.isBlank()) "选择背景图" else "更换背景图")
-                        }
-                        if (backgroundImagePath.isNotBlank()) {
-                            TextButton(
-                                onClick = {
-                                    val old = backgroundImagePath
-                                    onBackgroundImageChanged("")
-                                    scope.launch(Dispatchers.IO) { runCatching { java.io.File(old).delete() } }
-                                },
-                            ) { Text("清除") }
-                        }
-                    }
-                    if (backgroundImagePath.isNotBlank()) {
-                        SettingSlider(
-                            title = "背景显示浓度",
-                            valueText = "${(backgroundOpacity * 100).roundToInt()}%",
-                            value = backgroundOpacity,
-                            valueRange = 0.05f..0.75f,
-                            steps = 13,
-                            onValueChange = { onBackgroundOpacityChanged(((it * 20f).roundToInt() / 20f).coerceIn(0.05f, 0.75f)) },
-                        )
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                            SettingSlider(
-                                title = "背景模糊度",
-                                valueText = "$backgroundBlur dp",
-                                value = backgroundBlur.toFloat(),
-                                valueRange = 0f..24f,
-                                steps = 11,
-                                onValueChange = { onBackgroundBlurChanged(((it / 2f).roundToInt() * 2).coerceIn(0, 24)) },
-                            )
-                        }
-                    }
-                }
-            }
-            item { Spacer(Modifier.height(64.dp)) }
-        }
-        return
     }
 
     LazyColumn(
@@ -576,8 +366,8 @@ fun SettingsScreen(
                 HorizontalDivider(modifier = Modifier.padding(vertical = 6.dp))
                 SettingAction(
                     title = "主题、国策树、图标与壁纸",
-                    description = "${if (dynamicColor) "系统动态取色" else themePreset.label} · 国策 $rsipLabel · ${currentIcon.label}",
-                    onClick = { showAppearanceSubPage = true },
+                    description = "${if (dynamicColor) "系统动态取色" else themePreset.label} / 国策 $rsipLabel / ${currentIcon.label}",
+                    onClick = onOpenAppearance,
                 )
             }
         }
@@ -1048,6 +838,236 @@ private data class MediaAppOption(
     val packageName: String,
 )
 
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun AppearanceSettingsScreen(
+    dynamicColor: Boolean,
+    themePreset: ThemePreset,
+    onThemePresetChange: (ThemePreset) -> Unit,
+    onDynamicColorChange: (Boolean) -> Unit,
+    onAppIconChanged: (AppIconVariant) -> Unit = {},
+    backgroundImagePath: String = "",
+    backgroundOpacity: Float = 0.24f,
+    backgroundBlur: Int = 8,
+    onBackgroundImageChanged: (String) -> Unit = {},
+    onBackgroundOpacityChanged: (Float) -> Unit = {},
+    onBackgroundBlurChanged: (Int) -> Unit = {},
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val appSettings = remember { AppSettings(context) }
+    var currentIcon by remember { mutableStateOf(AppIconSwitcher.current(context)) }
+    var rsipTheme by remember { mutableStateOf(appSettings.rsipTheme) }
+    var immersiveBgMode by remember { mutableStateOf(appSettings.immersiveBgMode) }
+
+    val wallpaperPicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.GetContent(),
+    ) { uri: Uri? ->
+        if (uri != null) {
+            scope.launch {
+                val savedPath = withContext(Dispatchers.IO) {
+                    saveWallpaperFromUri(context, uri, backgroundImagePath)
+                }
+                if (!savedPath.isNullOrBlank()) {
+                    onBackgroundImageChanged(savedPath)
+                }
+            }
+        }
+    }
+
+    LazyColumn(
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        item {
+            SettingsCard("主界面配色预设", Icons.Outlined.ColorLens) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    ThemePreset.entries.chunked(2).forEach { pair ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            pair.forEach { preset ->
+                                val selected = !dynamicColor && themePreset == preset
+                                Surface(
+                                    shape = RoundedCornerShape(14.dp),
+                                    color = if (selected) {
+                                        MaterialTheme.colorScheme.primaryContainer
+                                    } else {
+                                        LocalPresetAtmosphere.current.canvasGlass
+                                    },
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .border(
+                                            width = if (selected) 1.5.dp else 1.dp,
+                                            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                                            shape = RoundedCornerShape(14.dp),
+                                        )
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .clickable { onThemePresetChange(preset) },
+                                ) {
+                                    Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                                        Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                                            Box(Modifier.size(14.dp).clip(CircleShape).background(Color(preset.lightBg)).border(0.8.dp, Color(0x33000000), CircleShape))
+                                            Box(Modifier.size(14.dp).clip(CircleShape).background(Color(preset.lightAccent)))
+                                            Box(Modifier.size(14.dp).clip(CircleShape).background(Color(preset.darkAccent)))
+                                            Box(Modifier.size(14.dp).clip(CircleShape).background(Color(preset.darkBg)).border(0.8.dp, Color(0x44FFFFFF), CircleShape))
+                                        }
+                                        Text(preset.label, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                                        Text(preset.subtitle, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                SettingSwitch(
+                    title = "系统动态取色（Material You）",
+                    description = "Android 12+ 开启后跟随壁纸取色",
+                    checked = dynamicColor,
+                    onCheckedChange = onDynamicColorChange,
+                )
+            }
+        }
+        item {
+            SettingsCard("国策树与全屏专注风格", Icons.Outlined.ColorLens) {
+                Text("RSIP 国策树独立主题", style = MaterialTheme.typography.bodyLarge)
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.padding(top = 6.dp, bottom = 8.dp),
+                ) {
+                    listOf(
+                        "parchment" to "维多利亚羊皮",
+                        "tactical" to "战术黑金",
+                        "blueprint" to "工程蓝图",
+                        "emerald" to "战术翠绿",
+                    ).forEach { (key, label) ->
+                        FilterChip(
+                            selected = rsipTheme == key,
+                            onClick = {
+                                rsipTheme = key
+                                appSettings.rsipTheme = key
+                            },
+                            label = { Text(label) },
+                        )
+                    }
+                }
+                HorizontalDivider(modifier = Modifier.padding(vertical = 6.dp))
+                Text("全屏专注背景预设", style = MaterialTheme.typography.bodyLarge)
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.padding(top = 6.dp),
+                ) {
+                    listOf(
+                        "twilight" to "暮樱晚霞",
+                        "starlight" to "深夜星海",
+                        "wallpaper" to "跟随主壁纸",
+                        "minimal" to "极简暗幕",
+                    ).forEach { (key, label) ->
+                        FilterChip(
+                            selected = immersiveBgMode == key,
+                            onClick = {
+                                immersiveBgMode = key
+                                appSettings.immersiveBgMode = key
+                            },
+                            label = { Text(label) },
+                        )
+                    }
+                }
+            }
+        }
+        item {
+            SettingsCard("程序图标与背景壁纸", Icons.Outlined.ColorLens) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    AppIconVariant.entries.forEach { variant ->
+                        val selected = currentIcon == variant
+                        val drawableRes = if (variant == AppIconVariant.MIYU) R.drawable.icon_preview_miyu else R.drawable.icon_preview_standard
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = if (selected) {
+                                MaterialTheme.colorScheme.primaryContainer
+                            } else {
+                                LocalPresetAtmosphere.current.canvasGlass
+                            },
+                            modifier = Modifier
+                                .weight(1f)
+                                .border(
+                                    width = if (selected) 1.5.dp else 1.dp,
+                                    color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant,
+                                    shape = RoundedCornerShape(14.dp),
+                                )
+                                .clip(RoundedCornerShape(14.dp))
+                                .clickable {
+                                    if (currentIcon != variant) {
+                                        currentIcon = variant
+                                        appSettings.appIcon = variant
+                                        AppIconSwitcher.apply(context, variant)
+                                        onAppIconChanged(variant)
+                                    }
+                                },
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                Image(
+                                    painter = painterResource(drawableRes),
+                                    contentDescription = variant.label,
+                                    modifier = Modifier.size(38.dp).clip(RoundedCornerShape(10.dp)),
+                                )
+                                Column {
+                                    Text(variant.label, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                                    Text(variant.subtitle, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
+                        }
+                    }
+                }
+                HorizontalDivider(modifier = Modifier.padding(vertical = 10.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(onClick = { wallpaperPicker.launch("image/*") }) {
+                        Text(if (backgroundImagePath.isBlank()) "选择背景图" else "更换背景图")
+                    }
+                    if (backgroundImagePath.isNotBlank()) {
+                        TextButton(
+                            onClick = {
+                                val old = backgroundImagePath
+                                onBackgroundImageChanged("")
+                                scope.launch(Dispatchers.IO) { runCatching { java.io.File(old).delete() } }
+                            },
+                        ) { Text("清除") }
+                    }
+                }
+                if (backgroundImagePath.isNotBlank()) {
+                    SettingSlider(
+                        title = "背景显示浓度",
+                        valueText = "${(backgroundOpacity * 100).roundToInt()}%",
+                        value = backgroundOpacity,
+                        valueRange = 0.05f..0.75f,
+                        onValueChange = { onBackgroundOpacityChanged(((it * 20f).roundToInt() / 20f).coerceIn(0.05f, 0.75f)) },
+                    )
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                        SettingSlider(
+                            title = "背景模糊度",
+                            valueText = "$backgroundBlur dp",
+                            value = backgroundBlur.toFloat(),
+                            valueRange = 0f..24f,
+                            onValueChange = { onBackgroundBlurChanged(((it / 2f).roundToInt() * 2).coerceIn(0, 24)) },
+                        )
+                    }
+                }
+            }
+        }
+        item { Spacer(Modifier.height(32.dp)) }
+    }
+}
+
 @Composable
 private fun SettingsCard(
     title: String,
@@ -1055,12 +1075,9 @@ private fun SettingsCard(
     content: @Composable () -> Unit,
 ) {
     Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        colors = glassCardColors(),
         shape = RoundedCornerShape(20.dp),
-        border = androidx.compose.foundation.BorderStroke(
-            width = 1.dp,
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
-        ),
+        border = glassCardBorder(),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(Modifier.padding(18.dp)) {
@@ -1169,11 +1186,10 @@ private fun SettingSlider(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        Slider(
+        CleanSlider(
             value = value,
             onValueChange = onValueChange,
             valueRange = valueRange,
-            steps = steps,
         )
     }
 }

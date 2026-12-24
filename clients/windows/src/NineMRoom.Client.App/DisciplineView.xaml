@@ -548,9 +548,9 @@
                   <TextBlock Style="{StaticResource ValueText}" VerticalAlignment="Center" Margin="0,0,16,0">
                     <Run Text="生效国策 " Foreground="{DynamicResource BrushOnSurfaceVariant}" />
                     <Run Text="{Binding RsipActiveCount, Mode=OneWay}" FontWeight="Bold" />
-                    <Run Text="  ·  树深 " Foreground="{DynamicResource BrushOnSurfaceVariant}" />
+                    <Run Text="   树深 " Foreground="{DynamicResource BrushOnSurfaceVariant}" />
                     <Run Text="{Binding RsipMaxDepth, Mode=OneWay}" FontWeight="Bold" />
-                    <Run Text="  ·  稳态 " Foreground="{DynamicResource BrushOnSurfaceVariant}" />
+                    <Run Text="   稳态 " Foreground="{DynamicResource BrushOnSurfaceVariant}" />
                     <Run Text="{Binding RsipStableDays, Mode=OneWay}" FontWeight="Bold" />
                     <Run Text=" 天" Foreground="{DynamicResource BrushOnSurfaceVariant}" />
                   </TextBlock>
@@ -574,7 +574,10 @@
                       <TextBlock Text="今日结算" VerticalAlignment="Center" />
                     </StackPanel>
                   </controls:M3Button>
-                  <controls:M3Button Style="{StaticResource M3FilledButton}" Click="NewNode_Click">
+                  <controls:M3Button Style="{StaticResource M3FilledButton}"
+                                     IsEnabled="{Binding RsipCanAddToday}"
+                                     ToolTip="{Binding RsipDailyLimitHint}"
+                                     Click="NewNode_Click">
                     <StackPanel Orientation="Horizontal">
                       <materialDesign:PackIcon Kind="Plus" Width="16" Height="16" VerticalAlignment="Center" Margin="0,0,4,0" />
                       <TextBlock Text="新增国策" VerticalAlignment="Center" />
@@ -582,6 +585,20 @@
                   </controls:M3Button>
                 </StackPanel>
               </Grid>
+
+              <TextBlock Text="今日已新增 1 条国策（已开启每日限增 1 项，明日可继续新增）"
+                         FontSize="13.5" Foreground="{DynamicResource BrushPrimary}" Margin="0,8,0,0">
+                <TextBlock.Style>
+                  <Style TargetType="TextBlock">
+                    <Setter Property="Visibility" Value="Collapsed" />
+                    <Style.Triggers>
+                      <DataTrigger Binding="{Binding RsipCanAddToday}" Value="False">
+                        <Setter Property="Visibility" Value="Visible" />
+                      </DataTrigger>
+                    </Style.Triggers>
+                  </Style>
+                </TextBlock.Style>
+              </TextBlock>
 
               <TextBox Style="{StaticResource M3TextBox}" Margin="0,10,0,0"
                        Visibility="{Binding WatertightActive, Converter={StaticResource BoolToVisibility}}"
@@ -956,6 +973,7 @@
                                     <TextBlock Text="{Binding DaysBadge}" FontSize="11" Foreground="{Binding MutedBrush}" VerticalAlignment="Center" Margin="0,0,6,0" />
                                     <Button Width="20" Height="20" Padding="0"
                                             Tag="{Binding Id}" Click="AddChildNode_Click"
+                                            IsEnabled="{Binding DataContext.RsipCanAddToday, RelativeSource={RelativeSource AncestorType=UserControl}}"
                                             ToolTip="在此国策下方扩展子节点"
                                             Background="#248899AA" Foreground="{Binding TitleBrush}" BorderThickness="0" Cursor="Hand">
                                       <materialDesign:PackIcon Kind="Plus" Width="13" Height="13" />
@@ -1020,7 +1038,9 @@
                     <TextBlock Text="{Binding Description}" Style="{StaticResource ItemSupporting}" Margin="0,4,0,0" TextWrapping="Wrap" />
                   </StackPanel>
                   <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                    <controls:M3Button Style="{StaticResource M3FilledButton}" Tag="{Binding Id}" Margin="0,0,6,0" Click="AddChildNode_Click">
+                    <controls:M3Button Style="{StaticResource M3FilledButton}" Tag="{Binding Id}" Margin="0,0,6,0"
+                                       IsEnabled="{Binding DataContext.RsipCanAddToday, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                       Click="AddChildNode_Click">
                       <StackPanel Orientation="Horizontal">
                         <materialDesign:PackIcon Kind="Plus" Width="15" Height="15" VerticalAlignment="Center" Margin="0,0,4,0" />
                         <TextBlock Text="子国策" VerticalAlignment="Center" />
@@ -1064,7 +1084,9 @@
                         <TextBlock Text="{Binding Description}" Style="{StaticResource ItemSupporting}" Margin="0,4,0,0" TextWrapping="Wrap" />
                       </StackPanel>
                       <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                        <controls:M3Button Style="{StaticResource M3FilledTonalButton}" Content="+ 子国策" Tag="{Binding Id}" Margin="0,0,6,0" Click="AddChildNode_Click" />
+                        <controls:M3Button Style="{StaticResource M3FilledTonalButton}" Content="+ 子国策" Tag="{Binding Id}" Margin="0,0,6,0"
+                                           IsEnabled="{Binding DataContext.RsipCanAddToday, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                           Click="AddChildNode_Click" />
                         <controls:M3Button Style="{StaticResource M3OutlinedButton}" Content="编辑" Tag="{Binding Id}" Margin="0,0,6,0" Click="EditNode_Click" />
                         <controls:M3Button Style="{StaticResource M3TextButtonNeutral}" Content="记录违约" Tag="{Binding Id}" Click="PruneNode_Click" />
                       </StackPanel>

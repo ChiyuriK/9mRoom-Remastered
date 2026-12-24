@@ -58,6 +58,9 @@ import com.ninemroom.app.data.RoomMember
 import com.ninemroom.app.data.chatTime
 import com.ninemroom.app.ui.adaptiveImePadding
 import com.ninemroom.app.ui.MemberAvatar
+import com.ninemroom.app.ui.glassCardBorder
+import com.ninemroom.app.ui.glassCardColors
+import com.ninemroom.app.ui.theme.LocalPresetAtmosphere
 import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -95,13 +98,21 @@ fun RoomScreen(
 
         TabRow(
             selectedTabIndex = tab,
-            containerColor = MaterialTheme.colorScheme.background,
+            containerColor = LocalPresetAtmosphere.current.railGlass,
+            contentColor = MaterialTheme.colorScheme.onSurface,
         ) {
             listOf("成员", "日志", "聊天").forEachIndexed { index, label ->
                 Tab(
                     selected = tab == index,
                     onClick = { tab = index },
-                    text = { Text(label) },
+                    selectedContentColor = MaterialTheme.colorScheme.onSurface,
+                    unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    text = {
+                        Text(
+                            label,
+                            fontWeight = if (tab == index) FontWeight.SemiBold else FontWeight.Normal,
+                        )
+                    },
                 )
             }
         }
@@ -169,7 +180,8 @@ private fun MemberList(
         items(members, key = { it.id }) { member ->
             Card(
                 onClick = { onMemberClick(member) },
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+                colors = glassCardColors(),
+                border = glassCardBorder(),
                 shape = MaterialTheme.shapes.large,
                 modifier = Modifier.fillMaxWidth(),
             ) {
@@ -185,17 +197,26 @@ private fun MemberList(
                     Column(
                         Modifier
                             .weight(1f)
-                            .padding(start = 12.dp),
+                            .padding(start = 12.dp, end = 8.dp),
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
                             Text(
                                 if (member.id == selfId) "${member.name}（我）" else member.name,
                                 style = MaterialTheme.typography.titleMedium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false),
                             )
                             Text(
-                                "  ${member.deviceLabel}",
+                                member.deviceLabel,
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                softWrap = false,
                             )
                         }
                         Text(

@@ -33,6 +33,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.Apps
 import androidx.compose.material.icons.outlined.Checklist
@@ -47,6 +48,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -58,6 +60,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -111,6 +114,7 @@ import com.ninemroom.app.feature.discipline.DisciplineScreen
 import com.ninemroom.app.feature.focus.FocusScreen
 import com.ninemroom.app.feature.home.HomeScreen
 import com.ninemroom.app.feature.room.RoomScreen
+import com.ninemroom.app.feature.settings.AppearanceSettingsScreen
 import com.ninemroom.app.feature.settings.SettingsScreen
 import com.ninemroom.app.feature.sync.SyncListScreen
 import com.ninemroom.app.feature.todo.TodoScreen
@@ -130,13 +134,15 @@ enum class Destination(
     Todo("todo", "待办", Icons.Outlined.Checklist),
     Room("room", "房间", Icons.Outlined.People),
     Settings("settings", "设置", Icons.Outlined.Settings),
-    Apps("apps", "应用", Icons.Outlined.Apps),
+    Appearance("appearance", "外观、主题与壁纸", Icons.Outlined.Settings),
+    Apps("apps", "应用与分类", Icons.Outlined.Apps),
     Categories("categories", "分类管理", Icons.Outlined.Apps),
     SyncList("sync-list", "同步列表", Icons.Outlined.Tune),
 }
 
 private val navDestinations = Destination.entries.filter {
     it != Destination.Room &&
+        it != Destination.Appearance &&
         it != Destination.Apps &&
         it != Destination.Categories &&
         it != Destination.SyncList
@@ -346,72 +352,102 @@ fun NineRoomApp(
             )
         }
 
+        val isSubPage = current == Destination.Appearance ||
+            current == Destination.Apps ||
+            current == Destination.Categories ||
+            current == Destination.SyncList
+
         Scaffold(
             topBar = {
                 Column {
                     CenterAlignedTopAppBar(
-                        title = {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Image(
-                                    painter = painterResource(
-                                        if (activeAppIcon == AppIconVariant.MIYU) {
-                                            R.drawable.icon_preview_miyu
-                                        } else {
-                                            R.drawable.icon_preview_standard
-                                        },
-                                    ),
-                                    contentDescription = "9mRoom",
-                                    modifier = Modifier
-                                        .size(26.dp)
-                                        .clip(RoundedCornerShape(7.dp)),
-                                )
-                                Spacer(Modifier.width(8.dp))
-                                Column {
-                                    Text(
-                                        "9mRoom",
-                                        fontWeight = FontWeight.SemiBold,
-                                        fontSize = 16.sp,
-                                        lineHeight = 18.sp,
-                                    )
-                                    Text(
-                                        current.label,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        navigationIcon = {
+                            if (isSubPage) {
+                                IconButton(onClick = { navController.popBackStack() }) {
+                                    Icon(
+                                        Icons.AutoMirrored.Outlined.ArrowBack,
+                                        contentDescription = "返回",
                                     )
                                 }
                             }
                         },
-                        actions = {
-                            val activeCtdp = ctdpState.activeSession
-                            val showMiniTimer = focusTimerState.running || activeCtdp != null
-                            if (showMiniTimer) {
-                                val isBreak = if (focusTimerState.running) {
-                                    focusTimerState.isBreak
-                                } else {
-                                    activeCtdp?.phase == "booking"
-                                }
-                                val timerLabel = if (focusTimerState.running) {
-                                    if (focusTimerState.isBreak) "休息中" else "专注中"
-                                } else {
-                                    if (activeCtdp?.phase == "booking") "预约中" else "专注中"
-                                }
-                                val remSec = if (focusTimerState.running) {
-                                    focusTimerState.remainingSeconds.coerceAtLeast(0)
-                                } else {
-                                    val nowMs = System.currentTimeMillis()
-                                    val targetMs = (activeCtdp?.startedAt ?: nowMs) +
-                                        ((activeCtdp?.durationMinutes ?: 25) * 60_000L)
-                                    (((targetMs - nowMs) / 1000L).coerceAtLeast(0L)).toInt()
-                                }
-                                val timeText = "%02d:%02d".format(remSec / 60, remSec % 60)
-                                MiniTimerPill(
-                                    stateLabel = timerLabel,
-                                    timeText = timeText,
-                                    isBreak = isBreak,
-                                    onClick = { navigate(Destination.Focus) },
+                        title = {
+                            if (isSubPage) {
+                                Text(
+                                    current.label,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 17.sp,
+                                    maxLines = 1,
                                 )
+                            } else {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Image(
+                                        painter = painterResource(
+                                            if (activeAppIcon == AppIconVariant.MIYU) {
+                                                R.drawable.icon_preview_miyu
+                                            } else {
+                                                R.drawable.icon_preview_standard
+                                            },
+                                        ),
+                                        contentDescription = "9mRoom",
+                                        modifier = Modifier
+                                            .size(26.dp)
+                                            .clip(RoundedCornerShape(7.dp)),
+                                    )
+                                    Spacer(Modifier.width(8.dp))
+                                    Column {
+                                        Text(
+                                            "9mRoom",
+                                            fontWeight = FontWeight.SemiBold,
+                                            fontSize = 16.sp,
+                                            lineHeight = 18.sp,
+                                        )
+                                        Text(
+                                            current.label,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                }
                             }
-                            ConnectionPill(state.status, state.onlineCount)
+                        },
+                        actions = {
+                            if (current == Destination.Apps) {
+                                TextButton(onClick = { navController.navigate(Destination.Categories.route) }) {
+                                    Text("管理分类")
+                                }
+                            } else if (!isSubPage) {
+                                val activeCtdp = ctdpState.activeSession
+                                val showMiniTimer = focusTimerState.running || activeCtdp != null
+                                if (showMiniTimer) {
+                                    val isBreak = if (focusTimerState.running) {
+                                        focusTimerState.isBreak
+                                    } else {
+                                        activeCtdp?.phase == "booking"
+                                    }
+                                    val timerLabel = if (focusTimerState.running) {
+                                        if (focusTimerState.isBreak) "休息中" else "专注中"
+                                    } else {
+                                        if (activeCtdp?.phase == "booking") "预约中" else "专注中"
+                                    }
+                                    val remSec = if (focusTimerState.running) {
+                                        focusTimerState.remainingSeconds.coerceAtLeast(0)
+                                    } else {
+                                        val nowMs = System.currentTimeMillis()
+                                        val targetMs = (activeCtdp?.startedAt ?: nowMs) +
+                                            ((activeCtdp?.durationMinutes ?: 25) * 60_000L)
+                                        (((targetMs - nowMs) / 1000L).coerceAtLeast(0L)).toInt()
+                                    }
+                                    val timeText = "%02d:%02d".format(remSec / 60, remSec % 60)
+                                    MiniTimerPill(
+                                        stateLabel = timerLabel,
+                                        timeText = timeText,
+                                        isBreak = isBreak,
+                                        onClick = { navigate(Destination.Focus) },
+                                    )
+                                }
+                                ConnectionPill(state.status, state.onlineCount)
+                            }
                         },
                         colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
                             containerColor = atmosphere.railGlass,
@@ -421,7 +457,7 @@ fun NineRoomApp(
                 }
             },
             bottomBar = {
-                if (!useRail) {
+                if (!useRail && !isSubPage) {
                     Column {
                         HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                         NavigationBar(
@@ -458,7 +494,7 @@ fun NineRoomApp(
             ) {
                 if (useRail) {
                     NavigationRail(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        containerColor = atmosphere.railGlass,
                     ) {
                         navDestinations.forEach { destination ->
                             NavigationRailItem(
@@ -642,6 +678,7 @@ fun NineRoomApp(
                                 appSettings.backgroundBlur = blur
                                 bgBlur = blur
                             },
+                            onOpenAppearance = { navController.navigate(Destination.Appearance.route) },
                             onOpenAppRules = { navController.navigate(Destination.Apps.route) },
                             onOpenUsageStats = { navController.navigate(Destination.Usage.route) },
                             serverUrl = state.serverUrl,
@@ -750,6 +787,30 @@ fun NineRoomApp(
                             onImportPairingCode = roomViewModel::importPairingCode,
                         )
                     }
+                    composable(Destination.Appearance.route) {
+                        AppearanceSettingsScreen(
+                            dynamicColor = dynamicColor,
+                            themePreset = themePreset,
+                            onThemePresetChange = onThemePresetChange,
+                            onDynamicColorChange = onDynamicColorChange,
+                            onAppIconChanged = { activeAppIcon = it },
+                            backgroundImagePath = bgPath,
+                            backgroundOpacity = bgOpacity,
+                            backgroundBlur = bgBlur,
+                            onBackgroundImageChanged = { path ->
+                                appSettings.backgroundImagePath = path
+                                bgPath = path
+                            },
+                            onBackgroundOpacityChanged = { op ->
+                                appSettings.backgroundOpacity = op
+                                bgOpacity = op
+                            },
+                            onBackgroundBlurChanged = { blur ->
+                                appSettings.backgroundBlur = blur
+                                bgBlur = blur
+                            },
+                        )
+                    }
                     composable(Destination.Usage.route) {
                         UsageScreen(
                             serverUrl = state.serverUrl,
@@ -847,45 +908,35 @@ private fun MiniTimerPill(
 
 @Composable
 private fun ConnectionPill(status: ConnectionStatus, onlineCount: Int) {
-    val connected = status == ConnectionStatus.Connected
-    val container = when (status) {
-        ConnectionStatus.Connected -> MaterialTheme.colorScheme.primaryContainer
-        ConnectionStatus.Error -> MaterialTheme.colorScheme.errorContainer
-        ConnectionStatus.Connecting, ConnectionStatus.Reconnecting -> MaterialTheme.colorScheme.tertiaryContainer
-        ConnectionStatus.Idle -> MaterialTheme.colorScheme.surfaceContainerHigh
-    }
-    val content = when (status) {
-        ConnectionStatus.Connected -> MaterialTheme.colorScheme.onPrimaryContainer
-        ConnectionStatus.Error -> MaterialTheme.colorScheme.onErrorContainer
-        ConnectionStatus.Connecting, ConnectionStatus.Reconnecting -> MaterialTheme.colorScheme.onTertiaryContainer
-        ConnectionStatus.Idle -> MaterialTheme.colorScheme.onSurfaceVariant
+    val dotColor = when (status) {
+        ConnectionStatus.Connected -> Color(0xFF2E9E6E)
+        ConnectionStatus.Error -> MaterialTheme.colorScheme.error
+        ConnectionStatus.Connecting, ConnectionStatus.Reconnecting -> MaterialTheme.colorScheme.primary
+        ConnectionStatus.Idle -> MaterialTheme.colorScheme.outline
     }
     val label = when (status) {
-        ConnectionStatus.Connected -> if (onlineCount > 0) "已连接 · $onlineCount 人" else "已连接"
+        ConnectionStatus.Connected -> if (onlineCount > 0) "已连接 $onlineCount 人" else "已连接"
         ConnectionStatus.Connecting -> "连接中"
         ConnectionStatus.Reconnecting -> "重连中"
         ConnectionStatus.Error -> "未连接"
         ConnectionStatus.Idle -> "未连接"
     }
 
-    Surface(
-        shape = MaterialTheme.shapes.extraLarge,
-        color = container,
-        contentColor = content,
-        modifier = Modifier.padding(end = 12.dp),
+    Row(
+        modifier = Modifier.padding(end = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Surface(
-                shape = MaterialTheme.shapes.extraLarge,
-                color = if (connected) MaterialTheme.colorScheme.primary else content,
-                modifier = Modifier
-                    .padding(end = 6.dp)
-                    .size(7.dp),
-            ) {}
-            Text(label, style = MaterialTheme.typography.labelMedium)
-        }
+        Surface(
+            shape = MaterialTheme.shapes.extraLarge,
+            color = dotColor,
+            modifier = Modifier
+                .padding(end = 6.dp)
+                .size(7.dp),
+        ) {}
+        Text(
+            label,
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }

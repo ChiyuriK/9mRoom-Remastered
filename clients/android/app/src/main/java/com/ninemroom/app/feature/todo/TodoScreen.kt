@@ -42,6 +42,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ninemroom.app.NineRoomApplication
 import com.ninemroom.app.data.TodoItem
 import com.ninemroom.app.data.TodoStore
+import com.ninemroom.app.ui.glassCardBorder
+import com.ninemroom.app.ui.glassCardColors
 
 @Composable
 fun TodoScreen() {
@@ -57,15 +59,7 @@ fun TodoScreen() {
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             item {
-                Column {
-                    Text("待办", style = MaterialTheme.typography.headlineMedium)
-                    Text(
-                        "把下一步写下来，专注会更容易开始。",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 4.dp),
-                    )
-                }
+                Text("待办", style = MaterialTheme.typography.headlineMedium)
             }
 
             if (todos.isEmpty()) {
@@ -135,13 +129,12 @@ private fun TodoCard(
     onDelete: () -> Unit,
 ) {
     Card(
-        colors = CardDefaults.cardColors(
-            containerColor = if (todo.pinned) {
-                MaterialTheme.colorScheme.secondaryContainer
-            } else {
-                MaterialTheme.colorScheme.surfaceContainer
-            },
-        ),
+        colors = if (todo.pinned) {
+            glassCardColors(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f))
+        } else {
+            glassCardColors()
+        },
+        border = glassCardBorder(),
         shape = MaterialTheme.shapes.large,
         modifier = Modifier.fillMaxWidth(),
     ) {

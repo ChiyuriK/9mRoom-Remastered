@@ -61,7 +61,10 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ninemroom.app.NineRoomApplication
 import com.ninemroom.app.data.AppCategory
 import com.ninemroom.app.data.AppCategoryStore
+import com.ninemroom.app.data.AppRule
 import com.ninemroom.app.data.AppRuleStore
+import com.ninemroom.app.ui.glassCardBorder
+import com.ninemroom.app.ui.glassCardColors
 import com.ninemroom.app.data.ForegroundAppReader
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -146,28 +149,6 @@ fun AppRulesScreen(
     }
 
     Column(Modifier.fillMaxSize()) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .padding(start = 8.dp, end = 20.dp, top = 8.dp, bottom = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "返回")
-            }
-            Column(Modifier.weight(1f)) {
-                Text("应用与分类", style = MaterialTheme.typography.headlineSmall)
-                Text(
-                    "点开应用可改分类、显示名称和共享开关；规则只保存在本机。",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            TextButton(onClick = onManageCategories) {
-                Text("管理分类")
-            }
-        }
-
         OutlinedTextField(
             value = query,
             onValueChange = { query = it },
@@ -176,7 +157,7 @@ fun AppRulesScreen(
             singleLine = true,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp, vertical = 8.dp),
+                .padding(horizontal = 20.dp, vertical = 10.dp),
         )
 
         Row(
@@ -254,7 +235,8 @@ private fun AppRow(
     onClick: () -> Unit,
 ) {
     Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        colors = glassCardColors(),
+        border = glassCardBorder(),
         shape = MaterialTheme.shapes.large,
         modifier = Modifier
             .fillMaxWidth()
@@ -277,7 +259,7 @@ private fun AppRow(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    "${categoryName}${if (app.isSystem) " · 系统" else ""} · ${app.packageName}",
+                    "${categoryName}${if (app.isSystem) " / 系统" else ""}  ${app.packageName}",
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,

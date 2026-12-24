@@ -96,6 +96,8 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.ninemroom.app.NineRoomApplication
 import com.ninemroom.app.data.AppSettings
+import com.ninemroom.app.ui.glassCardBorder
+import com.ninemroom.app.ui.glassCardColors
 import com.ninemroom.app.data.CtdpChain
 import com.ninemroom.app.data.CtdpFocusGuard
 import com.ninemroom.app.data.CtdpState
@@ -403,10 +405,12 @@ fun DisciplineScreen(
 
     // ==================== RSIP 国策编辑器弹窗 ====================
     editingNode?.let { (node, isNew) ->
+        var dialogError by remember(node, isNew) { mutableStateOf("") }
         RsipNodeEditorDialog(
             initial = node,
             isNew = isNew,
             existingNodes = rsip.nodes,
+            errorText = dialogError,
             onDismiss = { editingNode = null },
             onSave = { saved ->
                 val (ok, msg) = if (isNew) store.addNode(saved) else store.updateNode(saved)
@@ -414,8 +418,10 @@ fun DisciplineScreen(
                     editingNode = null
                     app.roomController.evaluateDisciplineNow()
                     onStatusChanged()
+                    onMessage(msg)
+                } else {
+                    dialogError = msg
                 }
-                onMessage(msg)
             },
         )
     }
@@ -788,7 +794,8 @@ private fun CtdpTab(
             }
 
             Card(
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                colors = glassCardColors(),
+                border = glassCardBorder(),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Row(modifier = Modifier.padding(14.dp)) {
@@ -967,6 +974,9 @@ private fun RsipTab(
     onRequestPrune: (String, String) -> Unit,
 ) {
     val ordered = remember(state.nodes, state.internalization) { store.orderedTree(state) }
+    val canAddNodeToday = remember(state.strictDailyOneLimit, state.lastAddedDate, state.nodes.size) {
+        store.canAddNodeToday()
+    }
     val maxDepth = ordered.maxOfOrNull { it.depth + 1 } ?: 0
     val activeAlerts = state.pendingViolations.filterNot { it.dismissed }
     var wtReason by remember(state.watertight.reason) { mutableStateOf(state.watertight.reason) }
@@ -985,7 +995,8 @@ private fun RsipTab(
     ) {
         item {
             Card(
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                colors = glassCardColors(),
+                border = glassCardBorder(),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -995,7 +1006,7 @@ private fun RsipTab(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            "国策 ${state.nodes.size} · 深度 $maxDepth · 稳态 ${state.stableDays} 天",
+                            "国策 ${state.nodes.size}  深度 $maxDepth  稳态 ${state.stableDays} 天",
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold,
                         )
@@ -1013,14 +1024,23 @@ private fun RsipTab(
                                 Text("结算", fontSize = 12.sp)
                             }
                             Button(
+                                enabled = canAddNodeToday,
                                 onClick = { onCreateOrEditNode(RsipNode(), true) },
                                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
                             ) {
                                 Icon(Icons.Outlined.Add, contentDescription = null, modifier = Modifier.size(15.dp))
                                 Spacer(modifier = Modifier.width(2.dp))
-                                Text("新增", fontSize = 12.sp)
+                                Text(if (canAddNodeToday) "新增" else "今日已增", fontSize = 12.sp)
                             }
                         }
+                    }
+
+                    if (!canAddNodeToday) {
+                        Text(
+                            "今日已新增 1 条国策（已开启每日限增 1 项，明日可继续新增）",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
                     }
 
                     Row(
@@ -1154,7 +1174,11 @@ private fun RsipTab(
                         zoom = zoom,
                         onSelect = { selectedNodeId = it },
                         onAddChild = { parent ->
-                            onCreateOrEditNode(RsipNode(parentId = parent.id, colorHex = parent.colorHex), true)
+                            if (canAddNodeToday) {
+                                onCreateOrEditNode(RsipNode(parentId = parent.id, colorHex = parent.colorHex), true)
+                            } else {
+                                onMessage("今日已新增 1 条国策，明日可再建或先关闭每日限增")
+                            }
                         },
                     )
                 }
@@ -1165,6 +1189,7 @@ private fun RsipTab(
                         RsipSelectedInspectorCard(
                             row = selectedRow,
                             eval = evaluations[selectedRow.node.id],
+                            canAddChild = canAddNodeToday,
                             onAddChild = {
                                 onCreateOrEditNode(
                                     RsipNode(parentId = selectedRow.node.id, colorHex = selectedRow.node.colorHex),
@@ -1190,7 +1215,8 @@ private fun RsipTab(
                     val typeLabel = DisciplineCatalog.nodeTypes.firstOrNull { it.first == n.nodeType }?.second ?: n.nodeType
 
                     Card(
-                        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                        colors = glassCardColors(),
+                        border = glassCardBorder(),
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(start = (row.depth * 16).coerceAtMost(80).dp),
@@ -1212,13 +1238,13 @@ private fun RsipTab(
                                 ) {
                                     Text(n.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                                     Text(
-                                        "稳态 ${n.consecutiveDays} 天 · 内化 Lv.${row.internalizationLevel}",
+                                        "稳态 ${n.consecutiveDays} 天  内化 Lv.${row.internalizationLevel}",
                                         style = MaterialTheme.typography.labelSmall,
                                         color = accent,
                                     )
                                 }
                                 Text(
-                                    "$typeLabel${if (n.faultTolerance > 0) " · 容错 ${(n.faultTolerance - n.faultUsed).coerceAtLeast(0)}/${n.faultTolerance}" else ""}${if (row.descendantCount > 0) " · 连坐 ${row.descendantCount} 子节点" else ""}",
+                                    "$typeLabel${if (n.faultTolerance > 0) "  容错 ${(n.faultTolerance - n.faultUsed).coerceAtLeast(0)}/${n.faultTolerance}" else ""}${if (row.descendantCount > 0) "  连坐 ${row.descendantCount} 子节点" else ""}",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -1243,6 +1269,7 @@ private fun RsipTab(
                                 }
                                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                     FilledTonalButton(
+                                        enabled = canAddNodeToday,
                                         onClick = { onCreateOrEditNode(RsipNode(parentId = n.id, colorHex = n.colorHex), true) },
                                         contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
                                     ) { Text("+ 子国策", fontSize = 12.sp) }
@@ -1330,7 +1357,8 @@ private fun SyncTemplatesTab(
     ) {
         item {
             Card(
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                colors = glassCardColors(),
+                border = glassCardBorder(),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -1397,7 +1425,8 @@ private fun SyncTemplatesTab(
 
         item {
             Card(
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                colors = glassCardColors(),
+                border = glassCardBorder(),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1731,6 +1760,7 @@ private fun RsipNodeEditorDialog(
     initial: RsipNode,
     isNew: Boolean,
     existingNodes: List<RsipNode>,
+    errorText: String = "",
     onDismiss: () -> Unit,
     onSave: (RsipNode) -> Unit,
 ) {
@@ -1763,6 +1793,20 @@ private fun RsipNodeEditorDialog(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
+                if (errorText.isNotBlank()) {
+                    Surface(
+                        color = MaterialTheme.colorScheme.errorContainer,
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            errorText,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onErrorContainer,
+                            modifier = Modifier.padding(10.dp),
+                        )
+                    }
+                }
                 if (isNew) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         DisciplineCatalog.rsipPresets().forEach { p ->
@@ -2425,6 +2469,7 @@ private fun RsipFocusTreeCanvas(
 private fun RsipSelectedInspectorCard(
     row: com.ninemroom.app.data.RsipTreeRow,
     eval: RsipRuleEvaluation?,
+    canAddChild: Boolean = true,
     onAddChild: () -> Unit,
     onEdit: () -> Unit,
     onPrune: () -> Unit,
@@ -2440,7 +2485,8 @@ private fun RsipSelectedInspectorCard(
     val typeLabel = DisciplineCatalog.nodeTypes.firstOrNull { it.first == n.nodeType }?.second ?: n.nodeType
 
     Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+        colors = glassCardColors(),
+        border = glassCardBorder(),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Row(modifier = Modifier.padding(14.dp)) {
@@ -2460,13 +2506,13 @@ private fun RsipSelectedInspectorCard(
                 ) {
                     Text(n.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     Text(
-                        "稳态 ${n.consecutiveDays} 天 · 内化 Lv.${row.internalizationLevel}",
+                        "稳态 ${n.consecutiveDays} 天  内化 Lv.${row.internalizationLevel}",
                         style = MaterialTheme.typography.labelSmall,
                         color = accent,
                     )
                 }
                 Text(
-                    "$typeLabel${if (n.faultTolerance > 0) " · 容错 ${(n.faultTolerance - n.faultUsed).coerceAtLeast(0)}/${n.faultTolerance}" else ""}${if (row.descendantCount > 0) " · 连坐影响 ${row.descendantCount} 个子节点" else ""}",
+                    "$typeLabel${if (n.faultTolerance > 0) "  容错 ${(n.faultTolerance - n.faultUsed).coerceAtLeast(0)}/${n.faultTolerance}" else ""}${if (row.descendantCount > 0) "  连坐影响 ${row.descendantCount} 个子节点" else ""}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -2488,6 +2534,7 @@ private fun RsipSelectedInspectorCard(
                 }
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Button(
+                        enabled = canAddChild,
                         onClick = onAddChild,
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
                     ) {

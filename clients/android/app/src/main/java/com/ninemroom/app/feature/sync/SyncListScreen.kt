@@ -54,6 +54,8 @@ import com.ninemroom.app.data.StatusBlockRule
 import com.ninemroom.app.data.StatusLayoutStore
 import com.ninemroom.app.data.statusBlockTypes
 import com.ninemroom.app.ui.adaptiveImePadding
+import com.ninemroom.app.ui.glassCardBorder
+import com.ninemroom.app.ui.glassCardColors
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 
@@ -75,24 +77,12 @@ fun SyncListScreen(onBack: () -> Unit) {
             .fillMaxSize()
             .adaptiveImePadding(),
     ) {
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .padding(start = 8.dp, end = 20.dp, top = 8.dp, bottom = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = "返回")
-            }
-            Column {
-                Text("同步列表", style = MaterialTheme.typography.headlineSmall)
-                Text(
-                    "长按拖拽排序，点开项目编辑模板。",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
+        Text(
+            "长按拖拽排序，点开项目编辑模板。",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp),
+        )
 
         LazyColumn(
             state = listState,
@@ -165,9 +155,8 @@ private fun StatusBlockCard(
     dragHandleModifier: Modifier,
 ) {
     Card(
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainer,
-        ),
+        colors = glassCardColors(),
+        border = glassCardBorder(),
         shape = MaterialTheme.shapes.large,
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         modifier = Modifier.fillMaxWidth(),
