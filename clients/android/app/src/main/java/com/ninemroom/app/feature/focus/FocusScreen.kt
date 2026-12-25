@@ -58,6 +58,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -99,11 +100,17 @@ import kotlin.math.sin
 @Composable
 fun FocusScreen(onTimerChanged: () -> Unit) {
     val context = LocalContext.current
-    val focusTimer = (context.applicationContext as NineRoomApplication).focusTimer
+    val app = remember { context.applicationContext as NineRoomApplication }
+    val focusTimer = app.focusTimer
     val settings = remember { AppSettings(context) }
     val state by focusTimer.state.collectAsStateWithLifecycle()
+    val todayFocusSeconds by app.roomController.todayFocusSeconds.collectAsStateWithLifecycle()
     var showDurationDialog by remember { mutableStateOf(false) }
     var immersiveOpen by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        app.roomController.refreshTodayFocusSeconds(forceRefreshStudy = true)
+    }
 
     LazyColumn(
         contentPadding = PaddingValues(20.dp),
@@ -202,7 +209,7 @@ fun FocusScreen(onTimerChanged: () -> Unit) {
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                StatCard("今日专注", formatFocus(state.completedTodaySeconds), Modifier.weight(1f))
+                StatCard("今日专注", formatFocus(todayFocusSeconds), Modifier.weight(1f))
                 StatCard(
                     if (state.isBreak) "休息时长" else "本轮专注",
                     "${state.durationSeconds / 60} 分钟",

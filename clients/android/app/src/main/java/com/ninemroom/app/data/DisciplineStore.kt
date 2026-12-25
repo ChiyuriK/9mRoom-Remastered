@@ -4,6 +4,7 @@ import android.content.Context
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 import java.text.SimpleDateFormat
@@ -15,6 +16,7 @@ class DisciplineStore(context: Context) {
     private val appContext = context.applicationContext
     private val ctdpFile = File(appContext.filesDir, "ctdp.json")
     private val rsipFile = File(appContext.filesDir, "rsip.json")
+    private val focusIntervalPrefs = appContext.getSharedPreferences("nine_room_ctdp_focus", Context.MODE_PRIVATE)
     private val lock = Any()
     private val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)
 
@@ -68,7 +70,11 @@ class DisciplineStore(context: Context) {
 
     fun deleteChain(chainId: String) = synchronized(lock) {
         val current = _ctdp.value
-        val nextActive = if (current.activeSession?.chainId == chainId) null else current.activeSession
+        val active = current.activeSession
+        if (active != null && active.chainId == chainId) {
+            recordEndedCtdpFocus(active)
+        }
+        val nextActive = if (active?.chainId == chainId) null else active
         persistCtdp(
             current.copy(
                 chains = current.chains.filterNot { it.id == chainId },
@@ -148,6 +154,7 @@ class DisciplineStore(context: Context) {
         val current = _ctdp.value
         val active = current.activeSession ?: return false to "没有进行中的侦查任务"
         if (active.phase != "probe") return false to "当前不是侦查模式"
+        recordEndedCtdpFocus(active)
         val chain = current.chains.firstOrNull { it.id == active.chainId }
         val nextLogs = if (chain != null) {
             (listOf(CtdpLogEntry(System.currentTimeMillis(), chain.id, chain.name, "probe_exit", "无罪退出侦查")) + current.logs).take(120)
@@ -177,6 +184,7 @@ class DisciplineStore(context: Context) {
             )
             true to "预约兑现！已进入「${chain.name}」正式专注"
         } else {
+            recordEndedCtdpFocus(active)
             val nextCount = chain.nodeCount + 1
             val nextChains = current.chains.map {
                 if (it.id == chain.id) it.copy(nodeCount = nextCount, bestNodeCount = maxOf(it.bestNodeCount, nextCount)) else it
@@ -197,6 +205,7 @@ class DisciplineStore(context: Context) {
         val current = _ctdp.value
         val active = current.activeSession ?: return "当前无进行中会话"
         resetGuardStreak()
+        recordEndedCtdpFocus(active)
         val nextChains = if (active.phase == "booking") {
             current.chains.map { if (it.id == active.chainId) it.copy(auxNodeCount = 0) else it }
         } else {
@@ -239,7 +248,11 @@ class DisciplineStore(context: Context) {
         val heir = heirChainId?.takeIf { it.isNotBlank() && it != chainId }?.let { hid ->
             current.chains.firstOrNull { it.id == hid && it.nodeCount > 0 }
         }
-        val nextActive = if (current.activeSession?.chainId == chainId) null else current.activeSession
+        val active = current.activeSession
+        if (active != null && active.chainId == chainId) {
+            recordEndedCtdpFocus(active)
+        }
+        val nextActive = if (active?.chainId == chainId) null else active
         _pendingVerdict.value = null
         resetGuardStreak()
 
@@ -299,6 +312,72 @@ class DisciplineStore(context: Context) {
                 updatedAt = System.currentTimeMillis(),
             ),
         )
+    }
+
+    fun todayFocusIntervals(nowMs: Long = System.currentTimeMillis()): List<Pair<Long, Long>> = synchronized(lock) {
+        val today = todayString()
+        val todayStart = todayStartMs()
+        val saved = readSavedCtdpFocusIntervals(today)
+        val result = mutableListOf<Pair<Long, Long>>()
+        saved.forEach { (s, e) ->
+            val cs = maxOf(s, todayStart)
+            val ce = minOf(e, nowMs)
+            if (ce > cs) result.add(cs to ce)
+        }
+        val active = _ctdp.value.activeSession
+        if (active != null && (active.phase == "focus" || active.phase == "probe") && active.startedAt > 0L) {
+            val expectedEnd = active.startedAt + active.durationMinutes.coerceAtLeast(1) * 60_000L
+            val cs = maxOf(active.startedAt, todayStart)
+            val ce = minOf(nowMs, expectedEnd)
+            if (ce > cs) result.add(cs to ce)
+        }
+        result
+    }
+
+    private fun recordEndedCtdpFocus(active: CtdpActiveSession, nowMs: Long = System.currentTimeMillis()) {
+        if (active.phase != "focus" && active.phase != "probe") return
+        if (active.startedAt <= 0L) return
+        val today = todayString()
+        val todayStart = todayStartMs()
+        val expectedEnd = active.startedAt + active.durationMinutes.coerceAtLeast(1) * 60_000L
+        val cs = maxOf(active.startedAt, todayStart)
+        val ce = minOf(nowMs, expectedEnd)
+        if (ce <= cs) return
+        val list = readSavedCtdpFocusIntervals(today).toMutableList()
+        list.add(cs to ce)
+        val arr = JSONArray()
+        list.takeLast(120).forEach { (s, e) -> arr.put(JSONArray().put(s).put(e)) }
+        focusIntervalPrefs.edit()
+            .putString("day", today)
+            .putString("intervals", arr.toString())
+            .apply()
+    }
+
+    private fun readSavedCtdpFocusIntervals(today: String): List<Pair<Long, Long>> {
+        val storedDay = focusIntervalPrefs.getString("day", "").orEmpty()
+        if (storedDay != today) return emptyList()
+        val raw = focusIntervalPrefs.getString("intervals", null) ?: return emptyList()
+        return runCatching {
+            val arr = JSONArray(raw)
+            buildList {
+                for (i in 0 until arr.length()) {
+                    val pair = arr.optJSONArray(i) ?: continue
+                    val s = pair.optLong(0, 0L)
+                    val e = pair.optLong(1, 0L)
+                    if (s > 0L && e > s) add(s to e)
+                }
+            }
+        }.getOrDefault(emptyList())
+    }
+
+    private fun todayStartMs(): Long {
+        val cal = Calendar.getInstance().apply {
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }
+        return cal.timeInMillis
     }
 
     // ==================== RSIP ====================

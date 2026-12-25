@@ -836,15 +836,16 @@ fun UsageScreen(
                     (90 downTo 0).map { offset ->
                         val c = (cal.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, -offset) }
                         val d = fmt.format(c.time)
-                        val sec = localMap[d]?.totalSeconds ?: 0L
+                        val totSec = localMap[d]?.totalSeconds ?: 0L
+                        val studySec = localMap[d]?.studySeconds ?: 0L
                         val lvl = when {
-                            sec <= 0L -> 0
-                            sec < 1800L -> 1
-                            sec < 5400L -> 2
-                            sec < 10800L -> 3
+                            studySec <= 0L -> 0
+                            studySec < 1800L -> 1
+                            studySec < 5400L -> 2
+                            studySec < 10800L -> 3
                             else -> 4
                         }
-                        HeatmapDayEntry(d, sec, sec, lvl)
+                        HeatmapDayEntry(d, totSec, studySec, lvl)
                     }
                 }
             }

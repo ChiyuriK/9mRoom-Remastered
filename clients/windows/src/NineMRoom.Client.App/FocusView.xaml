@@ -159,7 +159,8 @@
               <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <TextBlock Text="今日专注" FontSize="15" FontWeight="Medium"
-                       Foreground="{DynamicResource BrushOnSurfaceVariant}" VerticalAlignment="Center" />
+                       Foreground="{DynamicResource BrushOnSurfaceVariant}" VerticalAlignment="Center"
+                       ToolTip="自动统计：番茄钟专注、CTDP 任务链、手动专注，以及自动模式下使用学习/工作类应用（编程、写作、阅读、会议、学习）的时长" />
             <TextBlock Grid.Column="1" Text="{Binding StreakText}" FontSize="14.5" FontWeight="SemiBold"
                        Foreground="{DynamicResource BrushPrimary}" VerticalAlignment="Center" />
           </Grid>

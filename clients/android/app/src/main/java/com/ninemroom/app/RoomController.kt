@@ -185,18 +185,60 @@ class RoomController(
     private val mutedReminderPkgsToday = mutableSetOf<String>()
     private var disciplineSyncJob: Job? = null
     private var disciplineLoopJob: Job? = null
+    private val _todayFocusSeconds = MutableStateFlow(0L)
+    val todayFocusSeconds: StateFlow<Long> = _todayFocusSeconds.asStateFlow()
+    private val focusCacheLock = Any()
+    private var cachedStudyIntervals: List<Pair<Long, Long>> = emptyList()
+    private var cachedStudyIntervalsAtMs: Long = 0L
 
     init {
         disciplineStore.onLocalMutation = {
             scheduleDisciplineAutoSync()
         }
         scope.launch {
-            focusTimer.state.collectLatest { refreshDisciplineLoop() }
+            focusTimer.state.collectLatest {
+                refreshDisciplineLoop()
+                computeUnifiedFocusSecondsToday(forceRefreshStudy = false)
+            }
         }
         scope.launch {
-            disciplineStore.ctdp.collectLatest { refreshDisciplineLoop() }
+            disciplineStore.ctdp.collectLatest {
+                refreshDisciplineLoop()
+                computeUnifiedFocusSecondsToday(forceRefreshStudy = false)
+            }
         }
         refreshDisciplineLoop()
+        refreshTodayFocusSeconds(forceRefreshStudy = true)
+    }
+
+    fun refreshTodayFocusSeconds(forceRefreshStudy: Boolean = false) {
+        scope.launch {
+            runCatching { computeUnifiedFocusSecondsToday(forceRefreshStudy) }
+        }
+    }
+
+    fun computeUnifiedFocusSecondsToday(forceRefreshStudy: Boolean = false): Long {
+        val nowElapsed = SystemClock.elapsedRealtime()
+        val studyIntervals = synchronized(focusCacheLock) {
+            if (forceRefreshStudy || cachedStudyIntervalsAtMs == 0L || nowElapsed - cachedStudyIntervalsAtMs >= 10_000L) {
+                cachedStudyIntervals = runCatching { usageTimelineReader.readTodayStudyIntervals() }
+                    .getOrDefault(emptyList())
+                cachedStudyIntervalsAtMs = nowElapsed
+            }
+            cachedStudyIntervals
+        }
+        val nowMs = System.currentTimeMillis()
+        val combined = buildList {
+            addAll(studyIntervals)
+            addAll(focusTimer.todayFocusIntervals(nowMs))
+            addAll(disciplineStore.todayFocusIntervals(nowMs))
+        }
+        val seconds = maxOf(
+            UsageTimelineReader.mergeIntervalSeconds(combined),
+            focusTimer.state.value.completedTodaySeconds,
+        )
+        _todayFocusSeconds.value = seconds
+        return seconds
     }
 
     private fun shouldRunDisciplineLoop(): Boolean {
@@ -266,7 +308,7 @@ class RoomController(
                 if (violation != null) {
                     NotificationCenter.disciplineAlert(
                         appContext,
-                        "CTDP 专注监考 · 下必为例",
+                        "CTDP 专注监考 下必为例",
                         "${violation.chainName}：切入「${violation.appName}」已达 ${violation.exceededSeconds} 秒，请回应用裁决。",
                     )
                 }
@@ -337,6 +379,10 @@ class RoomController(
 
         scope.launch {
             appRules.rules.collectLatest {
+                synchronized(focusCacheLock) {
+                    cachedStudyIntervalsAtMs = 0L
+                }
+                refreshTodayFocusSeconds(forceRefreshStudy = true)
                 if (_state.value.status == ConnectionStatus.Connected) {
                     sendPresence()
                 }
@@ -639,7 +685,7 @@ class RoomController(
         socket?.sendPresence(
             mode = _state.value.selfMode,
             blocks = buildStatusBlocks(),
-            focusSecondsToday = focusTimer.focusSecondsToday(),
+            focusSecondsToday = computeUnifiedFocusSecondsToday(),
             locked = locked,
         )
     }

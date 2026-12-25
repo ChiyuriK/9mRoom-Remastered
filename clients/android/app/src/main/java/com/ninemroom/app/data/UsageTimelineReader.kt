@@ -42,11 +42,13 @@ data class LocalUsageSummary(
     val topApps: List<LocalUsageApp>,
     val hourlySeconds: LongArray,
     val firstUnlockAtMs: Long?,
+    val studySeconds: Long = 0L,
 )
 
 data class LocalUsageDayTotal(
     val date: String,
     val totalSeconds: Long,
+    val studySeconds: Long = 0L,
 )
 
 class UsageTimelineReader(
@@ -54,11 +56,54 @@ class UsageTimelineReader(
     private val foregroundReader: ForegroundAppReader,
     private val appRules: AppRuleStore,
 ) {
+    companion object {
+        val STUDY_CATEGORIES: Set<String> = setOf(
+            "coding", "writing", "reading", "meeting", "study",
+        )
+
+        fun isStudyCategory(category: String?): Boolean =
+            !category.isNullOrBlank() && category.trim().lowercase(Locale.US) in STUDY_CATEGORIES
+
+        /**
+         * 合并可能重叠的时间区间 [startMs, endMs] 并返回总秒数，避免番茄钟/CTDP 与学习应用叠加重复计入。
+         */
+        fun mergeIntervalSeconds(intervals: List<Pair<Long, Long>>): Long {
+            val valid = intervals
+                .filter { (s, e) -> e > s }
+                .sortedBy { it.first }
+            if (valid.isEmpty()) return 0L
+            var totalMs = 0L
+            var curStart = valid[0].first
+            var curEnd = valid[0].second
+            for (i in 1 until valid.size) {
+                val (s, e) = valid[i]
+                if (s <= curEnd) {
+                    if (e > curEnd) curEnd = e
+                } else {
+                    totalMs += curEnd - curStart
+                    curStart = s
+                    curEnd = e
+                }
+            }
+            totalMs += curEnd - curStart
+            return (totalMs + 500L) / 1000L
+        }
+    }
+
     private val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.US)
 
     fun hasPermission(): Boolean = foregroundReader.hasPermission()
 
-    fun todayKey(): String = dateFormat.format(Date())
+    fun todayKey(): String = synchronized(dateFormat) { dateFormat.format(Date()) }
+
+    fun readTodayStudyIntervals(): List<Pair<Long, Long>> {
+        if (!hasPermission()) return emptyList()
+        val (startMs, endMs, dateKey) = dayBounds(0)
+        val parsed = reconstructSessions(startMs, endMs, dateKey)
+        return parsed.sessions
+            .filter { isStudyCategory(it.category) && it.endMs > it.startMs }
+            .map { it.startMs to it.endMs }
+    }
 
     fun readDay(dayOffset: Int = 0): LocalUsageSummary {
         val (startMs, endMs, dateKey) = dayBounds(dayOffset)
@@ -79,10 +124,15 @@ class UsageTimelineReader(
                 todayUnlock = parsed.firstUnlockAtMs
             }
             allSessions.addAll(parsed.sessions)
+            val totalSec = parsed.sessions.sumOf { it.durationSec }
+            val studySec = parsed.sessions
+                .filter { isStudyCategory(it.category) }
+                .sumOf { it.durationSec }
             dayTotals.add(
                 LocalUsageDayTotal(
                     date = dateKey,
-                    totalSeconds = parsed.sessions.sumOf { it.durationSec },
+                    totalSeconds = totalSec,
+                    studySeconds = studySec,
                 ),
             )
         }
@@ -295,6 +345,7 @@ class UsageTimelineReader(
         firstUnlockAtMs: Long?,
     ): LocalUsageSummary {
         var total = 0L
+        var studyTotal = 0L
         val catMap = mutableMapOf<String, Long>()
         val appMap = mutableMapOf<String, Triple<String, String, Long>>()
         val appPkgMap = mutableMapOf<String, String>()
@@ -305,6 +356,9 @@ class UsageTimelineReader(
             val sec = session.durationSec
             if (sec <= 0L) continue
             total += sec
+            if (isStudyCategory(session.category)) {
+                studyTotal += sec
+            }
             catMap[session.category] = (catMap[session.category] ?: 0L) + sec
 
             val prev = appMap[session.appId]
@@ -357,6 +411,7 @@ class UsageTimelineReader(
             topApps = sortedApps,
             hourlySeconds = hourly,
             firstUnlockAtMs = firstUnlockAtMs,
+            studySeconds = studyTotal,
         )
     }
 
@@ -369,7 +424,7 @@ class UsageTimelineReader(
             add(Calendar.DAY_OF_YEAR, dayOffset)
         }
         val startMs = cal.timeInMillis
-        val dateKey = dateFormat.format(cal.time)
+        val dateKey = synchronized(dateFormat) { dateFormat.format(cal.time) }
         cal.add(Calendar.DAY_OF_YEAR, 1)
         val endMs = minOf(cal.timeInMillis, System.currentTimeMillis())
         return Triple(startMs, endMs, dateKey)

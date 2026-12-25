@@ -296,11 +296,14 @@ private fun MyStatusCard(
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             Spacer(Modifier.height(12.dp))
 
+            val context = LocalContext.current
+            val app = remember { context.applicationContext as NineRoomApplication }
+            val localTodayFocus by app.roomController.todayFocusSeconds.collectAsStateWithLifecycle()
             Row {
                 StatusMetric("当前待办", currentTodo.ifBlank { "暂无待办" }, Modifier.weight(1f))
                 StatusMetric(
                     "今日专注",
-                    formatFocus(self?.focusSecondsToday ?: 0),
+                    formatFocus(self?.focusSecondsToday ?: localTodayFocus),
                     Modifier.weight(1f),
                 )
             }

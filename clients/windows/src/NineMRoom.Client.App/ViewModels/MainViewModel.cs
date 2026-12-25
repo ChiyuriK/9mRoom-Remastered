@@ -126,6 +126,10 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     {
         "coding", "writing", "reading"
     };
+    private static readonly HashSet<string> FocusCategorySet = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "coding", "writing", "reading", "meeting", "study"
+    };
     private string _studyCandidateAppId = string.Empty;
     private string _studyCandidateAppName = string.Empty;
     private DateTimeOffset _studyCandidateSince = DateTimeOffset.MinValue;
@@ -1279,7 +1283,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private long TodaySeconds() =>
         _focusHistory.GetValueOrDefault(DateTime.Today.ToString("yyyy-MM-dd"));
 
-    private void TrackStats(TimeSpan idle, long nowMs)
+    private void TrackStats(TimeSpan idle, long nowMs, string? currentCategory)
     {
         if (!_settings.StatsEnabled)
         {
@@ -1289,7 +1293,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
         if (_lastStatsTickMs > 0 &&
             nowMs - _lastStatsTickMs is > 0 and < 2500 &&
-            IsFocusing(idle))
+            IsFocusing(idle, currentCategory))
         {
             _statsAccumulatorMs += nowMs - _lastStatsTickMs;
         }
@@ -1312,10 +1316,37 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         }
     }
 
-    private bool IsFocusing(TimeSpan idle) =>
-        !_isSessionLocked &&
-        (_manualMode == "focusing" ||
-         (_manualMode == "auto" && idle < TimeSpan.FromMinutes(5)));
+    private bool IsFocusing(TimeSpan idle, string? currentCategory)
+    {
+        if (_manualMode is "break" or "away" or "invisible")
+        {
+            return false;
+        }
+
+        // 番茄钟专注阶段或 CTDP 任务链（专注 / 侦查）进行中：即使键鼠空闲或锁屏阅读纸质书也计入专注
+        if ((_timerRunning && _timerPhase == "focus") ||
+            Discipline.IsActiveFocus ||
+            Discipline.IsActiveProbe)
+        {
+            return true;
+        }
+
+        if (_isSessionLocked)
+        {
+            return false;
+        }
+
+        if (_manualMode == "focusing")
+        {
+            return true;
+        }
+
+        // 自动模式（无感自习流）：未锁屏、键鼠空闲 < 5 分钟，且前台属于学习/工作类应用
+        return _manualMode == "auto" &&
+               idle < TimeSpan.FromMinutes(5) &&
+               !string.IsNullOrWhiteSpace(currentCategory) &&
+               FocusCategorySet.Contains(currentCategory);
+    }
 
     private void RebuildHistory()
     {
@@ -2150,7 +2181,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         "break" => "手动：休息",
         "away" => "手动：离开",
         "invisible" => "手动：隐身",
-        _ => "自动（按空闲判断）"
+        _ => "自动（学习应用与计时）"
     };
 
     public bool IsPaused => _paused;
@@ -4945,7 +4976,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         var media = SharedMedia();
         var idle = SystemInfo.IdleTime();
         UpdateTimer(now);
-        TrackStats(idle, now);
+        TrackStats(idle, now, foreground is null ? null : match.Category);
         if (foreground is not null)
         {
             EvaluateStudyAppReminder(match, ResolveAppName(match.Id));
@@ -4998,7 +5029,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
         var modeText = _manualMode != "auto"
             ? ManualModeText.Replace("手动：", string.Empty)
-            : idle >= TimeSpan.FromMinutes(5) ? "离开" : "专注中";
+            : IsFocusing(idle, foreground is null ? null : match.Category)
+                ? "专注中"
+                : idle >= TimeSpan.FromMinutes(5) ? "离开" : "在线";
 
         TrayText = _paused
             ? "9mRoom  已暂停上报"
