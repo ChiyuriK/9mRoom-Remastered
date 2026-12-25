@@ -134,7 +134,7 @@ enum class Destination(
     Todo("todo", "待办", Icons.Outlined.Checklist),
     Room("room", "房间", Icons.Outlined.People),
     Settings("settings", "设置", Icons.Outlined.Settings),
-    Appearance("appearance", "外观、主题与壁纸", Icons.Outlined.Settings),
+    Appearance("appearance", "主题与个性化", Icons.Outlined.Settings),
     Apps("apps", "应用与分类", Icons.Outlined.Apps),
     Categories("categories", "分类管理", Icons.Outlined.Apps),
     SyncList("sync-list", "同步列表", Icons.Outlined.Tune),

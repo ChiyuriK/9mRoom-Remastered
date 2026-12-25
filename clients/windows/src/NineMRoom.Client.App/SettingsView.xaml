@@ -230,7 +230,7 @@
 
           <!-- ==================== 2. 外观 ==================== -->
           <StackPanel x:Name="SecAppearance" Visibility="Collapsed">
-            <TextBlock Text="主题、国策树与图标" Style="{StaticResource SettingsGroupLabel}" />
+            <TextBlock Text="主题与个性化" Style="{StaticResource SettingsGroupLabel}" />
             <Border Style="{StaticResource SettingsSheet}">
               <StackPanel>
                 <TextBlock Text="明暗模式" FontSize="15" FontWeight="SemiBold" />
@@ -488,7 +488,7 @@
               </StackPanel>
             </Border>
 
-            <TextBlock Text="背景壁纸与全屏番茄背景" Style="{StaticResource SettingsGroupLabel}" />
+            <TextBlock Text="壁纸与沉浸背景" Style="{StaticResource SettingsGroupLabel}" />
             <Border Style="{StaticResource SettingsSheet}">
               <StackPanel>
                 <Grid>
@@ -587,7 +587,7 @@
               <StackPanel>
                 <Grid MinHeight="48">
                   <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <TextBlock Text="检测到学习应用时轻提醒开启专注" FontSize="15" VerticalAlignment="Center" />
+                    <TextBlock Text="学习应用专注提醒" FontSize="15" VerticalAlignment="Center" />
                     <controls:InfoHint Text="仅在已建立任务链且未计时时触发；全局 2 小时冷却，忽略某应用后当天不再提醒。" Margin="6,0,0,0" VerticalAlignment="Center" />
                   </StackPanel>
                   <CheckBox Style="{StaticResource M3Switch}" IsChecked="{Binding StudyAppReminderEnabled}" HorizontalAlignment="Right" />

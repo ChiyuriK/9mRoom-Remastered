@@ -96,6 +96,7 @@ import com.ninemroom.app.data.ThemePreset
 import com.ninemroom.app.data.UpdateChecker
 import com.ninemroom.app.data.UpdateInfo
 import com.ninemroom.app.ui.CleanSlider
+import com.ninemroom.app.ui.GlassSegmentedControl
 import com.ninemroom.app.ui.InAppUpdateDialog
 import com.ninemroom.app.ui.glassCardBorder
 import com.ninemroom.app.ui.glassCardColors
@@ -341,32 +342,20 @@ fun SettingsScreen(
         }
 
         item {
-            val rsipLabel = when (rsipTheme) {
-                "tactical" -> "战术黑金"
-                "blueprint" -> "工程蓝图"
-                "emerald" -> "战术翠绿"
-                else -> "维多利亚羊皮"
-            }
             SettingsCard("外观", Icons.Outlined.ColorLens) {
                 Text("明暗模式", style = MaterialTheme.typography.bodyLarge)
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    ThemeMode.entries.forEach { mode ->
-                        FilterChip(
-                            selected = themeMode == mode,
-                            onClick = { onThemeModeChange(mode) },
-                            label = { Text(mode.label) },
-                        )
-                    }
-                }
-                HorizontalDivider(modifier = Modifier.padding(vertical = 6.dp))
+                Spacer(Modifier.height(8.dp))
+                GlassSegmentedControl(
+                    options = listOf("跟随系统", "日间", "夜间"),
+                    selectedIndex = ThemeMode.entries.indexOf(themeMode).coerceAtLeast(0),
+                    onSelect = { idx ->
+                        ThemeMode.entries.getOrNull(idx)?.let(onThemeModeChange)
+                    },
+                )
+                HorizontalDivider(modifier = Modifier.padding(vertical = 10.dp))
                 SettingAction(
-                    title = "主题、国策树、图标与壁纸",
-                    description = "${if (dynamicColor) "系统动态取色" else themePreset.label} / 国策 $rsipLabel / ${currentIcon.label}",
+                    title = "主题与个性化",
+                    description = if (dynamicColor) "系统动态取色" else themePreset.label,
                     onClick = onOpenAppearance,
                 )
             }
@@ -393,15 +382,15 @@ fun SettingsScreen(
                 Build.VERSION.SDK_INT < Build.VERSION_CODES.M || pm?.isIgnoringBatteryOptimizations(context.packageName) == true
             }
             val grantedCount = listOf(notifGranted, overlayGranted, usageGranted, mediaGranted, batteryGranted).count { it }
-            SettingsCard("权限体检（$grantedCount/5 已开启）", Icons.Outlined.Security) {
+            SettingsCard("系统权限（$grantedCount/5）", Icons.Outlined.Security) {
                 PermissionRow("通知权限", notifGranted, onRequestNotifications)
                 PermissionRow("悬浮窗权限", overlayGranted, onRequestOverlay)
                 PermissionRow("使用情况访问", usageGranted, onRequestUsageAccess)
                 PermissionRow("媒体通知使用权", mediaGranted, onRequestNotificationAccess)
                 PermissionRow("忽略电池优化", batteryGranted, onRequestBatteryOptimization)
                 SettingAction(
-                    title = "后台自启动与保活指引",
-                    description = "按手机厂商允许后台运行",
+                    title = "后台运行设置",
+                    description = "按手机厂商允许应用在后台运行",
                     onClick = onOpenBackgroundSettings,
                 )
             }
@@ -410,14 +399,14 @@ fun SettingsScreen(
         item {
             SettingsCard("应用与分类", Icons.Outlined.Apps) {
                 SettingAction(
-                    title = "屏幕使用统计与同步码",
-                    description = "查看今日与近 7 天应用时长，绑定 Sync Key 跨设备合并统计",
+                    title = "屏幕统计与同步",
+                    description = "查看应用时长与跨设备数据合并",
                     onClick = onOpenUsageStats,
                 )
                 HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
                 SettingAction(
                     title = "管理应用分类",
-                    description = "为应用设置分类、隐藏应用的状态共享",
+                    description = "设置应用分类或隐藏特定应用",
                     onClick = onOpenAppRules,
                 )
             }
@@ -427,38 +416,38 @@ fun SettingsScreen(
             SettingsCard("连接与常驻", Icons.Outlined.Settings) {
                 SettingSwitch(
                     title = "保持在线",
-                    description = "分享状态时显示常驻通知，切到其他应用时保持连接",
+                    description = "切到其他应用时通过常驻通知保持连接",
                     checked = keepOnline,
                     onCheckedChange = onKeepOnlineChange,
                 )
                 SettingSwitch(
                     title = "划掉卡片仍保持在线",
-                    description = "默认关闭：从最近任务划掉卡片时自动断开并退出（专注计时中除外）",
+                    description = "默认关闭；专注计时期间不受此项影响",
                     checked = keepAliveOnSwipe,
                     onCheckedChange = onKeepAliveOnSwipeChange,
                 )
                 SettingSwitch(
                     title = "开机自启",
-                    description = "开机后静默恢复上次的房间",
+                    description = "开机后自动恢复上次房间连接",
                     checked = autoStart,
                     onCheckedChange = onAutoStartChange,
                 )
                 SettingSwitch(
                     title = "悬浮窗",
-                    description = "在其他应用上方显示迷你状态条，需要悬浮窗权限",
+                    description = "在其他应用上方显示迷你状态条",
                     checked = overlayEnabled,
                     onCheckedChange = onOverlayChange,
                 )
                 SettingAction(
                     title = "悬浮窗权限",
-                    description = "到系统设置允许 9mRoom 显示在其他应用上方",
+                    description = "在系统设置中允许显示在其他应用上方",
                     onClick = onRequestOverlay,
                 )
             }
         }
 
         item {
-            SettingsCard("悬浮窗外观", Icons.Outlined.Wifi) {
+            SettingsCard("悬浮窗外观", Icons.Outlined.ColorLens) {
                 SettingSlider(
                     title = "不透明度",
                     valueText = "${(overlayOpacity * 100).roundToInt()}%",
@@ -489,8 +478,8 @@ fun SettingsScreen(
         item {
             SettingsCard("通知", Icons.Outlined.Notifications) {
                 SettingSwitch(
-                    title = "学习应用自动轻提醒",
-                    description = "已建任务链且未计时时触发；全局 2 小时冷却，单应用每日仅提醒一次",
+                    title = "学习应用专注提醒",
+                    description = "已建任务链且未计时时触发，2 小时内不重复提醒",
                     checked = studyAppReminderEnabled,
                     onCheckedChange = onStudyAppReminderChange,
                 )
@@ -524,7 +513,7 @@ fun SettingsScreen(
             SettingsCard("隐私", Icons.Outlined.Security) {
                 SettingSwitch(
                     title = "共享当前应用",
-                    description = "只上传归一化 appId 和分类，不上传包名列表",
+                    description = "仅上传应用名称与分类，不上传本机应用列表",
                     checked = shareApp,
                     onCheckedChange = onShareAppChange,
                 )
@@ -880,7 +869,7 @@ fun AppearanceSettingsScreen(
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         item {
-            SettingsCard("主界面配色预设", Icons.Outlined.ColorLens) {
+            SettingsCard("主题配色", Icons.Outlined.ColorLens) {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     ThemePreset.entries.chunked(2).forEach { pair ->
                         Row(
@@ -930,7 +919,7 @@ fun AppearanceSettingsScreen(
             }
         }
         item {
-            SettingsCard("国策树与全屏专注风格", Icons.Outlined.ColorLens) {
+            SettingsCard("国策树与沉浸背景", Icons.Outlined.ColorLens) {
                 Text("RSIP 国策树独立主题", style = MaterialTheme.typography.bodyLarge)
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -979,7 +968,7 @@ fun AppearanceSettingsScreen(
             }
         }
         item {
-            SettingsCard("程序图标与背景壁纸", Icons.Outlined.ColorLens) {
+            SettingsCard("图标与壁纸", Icons.Outlined.ColorLens) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
