@@ -72,7 +72,7 @@
               </Grid.ColumnDefinitions>
               <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                 <TextBlock Text="专注热力" FontSize="16.5" FontWeight="SemiBold" VerticalAlignment="Center" />
-                <TextBlock x:Name="HeatmapHoverText" FontSize="13.5"
+                <TextBlock x:Name="HeatmapHoverText" FontSize="15" FontWeight="Medium"
                            Foreground="{DynamicResource BrushPrimary}"
                            VerticalAlignment="Center" Margin="14,0,0,0" />
               </StackPanel>
@@ -98,10 +98,6 @@
                   <Border Height="16" Margin="2.5" CornerRadius="3"
                           Background="{Binding FillBrush}"
                           Cursor="Hand"
-                          ToolTip="{Binding ToolTipText}"
-                          ToolTipService.InitialShowDelay="60"
-                          ToolTipService.BetweenShowDelay="0"
-                          ToolTipService.ShowDuration="15000"
                           MouseEnter="HeatmapCell_MouseEnter"
                           MouseLeave="HeatmapCell_MouseLeave" />
                 </DataTemplate>
