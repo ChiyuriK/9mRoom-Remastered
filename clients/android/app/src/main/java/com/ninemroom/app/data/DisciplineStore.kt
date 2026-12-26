@@ -412,7 +412,7 @@ class DisciplineStore(context: Context) {
         )
         val prev = current.internalization[normalized.title] ?: 0
         val msg = if (prev > 0) {
-            "已重新部署「${normalized.title}」（继承内化 $prev 天 · Lv.${DisciplineCatalog.internalizationLevel(prev)}）"
+            "已重新部署「${normalized.title}」（继承内化 $prev 天 Lv.${DisciplineCatalog.internalizationLevel(prev)}）"
         } else {
             "已新增国策「${normalized.title}」"
         }
@@ -557,7 +557,7 @@ class DisciplineStore(context: Context) {
         persistRsip(
             current.copy(
                 syncToRoomStatus = syncToRoom,
-                statusTemplate = template.trim().ifBlank { "🌳 国策 {nodes} 节点 · 稳态 {days} 天" },
+                statusTemplate = template.trim().ifBlank { "🌳 国策 {nodes} 节点  稳态 {days} 天" },
                 strictDailyOneLimit = strictDailyOne,
                 updatedAt = System.currentTimeMillis(),
             ),
@@ -750,7 +750,7 @@ class DisciplineStore(context: Context) {
                     val summary = if (violated) {
                         "时段 $winText 内检测到违规 ${DisciplineCatalog.formatDuration(observed)}"
                     } else {
-                        "时段禁令 $winText · 今日合规"
+                        "时段禁令 $winText  今日合规"
                     }
                     evalMap[node.id] = RsipRuleEvaluation(node.id, status, observed, limit, summary)
                     if (violated) {
@@ -786,7 +786,7 @@ class DisciplineStore(context: Context) {
                         val summary = if (violated) {
                             "醒来 $wakeClock 后 ${rule.postUnlockMinutes}m 内违规 ${DisciplineCatalog.formatDuration(observed)}"
                         } else {
-                            "醒来 $wakeClock · 前 ${rule.postUnlockMinutes}m 禁令合规"
+                            "醒来 $wakeClock  前 ${rule.postUnlockMinutes}m 禁令合规"
                         }
                         evalMap[node.id] = RsipRuleEvaluation(node.id, status, observed, limit, summary)
                         if (violated) {

@@ -78,23 +78,26 @@
                              Margin="8,0,0,0" Click="ResetIcon_Click" />
         </StackPanel>
 
+        <TextBlock Text="显示名称" FontSize="12.5" Foreground="{DynamicResource BrushOnSurfaceVariant}" Margin="2,10,0,4" />
         <TextBox Text="{Binding AppDraft.DisplayName, UpdateSourceTrigger=PropertyChanged}"
                  Style="{StaticResource M3TextBox}"
-                 controls:M3Field.Label="显示名称"
+                 controls:M3Field.Label="输入应用显示名称"
                  VerticalAlignment="Top" />
 
+        <TextBlock Text="可执行文件路径" FontSize="12.5" Foreground="{DynamicResource BrushOnSurfaceVariant}" Margin="2,10,0,4" />
         <TextBox Text="{Binding AppDraft.ExecutablePath, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
                  Style="{StaticResource M3TextBox}"
-                 controls:M3Field.Label="可执行文件路径"
+                 controls:M3Field.Label="可选，填写 exe 路径"
                  VerticalAlignment="Top" />
 
+        <TextBlock Text="状态模板" FontSize="12.5" Foreground="{DynamicResource BrushOnSurfaceVariant}" Margin="2,10,0,4" />
         <TextBox Text="{Binding AppDraft.Template, UpdateSourceTrigger=PropertyChanged}"
                  Style="{StaticResource M3TextBox}"
-                 controls:M3Field.Label="状态模板"
+                 controls:M3Field.Label="留空使用默认模板"
                  VerticalAlignment="Top" />
 
         <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
-          <TextBlock Text="例如：{app} · {title}"
+          <TextBlock Text="例如：{app} {title}"
                      Style="{StaticResource HintText}" VerticalAlignment="Center" />
           <controls:M3Button x:Name="TemplateHelpButton"
                              Style="{StaticResource M3IconButton}"

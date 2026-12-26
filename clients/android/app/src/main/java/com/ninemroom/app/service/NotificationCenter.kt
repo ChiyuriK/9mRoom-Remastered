@@ -91,7 +91,7 @@ object NotificationCenter {
     fun presence(context: Context, state: RoomUiState): Notification {
         val mode = state.self?.modeLabel ?: modeLabel(state.selfMode)
         val title = state.roomName.ifBlank { "9mRoom+" }
-        val text = "${state.onlineCount} 人在线 · $mode"
+        val text = "${state.onlineCount} 人在线  $mode"
         val openIntent = PendingIntent.getActivity(
             context,
             0,

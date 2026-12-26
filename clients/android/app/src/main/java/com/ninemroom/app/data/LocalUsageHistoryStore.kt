@@ -54,6 +54,40 @@ class LocalUsageHistoryStore(context: Context) {
         }
     }
 
+    fun toFocusHistoryPayload(): JSONObject = synchronized(lock) {
+        val map = ensureLoadedLocked()
+        val daysObj = JSONObject()
+        map.entries.sortedBy { it.key }.forEach { (date, entry) ->
+            if (entry.studySeconds > 0L) {
+                daysObj.put(date, entry.studySeconds)
+            }
+        }
+        JSONObject().put("days", daysObj)
+    }
+
+    fun mergeRemoteFocusHistory(payload: JSONObject) = synchronized(lock) {
+        val daysObj = payload.optJSONObject("days") ?: payload
+        val map = ensureLoadedLocked()
+        var changed = false
+        val keys = daysObj.keys()
+        while (keys.hasNext()) {
+            val date = keys.next()
+            if (date.length != 10) continue
+            val sec = daysObj.optLong(date, 0L).coerceAtLeast(0L)
+            if (sec <= 0L) continue
+            val prev = map[date]
+            val nextStudy = maxOf(prev?.studySeconds ?: 0L, sec)
+            val nextTotal = maxOf(prev?.totalSeconds ?: 0L, nextStudy)
+            if (prev == null || prev.studySeconds != nextStudy || prev.totalSeconds != nextTotal) {
+                map[date] = LocalUsageDayTotal(date, nextTotal, nextStudy)
+                changed = true
+            }
+        }
+        if (changed) {
+            pruneAndPersistLocked(map)
+        }
+    }
+
     private fun ensureLoadedLocked(): MutableMap<String, LocalUsageDayTotal> {
         cache?.let { return it }
         val map = linkedMapOf<String, LocalUsageDayTotal>()

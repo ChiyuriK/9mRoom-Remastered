@@ -132,7 +132,7 @@ data class RsipState(
     val syncRevision: Long = 0L,
     val updatedAt: Long = 0L,
     val syncToRoomStatus: Boolean = true,
-    val statusTemplate: String = "🌳 国策 {nodes} 节点 · 稳态 {days} 天",
+    val statusTemplate: String = "🌳 国策 {nodes} 节点  稳态 {days} 天",
     val strictDailyOneLimit: Boolean = true,
     val lastAddedDate: String = "",
     val stableDays: Int = 0,
@@ -677,8 +677,8 @@ fun parseRsipState(json: JSONObject): RsipState {
         syncRevision = json.optLong("syncRevision", 0L),
         updatedAt = json.optLong("updatedAt", 0L),
         syncToRoomStatus = json.optBoolean("syncToRoomStatus", true),
-        statusTemplate = json.optString("statusTemplate", "🌳 国策 {nodes} 节点 · 稳态 {days} 天")
-            .ifBlank { "🌳 国策 {nodes} 节点 · 稳态 {days} 天" },
+        statusTemplate = json.optString("statusTemplate", "🌳 国策 {nodes} 节点  稳态 {days} 天")
+            .ifBlank { "🌳 国策 {nodes} 节点  稳态 {days} 天" },
         strictDailyOneLimit = json.optBoolean("strictDailyOneLimit", true),
         lastAddedDate = json.optString("lastAddedDate"),
         stableDays = json.optInt("stableDays", 0).coerceAtLeast(0),

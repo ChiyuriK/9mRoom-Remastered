@@ -23,6 +23,8 @@ public static class ThemeService
 
     public static bool IsCurrentLight { get; private set; }
     public static string CurrentPreset { get; private set; } = PresetSakura;
+    public static bool CurrentDynamicWallpaper { get; private set; }
+    public static string CurrentWallpaperPath { get; private set; } = string.Empty;
 
     public static string NormalizeMode(string? mode) => mode?.Trim().ToLowerInvariant() switch
     {
@@ -63,7 +65,7 @@ public static class ThemeService
         _ => IsSystemLight(),
     };
 
-    public static void Apply(string? themeMode, string? presetId = null)
+    public static void Apply(string? themeMode, string? presetId = null, bool dynamicWallpaper = false, string? wallpaperPath = null)
     {
         var dictionaries = WpfApplication.Current.Resources.MergedDictionaries;
         if (_tokenDictionary is null)
@@ -92,16 +94,18 @@ public static class ThemeService
             });
         }
 
-        ApplyLive(themeMode, presetId);
+        ApplyLive(themeMode, presetId, dynamicWallpaper, wallpaperPath);
     }
 
-    public static void ApplyLive(string? themeMode, string? presetId)
+    public static void ApplyLive(string? themeMode, string? presetId, bool dynamicWallpaper = false, string? wallpaperPath = null)
     {
         var light = IsLight(themeMode);
         IsCurrentLight = light;
         var preset = NormalizePreset(presetId);
         CurrentPreset = preset;
-        var tokens = GetPalette(preset, light);
+        CurrentDynamicWallpaper = dynamicWallpaper;
+        CurrentWallpaperPath = wallpaperPath ?? string.Empty;
+        var tokens = GetPalette(preset, light, dynamicWallpaper, wallpaperPath);
 
         NativeTheme.SetDarkMenus(!light);
         if (WpfApplication.Current is not null)
@@ -216,7 +220,7 @@ public static class ThemeService
 
     public static OverlayTheme BuildCurrentOverlayTheme()
     {
-        var tokens = GetPalette(CurrentPreset, IsCurrentLight);
+        var tokens = GetPalette(CurrentPreset, IsCurrentLight, CurrentDynamicWallpaper, CurrentWallpaperPath);
         var surfaceHex = tokens["SurfaceContainerLow"].TrimStart('#');
         var primaryHex = tokens["Primary"].TrimStart('#');
         var bgAlpha = IsCurrentLight ? "E8" : "E2";
@@ -242,6 +246,21 @@ public static class ThemeService
         };
     }
 
-    private static IReadOnlyDictionary<string, string> GetPalette(string preset, bool light) =>
-        GeneratedThemePalettes.Get(preset, light);
+    private static IReadOnlyDictionary<string, string> GetPalette(
+        string preset,
+        bool light,
+        bool dynamicWallpaper = false,
+        string? wallpaperPath = null)
+    {
+        if (dynamicWallpaper && !string.IsNullOrWhiteSpace(wallpaperPath))
+        {
+            var extracted = WallpaperPaletteExtractor.TryBuildPalette(wallpaperPath, light);
+            if (extracted is not null)
+            {
+                return extracted;
+            }
+        }
+
+        return GeneratedThemePalettes.Get(preset, light);
+    }
 }

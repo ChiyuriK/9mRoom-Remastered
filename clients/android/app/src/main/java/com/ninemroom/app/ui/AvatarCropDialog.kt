@@ -148,7 +148,7 @@ fun AvatarCropDialog(
                 }
 
                 Text(
-                    "双指缩放 · 单指拖动调整位置",
+                    "双指缩放 / 单指拖动调整位置",
                     style = MaterialTheme.typography.labelMedium,
                     color = Color.White.copy(alpha = 0.7f),
                     modifier = Modifier

@@ -191,6 +191,13 @@ class RoomController(
     private val mutedReminderPkgsToday = mutableSetOf<String>()
     private var disciplineSyncJob: Job? = null
     private var disciplineLoopJob: Job? = null
+    private var v2BlobSyncJob: Job? = null
+    @Volatile
+    private var todosBlobRevision: Long = 0L
+    @Volatile
+    private var focusHistoryBlobRevision: Long = 0L
+    @Volatile
+    private var lastFocusBlobPushAtMs: Long = 0L
     private val _todayFocusSeconds = MutableStateFlow(0L)
     val todayFocusSeconds: StateFlow<Long> = _todayFocusSeconds.asStateFlow()
     private val _immersiveOverlayHidden = MutableStateFlow(false)
@@ -210,6 +217,9 @@ class RoomController(
     init {
         disciplineStore.onLocalMutation = {
             scheduleDisciplineAutoSync()
+        }
+        todoStore.onLocalMutation = {
+            scheduleV2BlobPush("todos")
         }
         scope.launch {
             focusTimer.state.collectLatest {
@@ -257,8 +267,89 @@ class RoomController(
         if (seconds > 0L && (seconds - lastSavedFocusSeconds >= 30L || lastSavedFocusSeconds == 0L)) {
             lastSavedFocusSeconds = seconds
             localUsageHistory.recordTodayFocus(usageTimelineReader.todayKey(), seconds)
+            val nowEl = SystemClock.elapsedRealtime()
+            if (lastFocusBlobPushAtMs == 0L || nowEl - lastFocusBlobPushAtMs >= 3 * 60_000L) {
+                lastFocusBlobPushAtMs = nowEl
+                scheduleV2BlobPush("focus_history")
+            }
         }
         return seconds
+    }
+
+    private fun scheduleV2BlobPush(ns: String) {
+        val key = settings.syncKey.trim()
+        val server = settings.effectiveSyncServerUrl(_state.value.serverUrl)
+        if (key.isBlank() || server.isBlank()) return
+        v2BlobSyncJob?.cancel()
+        v2BlobSyncJob = scope.launch {
+            delay(1_200L)
+            pushV2Blob(ns)
+        }
+    }
+
+    private suspend fun pushV2Blob(ns: String) {
+        val key = settings.syncKey.trim()
+        val server = settings.effectiveSyncServerUrl(_state.value.serverUrl)
+        if (key.isBlank() || server.isBlank()) return
+        runCatching {
+            when (ns) {
+                "todos" -> {
+                    val res = syncApi.putBlob(
+                        serverUrl = server,
+                        syncKey = key,
+                        namespace = "todos",
+                        baseRevision = todosBlobRevision,
+                        deviceId = settings.clientId,
+                        payload = todoStore.toSyncPayload(),
+                        force = true,
+                    )
+                    if (res.revision > 0L) todosBlobRevision = res.revision
+                }
+                "focus_history" -> {
+                    val res = syncApi.putBlob(
+                        serverUrl = server,
+                        syncKey = key,
+                        namespace = "focus_history",
+                        baseRevision = focusHistoryBlobRevision,
+                        deviceId = settings.clientId,
+                        payload = localUsageHistory.toFocusHistoryPayload(),
+                        force = true,
+                    )
+                    if (res.revision > 0L) focusHistoryBlobRevision = res.revision
+                }
+            }
+        }
+    }
+
+    private suspend fun pullV2Blob(ns: String) {
+        val key = settings.syncKey.trim()
+        val server = settings.effectiveSyncServerUrl(_state.value.serverUrl)
+        if (key.isBlank() || server.isBlank()) return
+        runCatching {
+            val env = syncApi.getBlob(server, key, ns) ?: return@runCatching
+            val payload = env.payload ?: return@runCatching
+            when (ns) {
+                "todos" -> {
+                    if (env.revision > todosBlobRevision) {
+                        todosBlobRevision = env.revision
+                        todoStore.applyRemoteSyncPayload(payload)
+                    }
+                }
+                "focus_history" -> {
+                    if (env.revision > focusHistoryBlobRevision) {
+                        focusHistoryBlobRevision = env.revision
+                        localUsageHistory.mergeRemoteFocusHistory(payload)
+                    }
+                }
+            }
+        }
+    }
+
+    private fun syncV2BlobsSilently() {
+        scope.launch {
+            pullV2Blob("todos")
+            pullV2Blob("focus_history")
+        }
     }
 
     private fun snapshotLocalUsageHistoryIfDue(force: Boolean = false) {
@@ -790,6 +881,7 @@ class RoomController(
         }
         refreshTodayFocusSeconds(forceRefreshStudy = true)
         snapshotLocalUsageHistoryIfDue()
+        syncV2BlobsSilently()
         sendPresence()
     }
 
@@ -1373,8 +1465,10 @@ class RoomController(
                 val updatedBy = payload.optString("updatedBy")
                 if (updatedBy == settings.clientId) return
                 val ns = payload.optString("namespace")
-                if (ns == "ctdp" || ns == "rsip") {
-                    scope.launch { syncDisciplineSilently() }
+                when (ns) {
+                    "ctdp", "rsip" -> scope.launch { syncDisciplineSilently() }
+                    "todos" -> scope.launch { pullV2Blob("todos") }
+                    "focus_history" -> scope.launch { pullV2Blob("focus_history") }
                 }
             }
 

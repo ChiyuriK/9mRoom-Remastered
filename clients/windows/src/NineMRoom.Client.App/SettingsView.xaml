@@ -229,7 +229,7 @@
                                      Content="生成配对码" Margin="10,12,0,0" VerticalAlignment="Top"
                                      Click="GeneratePairingCode_Click" />
                   <controls:M3Button Grid.Column="2" Style="{StaticResource M3FilledButton}"
-                                     Content="导入" Margin="8,12,0,0" VerticalAlignment="Top"
+                                     Content="导入" Margin="8,0,0,0" VerticalAlignment="Center"
                                      Click="ImportPairingCode_Click" />
                 </Grid>
               </StackPanel>
@@ -356,6 +356,15 @@
                   </RadioButton>
                 </WrapPanel>
 
+                <Grid MinHeight="46" Margin="0,4,0,4">
+                  <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="自定义背景动态取色" FontSize="15" FontWeight="Medium" />
+                    <TextBlock Text="设置主背景图后自动提取主色调，同时适配日间与夜间模式" FontSize="12.5"
+                               Foreground="{DynamicResource BrushOnSurfaceVariant}" Margin="0,2,0,0" />
+                  </StackPanel>
+                  <CheckBox Style="{StaticResource M3Switch}" IsChecked="{Binding DynamicWallpaperColor}" HorizontalAlignment="Right" />
+                </Grid>
+
                 <Border Height="1" Background="{DynamicResource BrushOutlineVariant}" Margin="0,8,0,14" />
 
                 <!-- RSIP 国策树独立高对比主题卡 -->
@@ -441,6 +450,15 @@
                     </RadioButton.Template>
                   </RadioButton>
                 </WrapPanel>
+
+                <Grid MinHeight="46" Margin="0,4,0,4">
+                  <StackPanel VerticalAlignment="Center">
+                    <TextBlock Text="自定义背景动态取色" FontSize="15" FontWeight="Medium" />
+                    <TextBlock Text="设置主背景图后自动提取主色调，同时适配日间与夜间模式" FontSize="12.5"
+                               Foreground="{DynamicResource BrushOnSurfaceVariant}" Margin="0,2,0,0" />
+                  </StackPanel>
+                  <CheckBox Style="{StaticResource M3Switch}" IsChecked="{Binding DynamicWallpaperColor}" HorizontalAlignment="Right" />
+                </Grid>
 
                 <Border Height="1" Background="{DynamicResource BrushOutlineVariant}" Margin="0,8,0,14" />
 
@@ -796,7 +814,7 @@
             <TextBlock Text="开源协议与致谢" Style="{StaticResource SettingsGroupLabel}" />
             <Border Style="{StaticResource SettingsSheet}">
               <StackPanel>
-                <TextBlock Text="9mRoom ~ Remastered" FontSize="16" FontWeight="SemiBold" />
+                <TextBlock Text="9mRoom+" FontSize="16" FontWeight="SemiBold" />
                 <TextBlock Text="开源协议：MIT License" FontSize="14.5"
                            Foreground="{DynamicResource BrushPrimary}" Margin="0,6,0,0" />
                 <Border Height="1" Background="{DynamicResource BrushOutlineVariant}" Margin="0,12,0,12" />

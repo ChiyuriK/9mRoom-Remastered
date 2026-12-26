@@ -17,7 +17,7 @@ public partial class App : WpfApplication
         ShutdownMode = ShutdownMode.OnExplicitShutdown;
         SettingsStore.MigrateLegacyDataIfNeeded();
         _settings = SettingsStore.Load();
-        ThemeService.Apply(_settings.Theme, _settings.ThemePreset);
+        ThemeService.Apply(_settings.Theme, _settings.ThemePreset, _settings.DynamicWallpaperColor, _settings.BackgroundImagePath);
 
         _singleInstance = new SingleInstance();
         _isPrimary = _singleInstance.IsFirst;

@@ -14,6 +14,7 @@ public sealed class AppSettings
     public bool AutoStart { get; set; }
     public string Theme { get; set; } = "system";
     public string ThemePreset { get; set; } = "sakura";
+    public bool DynamicWallpaperColor { get; set; }
     public string RsipTheme { get; set; } = "parchment";
     public bool DisciplineGuideDismissed { get; set; }
     public string ImmersiveBgMode { get; set; } = "twilight";

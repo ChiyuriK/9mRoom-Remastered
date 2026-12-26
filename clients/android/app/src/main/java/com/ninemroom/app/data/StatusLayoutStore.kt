@@ -31,7 +31,7 @@ fun defaultStatusTemplate(type: String): String = when (type) {
     "todo" -> "📚 {todo}"
     "timer" -> "⏱ {remaining}"
     "ctdp" -> "⛓️ {chain} #{node} {remaining}"
-    "rsip" -> "🌳 国策 {nodes} 节点 · 稳态 {days} 天"
+    "rsip" -> "🌳 国策 {nodes} 节点  稳态 {days} 天"
     else -> "✏️ 自定义"
 }
 

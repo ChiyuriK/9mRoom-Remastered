@@ -21,6 +21,9 @@ class TodoStore(context: Context) {
     private val _items = MutableStateFlow(load())
     val items: StateFlow<List<TodoItem>> = _items.asStateFlow()
 
+    @Volatile
+    var onLocalMutation: (() -> Unit)? = null
+
     init {
         val sampleIds = setOf(1L, 2L, 3L)
         val sampleTitles = setOf(
@@ -46,29 +49,79 @@ class TodoStore(context: Context) {
         if (title.isBlank()) return
         val id = System.currentTimeMillis()
         _items.value = listOf(TodoItem(id, title.trim())) + _items.value
-        persist()
+        persist(notifyLocal = true)
     }
 
     fun toggle(id: Long) {
         _items.value = _items.value.map {
             if (it.id == id) it.copy(completed = !it.completed) else it
         }
-        persist()
+        persist(notifyLocal = true)
     }
 
     fun togglePin(id: Long) {
         _items.value = _items.value.map {
             if (it.id == id) it.copy(pinned = !it.pinned) else it
         }
-        persist()
+        persist(notifyLocal = true)
     }
 
     fun delete(id: Long) {
         _items.value = _items.value.filterNot { it.id == id }
-        persist()
+        persist(notifyLocal = true)
     }
 
-    private fun persist() {
+    fun toSyncPayload(): JSONObject {
+        val arr = JSONArray()
+        _items.value.forEach { item ->
+            arr.put(
+                JSONObject()
+                    .put("id", item.id.toString())
+                    .put("title", item.title)
+                    .put("done", item.completed)
+                    .put("pinned", item.pinned)
+                    .put("createdAt", item.id)
+                    .put("subtasks", JSONArray(item.subtasks)),
+            )
+        }
+        return JSONObject().put("items", arr)
+    }
+
+    fun applyRemoteSyncPayload(payload: JSONObject) {
+        val arr = payload.optJSONArray("items") ?: return
+        val parsed = buildList {
+            for (i in 0 until arr.length()) {
+                val obj = arr.optJSONObject(i) ?: continue
+                val title = obj.optString("title").trim()
+                if (title.isBlank()) continue
+                val rawId = obj.opt("id")
+                val id = when (rawId) {
+                    is Number -> rawId.toLong()
+                    is String -> rawId.toLongOrNull() ?: obj.optLong("createdAt", System.currentTimeMillis() + i)
+                    else -> obj.optLong("createdAt", System.currentTimeMillis() + i)
+                }
+                val done = if (obj.has("done")) obj.optBoolean("done") else obj.optBoolean("completed")
+                val pinned = obj.optBoolean("pinned")
+                val subtasks = mutableListOf<String>()
+                val subArr = obj.optJSONArray("subtasks")
+                if (subArr != null) {
+                    for (j in 0 until subArr.length()) {
+                        val sub = subArr.opt(j)
+                        val text = when (sub) {
+                            is JSONObject -> sub.optString("title")
+                            else -> sub?.toString().orEmpty()
+                        }
+                        if (text.isNotBlank()) subtasks += text
+                    }
+                }
+                add(TodoItem(id = id, title = title, subtasks = subtasks, completed = done, pinned = pinned))
+            }
+        }
+        _items.value = parsed
+        persist(notifyLocal = false)
+    }
+
+    private fun persist(notifyLocal: Boolean = false) {
         val array = JSONArray()
         _items.value.forEach { item ->
             array.put(
@@ -81,6 +134,7 @@ class TodoStore(context: Context) {
             )
         }
         preferences.edit().putString("items", array.toString()).apply()
+        if (notifyLocal) onLocalMutation?.invoke()
     }
 
     private fun load(): List<TodoItem> {

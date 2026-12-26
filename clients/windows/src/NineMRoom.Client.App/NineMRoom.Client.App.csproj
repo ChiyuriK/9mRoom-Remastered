@@ -13,9 +13,9 @@
     <ApplicationIcon>..\..\..\..\packaging\9mRoom.ico</ApplicationIcon>
     <Version>1.4.3</Version>
     <Company>朔月 / ChiyuriK</Company>
-    <Product>9mRoom ~ Remastered</Product>
-    <AssemblyTitle>9mRoom ~ Remastered</AssemblyTitle>
-    <Description>9mRoom ~ Remastered 自习室</Description>
+    <Product>9mRoom+</Product>
+    <AssemblyTitle>9mRoom+</AssemblyTitle>
+    <Description>9mRoom+ 自习室</Description>
     <Copyright>Copyright © 2026 朔月</Copyright>
     <NoWarn>$(NoWarn);WFAC010</NoWarn>
   </PropertyGroup>

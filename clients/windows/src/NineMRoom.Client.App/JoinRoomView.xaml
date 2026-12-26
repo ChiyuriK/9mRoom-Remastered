@@ -24,18 +24,18 @@
                Foreground="{DynamicResource BrushOnSurfaceVariant}"
                TextWrapping="Wrap" />
 
+    <TextBlock Text="房间号" FontSize="12.5" Foreground="{DynamicResource BrushOnSurfaceVariant}" Margin="2,12,0,4" />
     <TextBox Text="{Binding JoinRoomCode, UpdateSourceTrigger=PropertyChanged}"
              Style="{StaticResource M3TextBox}"
-             controls:M3Field.Label="房间号"
+             controls:M3Field.Label="输入房间码"
              controls:M3Field.HelperText="{Binding JoinRoomInfoText}"
-             Margin="0,8,0,0"
              VerticalAlignment="Top" />
 
+    <TextBlock Text="昵称" FontSize="12.5" Foreground="{DynamicResource BrushOnSurfaceVariant}" Margin="2,10,0,4" />
     <TextBox Text="{Binding JoinRoomName, UpdateSourceTrigger=PropertyChanged}"
              Style="{StaticResource M3TextBox}"
-             controls:M3Field.Label="昵称"
+             controls:M3Field.Label="输入房间内显示的昵称"
              controls:M3Field.HelperText="昵称会显示给同房间的成员。"
-             Margin="0,8,0,0"
              VerticalAlignment="Top" />
 
     <CheckBox Style="{StaticResource M3CheckBox}"

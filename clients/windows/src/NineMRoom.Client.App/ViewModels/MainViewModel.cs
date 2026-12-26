@@ -640,13 +640,14 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
             _settings.Theme = normalized;
             SettingsStore.Save(_settings);
-            ThemeService.ApplyLive(_settings.Theme, _settings.ThemePreset);
+            ThemeService.ApplyLive(_settings.Theme, _settings.ThemePreset, _settings.DynamicWallpaperColor, _settings.BackgroundImagePath);
             OnPropertyChanged();
             OnPropertyChanged(nameof(UseLightTheme));
             OnPropertyChanged(nameof(IsSystemTheme));
             OnPropertyChanged(nameof(IsLightTheme));
             OnPropertyChanged(nameof(IsDarkTheme));
             OnPropertyChanged(nameof(ThemeRestartHint));
+            Usage.Refresh();
             if (string.Equals(_settings.OverlayPreset, "theme", StringComparison.Ordinal))
             {
                 OverlayColorsRefreshed?.Invoke();
@@ -690,13 +691,42 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             }
 
             _settings.ThemePreset = normalized;
+            _settings.DynamicWallpaperColor = false;
             SettingsStore.Save(_settings);
-            ThemeService.ApplyLive(_settings.Theme, _settings.ThemePreset);
+            ThemeService.ApplyLive(_settings.Theme, _settings.ThemePreset, false, _settings.BackgroundImagePath);
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(DynamicWallpaperColor));
+            OnPropertyChanged(nameof(IsSakuraPreset));
+            OnPropertyChanged(nameof(IsStarryPreset));
+            OnPropertyChanged(nameof(IsMatchaPreset));
+            OnPropertyChanged(nameof(IsStrategyPreset));
+            Usage.Refresh();
+            if (string.Equals(_settings.OverlayPreset, "theme", StringComparison.Ordinal))
+            {
+                OverlayColorsRefreshed?.Invoke();
+            }
+        }
+    }
+
+    public bool DynamicWallpaperColor
+    {
+        get => _settings.DynamicWallpaperColor;
+        set
+        {
+            if (_settings.DynamicWallpaperColor == value)
+            {
+                return;
+            }
+
+            _settings.DynamicWallpaperColor = value;
+            SettingsStore.Save(_settings);
+            ThemeService.ApplyLive(_settings.Theme, _settings.ThemePreset, value, _settings.BackgroundImagePath);
             OnPropertyChanged();
             OnPropertyChanged(nameof(IsSakuraPreset));
             OnPropertyChanged(nameof(IsStarryPreset));
             OnPropertyChanged(nameof(IsMatchaPreset));
             OnPropertyChanged(nameof(IsStrategyPreset));
+            Usage.Refresh();
             if (string.Equals(_settings.OverlayPreset, "theme", StringComparison.Ordinal))
             {
                 OverlayColorsRefreshed?.Invoke();
@@ -706,25 +736,25 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
     public bool IsSakuraPreset
     {
-        get => ThemePreset == ThemeService.PresetSakura;
+        get => !DynamicWallpaperColor && ThemePreset == ThemeService.PresetSakura;
         set { if (value) ThemePreset = ThemeService.PresetSakura; }
     }
 
     public bool IsStarryPreset
     {
-        get => ThemePreset == ThemeService.PresetStarry;
+        get => !DynamicWallpaperColor && ThemePreset == ThemeService.PresetStarry;
         set { if (value) ThemePreset = ThemeService.PresetStarry; }
     }
 
     public bool IsMatchaPreset
     {
-        get => ThemePreset == ThemeService.PresetMatcha;
+        get => !DynamicWallpaperColor && ThemePreset == ThemeService.PresetMatcha;
         set { if (value) ThemePreset = ThemeService.PresetMatcha; }
     }
 
     public bool IsStrategyPreset
     {
-        get => ThemePreset == ThemeService.PresetStrategy;
+        get => !DynamicWallpaperColor && ThemePreset == ThemeService.PresetStrategy;
         set { if (value) ThemePreset = ThemeService.PresetStrategy; }
     }
 
@@ -865,6 +895,16 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             OnPropertyChanged(nameof(BackgroundImage));
             OnPropertyChanged(nameof(HasBackgroundImage));
 
+            if (_settings.DynamicWallpaperColor)
+            {
+                ThemeService.ApplyLive(_settings.Theme, _settings.ThemePreset, true, dest);
+                Usage.Refresh();
+                if (string.Equals(_settings.OverlayPreset, "theme", StringComparison.Ordinal))
+                {
+                    OverlayColorsRefreshed?.Invoke();
+                }
+            }
+
             if (!string.IsNullOrWhiteSpace(oldPath)
                 && oldPath.StartsWith(dir, StringComparison.OrdinalIgnoreCase)
                 && !string.Equals(oldPath, dest, StringComparison.OrdinalIgnoreCase))
@@ -887,6 +927,16 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         _backgroundImageLoaded = true;
         OnPropertyChanged(nameof(BackgroundImage));
         OnPropertyChanged(nameof(HasBackgroundImage));
+
+        if (_settings.DynamicWallpaperColor)
+        {
+            ThemeService.ApplyLive(_settings.Theme, _settings.ThemePreset, false, string.Empty);
+            Usage.Refresh();
+            if (string.Equals(_settings.OverlayPreset, "theme", StringComparison.Ordinal))
+            {
+                OverlayColorsRefreshed?.Invoke();
+            }
+        }
 
         if (!string.IsNullOrWhiteSpace(oldPath))
         {

@@ -456,7 +456,7 @@
                       <TextBlock Text="{Binding SacredSeat}" Style="{StaticResource ItemSupporting}" Margin="0,6,0,2" TextWrapping="Wrap" />
                       <TextBlock Style="{StaticResource ItemSupporting}" Margin="0,0,0,10" TextWrapping="Wrap">
                         <Run Text="{Binding StatsText, Mode=OneWay}" />
-                        <Run Text=" · " />
+                        <Run Text="  " />
                         <Run Text="{Binding GuardSummary, Mode=OneWay}" />
                       </TextBlock>
 
@@ -516,7 +516,7 @@
                         <TextBlock Text="{Binding RuleText}" Style="{StaticResource ValueText}" TextWrapping="Wrap" />
                         <TextBlock Style="{StaticResource ItemSupporting}" Margin="0,2,0,0">
                           <Run Text="{Binding ChainName, Mode=OneWay}" />
-                          <Run Text=" · " />
+                          <Run Text="  " />
                           <Run Text="{Binding AppBadge, Mode=OneWay}" />
                         </TextBlock>
                       </StackPanel>

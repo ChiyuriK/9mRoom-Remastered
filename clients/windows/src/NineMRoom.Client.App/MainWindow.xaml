@@ -90,13 +90,8 @@
           <Image Source="{Binding AppIconImage}" Height="26" Width="26"
                  Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"
                  Margin="0,0,10,0" />
-          <TextBlock Text="9mRoom+" FontSize="15" FontWeight="SemiBold"
+          <TextBlock Text="9mRoom+" FontSize="15.5" FontWeight="SemiBold"
                      Foreground="{DynamicResource BrushOnSurface}" VerticalAlignment="Center" />
-          <Border CornerRadius="999" Padding="7,2" Margin="8,0,0,0" VerticalAlignment="Center"
-                  Background="{DynamicResource BrushPrimaryContainer}">
-            <TextBlock Text="Remastered" FontSize="10" FontWeight="SemiBold"
-                       Foreground="{DynamicResource BrushOnPrimaryContainer}" />
-          </Border>
         </StackPanel>
 
         <!-- 顶栏中心：全局迷你计时胶囊居中 + 连接状态靠右 -->
