@@ -9,6 +9,7 @@ import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -24,16 +25,29 @@ fun NineRoomTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     dynamicColor: Boolean = false,
     preset: ThemePreset = ThemePreset.SAKURA,
+    backgroundImagePath: String = "",
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
     val view = LocalView.current
-    val scheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        else -> presetColorScheme(preset, darkTheme)
+    val customSeed = remember(dynamicColor, backgroundImagePath) {
+        if (dynamicColor && backgroundImagePath.isNotBlank()) {
+            CustomPaletteExtractor.extractSeedColor(backgroundImagePath)
+        } else {
+            null
+        }
     }
-    val atmosphere = presetAtmosphere(preset, darkTheme)
+    val (scheme, atmosphere) = when {
+        dynamicColor && customSeed != null -> {
+            CustomPaletteExtractor.buildColorScheme(customSeed, darkTheme) to
+                CustomPaletteExtractor.buildAtmosphere(customSeed, darkTheme)
+        }
+        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
+            val sysScheme = if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+            sysScheme to CustomPaletteExtractor.buildAtmosphere(sysScheme.primary, darkTheme)
+        }
+        else -> presetColorScheme(preset, darkTheme) to presetAtmosphere(preset, darkTheme)
+    }
 
     if (!view.isInEditMode) {
         SideEffect {

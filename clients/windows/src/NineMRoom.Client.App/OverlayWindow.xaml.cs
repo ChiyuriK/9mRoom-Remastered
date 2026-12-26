@@ -22,7 +22,9 @@ public partial class OverlayWindow : Window
     private bool _userMoved;
     private bool _docked;
     private bool _dockLeft;
+    private bool _dockBottomAnchored;
     private double _dockedTop;
+    private double _dockedBottom;
     private double _themeWidth = 420;
     private Thickness _themePadding = new(14, 10, 14, 10);
     private DateTimeOffset _ignoreDockUntil = DateTimeOffset.MinValue;
@@ -141,16 +143,20 @@ public partial class OverlayWindow : Window
         SavePosition();
     }
 
-    private void DockToSide(bool left)
+    private void DockToSide(bool left, bool anchorBottom = false)
     {
         if (_docked)
         {
             return;
         }
 
+        var area = MonitorWorkArea.Get(this);
+        var currentHeight = ActualHeight > 0 ? ActualHeight : 120;
         _docked = true;
         _dockLeft = left;
-        _dockedTop = Top > 0 ? Top : MonitorWorkArea.Get(this).Top + 80;
+        _dockBottomAnchored = anchorBottom;
+        _dockedTop = Top > 0 ? Top : area.Top + 80;
+        _dockedBottom = anchorBottom ? area.Bottom - EdgeMargin : Top + currentHeight;
         MainPanel.Visibility = Visibility.Collapsed;
         DockedPanel.Visibility = Visibility.Visible;
         RootBorder.Padding = new Thickness(6);
@@ -159,10 +165,12 @@ public partial class OverlayWindow : Window
 
         Dispatcher.BeginInvoke(new Action(() =>
         {
-            var area = MonitorWorkArea.Get(this);
-            Left = left ? area.Left : area.Right - ActualWidth;
-            Top = Math.Clamp(_dockedTop, area.Top + EdgeMargin,
-                Math.Max(area.Top + EdgeMargin, area.Bottom - ActualHeight - EdgeMargin));
+            var curArea = MonitorWorkArea.Get(this);
+            Left = left ? curArea.Left : curArea.Right - ActualWidth;
+            Top = anchorBottom
+                ? Math.Max(curArea.Top + EdgeMargin, curArea.Bottom - ActualHeight - EdgeMargin)
+                : Math.Clamp(_dockedTop, curArea.Top + EdgeMargin,
+                    Math.Max(curArea.Top + EdgeMargin, curArea.Bottom - ActualHeight - EdgeMargin));
         }), DispatcherPriority.Loaded);
     }
 
@@ -174,7 +182,9 @@ public partial class OverlayWindow : Window
         }
 
         var wasLeft = _dockLeft;
+        var wasBottom = _dockBottomAnchored;
         _docked = false;
+        _dockBottomAnchored = false;
         DockedPanel.Visibility = Visibility.Collapsed;
         MainPanel.Visibility = Visibility.Visible;
         RootBorder.Padding = _themePadding;
@@ -185,7 +195,10 @@ public partial class OverlayWindow : Window
         Left = wasLeft
             ? area.Left + EdgeMargin
             : area.Right - ActualWidth - EdgeMargin;
-        Top = Math.Clamp(_dockedTop, area.Top + EdgeMargin,
+        var targetTop = wasBottom
+            ? _dockedBottom - ActualHeight
+            : _dockedTop;
+        Top = Math.Clamp(targetTop, area.Top + EdgeMargin,
             Math.Max(area.Top + EdgeMargin, area.Bottom - ActualHeight - EdgeMargin));
         _userMoved = true;
 
@@ -327,7 +340,7 @@ public partial class OverlayWindow : Window
         {
             if (DateTimeOffset.UtcNow >= _ignoreDockUntil)
             {
-                DockToNearestSide();
+                DockToSide(left: false, anchorBottom: true);
             }
 
             e.Handled = true;

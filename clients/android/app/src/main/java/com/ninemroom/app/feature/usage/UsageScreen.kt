@@ -851,6 +851,7 @@ fun UsageScreen(
             }
             val atmosphere = LocalPresetAtmosphere.current
             val heatPalette = atmosphere.heat
+            var selectedHeatDay by remember(heatDays) { mutableStateOf<HeatmapDayEntry?>(null) }
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 colors = glassCardColors(),
@@ -883,6 +884,19 @@ fun UsageScreen(
                             Text("高", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                     }
+                    selectedHeatDay?.let { day ->
+                        Text(
+                            if (day.studySeconds > 0L) {
+                                "${day.date}  专注 ${formatDuration(day.studySeconds)}（屏幕总计 ${formatDuration(day.totalSeconds)}）"
+                            } else if (day.totalSeconds > 0L) {
+                                "${day.date}  专注 0 分钟（屏幕总计 ${formatDuration(day.totalSeconds)}）"
+                            } else {
+                                "${day.date}  无使用记录"
+                            },
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
                     val weeks = remember(heatDays) { heatDays.chunked(7) }
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -900,7 +914,8 @@ fun UsageScreen(
                                             .fillMaxWidth()
                                             .height(12.dp)
                                             .clip(RoundedCornerShape(2.dp))
-                                            .background(cellColor),
+                                            .background(cellColor)
+                                            .clickable { selectedHeatDay = day },
                                     )
                                 }
                             }

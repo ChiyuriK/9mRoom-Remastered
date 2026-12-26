@@ -163,7 +163,7 @@ fun RoomScreen(
 }
 
 @Composable
-private fun MemberList(
+internal fun MemberList(
     members: List<RoomMember>,
     selfId: String?,
     onMemberClick: (RoomMember) -> Unit,
@@ -266,7 +266,7 @@ private fun MemberList(
 }
 
 @Composable
-private fun LogList(logs: List<LogLine>) {
+internal fun LogList(logs: List<LogLine>) {
     if (logs.isEmpty()) {
         EmptyState("还没有房间事件")
         return
@@ -296,7 +296,7 @@ private fun LogList(logs: List<LogLine>) {
 }
 
 @Composable
-private fun ChatList(
+internal fun ChatList(
     chat: List<ChatLine>,
     selfId: String?,
     members: List<RoomMember>,
@@ -406,12 +406,15 @@ private fun EmptyState(text: String) {
 }
 
 @Composable
-private fun ChatComposer(
+internal fun ChatComposer(
     value: String,
     onValueChange: (String) -> Unit,
     onSend: () -> Unit,
 ) {
-    Surface(color = MaterialTheme.colorScheme.surfaceContainer) {
+    Surface(
+        color = LocalPresetAtmosphere.current.railGlass,
+        border = glassCardBorder(),
+    ) {
         Row(
             Modifier
                 .fillMaxWidth()

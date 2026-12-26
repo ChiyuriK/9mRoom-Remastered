@@ -17,6 +17,11 @@ import com.ninemroom.app.ui.NineRoomApp
 import com.ninemroom.app.ui.theme.NineRoomTheme
 
 open class MainActivity : ComponentActivity() {
+    override fun onResume() {
+        super.onResume()
+        (application as? NineRoomApplication)?.roomController?.onAppForegrounded()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
@@ -25,6 +30,7 @@ open class MainActivity : ComponentActivity() {
             var dynamicColor by rememberSaveable { mutableStateOf(settings.dynamicColor) }
             var themeMode by rememberSaveable { mutableStateOf(settings.themeMode) }
             var themePreset by rememberSaveable { mutableStateOf(settings.themePreset) }
+            var backgroundImagePath by rememberSaveable { mutableStateOf(settings.backgroundImagePath) }
             val darkTheme = when (themeMode) {
                 ThemeMode.SYSTEM -> isSystemInDarkTheme()
                 ThemeMode.LIGHT -> false
@@ -34,11 +40,17 @@ open class MainActivity : ComponentActivity() {
                 darkTheme = darkTheme,
                 dynamicColor = dynamicColor,
                 preset = themePreset,
+                backgroundImagePath = backgroundImagePath,
             ) {
                 NineRoomApp(
                     dynamicColor = dynamicColor,
                     themeMode = themeMode,
                     themePreset = themePreset,
+                    backgroundImagePath = backgroundImagePath,
+                    onBackgroundImagePathChange = { path ->
+                        settings.backgroundImagePath = path
+                        backgroundImagePath = path
+                    },
                     onThemeModeChange = {
                         settings.themeMode = it
                         themeMode = it

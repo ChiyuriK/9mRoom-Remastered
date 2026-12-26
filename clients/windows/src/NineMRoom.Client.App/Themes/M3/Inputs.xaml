@@ -17,18 +17,31 @@
       <Grid.RowDefinitions>
         <RowDefinition Height="Auto" />
         <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
       </Grid.RowDefinitions>
 
-      <Grid Grid.Row="0">
+      <!-- 标签置于输入框正上方，透明背景，彻底杜绝与边框穿模及毛玻璃底上的异色缺口块 -->
+      <TextBlock x:Name="FieldLabel"
+                 Grid.Row="0"
+                 Margin="2,0,2,5"
+                 Text="{Binding Path=(controls:M3Field.Label), RelativeSource={RelativeSource TemplatedParent}}"
+                 Visibility="{Binding Path=(controls:M3Field.Label), RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource TextToVisibility}}"
+                 Foreground="{DynamicResource BrushOnSurfaceVariant}"
+                 Background="Transparent"
+                 FontSize="13"
+                 FontWeight="Medium"
+                 IsHitTestVisible="False"
+                 TextTrimming="CharacterEllipsis" />
+
+      <Grid Grid.Row="1">
         <Border x:Name="Container"
-                Margin="0,10,0,0"
-                MinHeight="46"
-                Background="Transparent"
+                MinHeight="40"
+                Background="{DynamicResource BrushSurfaceContainerLowest}"
                 BorderBrush="{DynamicResource BrushOutline}"
                 BorderThickness="1"
-                CornerRadius="{DynamicResource ShapeSmall}"
+                CornerRadius="10"
                 SnapsToDevicePixels="True">
-          <Grid Margin="14,0,6,0">
+          <Grid Margin="12,0,6,0">
             <Grid.ColumnDefinitions>
               <ColumnDefinition Width="Auto" />
               <ColumnDefinition Width="*" />
@@ -38,8 +51,8 @@
             <materialDesign:PackIcon x:Name="LeadingIcon"
                                      Grid.Column="0"
                                      Kind="{Binding Path=(controls:M3Field.LeadingIcon), RelativeSource={RelativeSource TemplatedParent}}"
-                                     Width="20" Height="20"
-                                     Margin="0,0,10,0"
+                                     Width="18" Height="18"
+                                     Margin="0,0,8,0"
                                      VerticalAlignment="Center"
                                      Foreground="{DynamicResource BrushOnSurfaceVariant}"
                                      Visibility="{Binding Path=(controls:M3Field.ShowLeadingIcon), RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource BoolToVisibilityConverter}}" />
@@ -90,37 +103,21 @@
         </Border>
 
         <Border x:Name="FocusOutline"
-                Margin="0,10,0,0"
                 BorderBrush="{DynamicResource BrushPrimary}"
-                BorderThickness="2"
-                CornerRadius="{DynamicResource ShapeSmall}"
+                BorderThickness="1.8"
+                CornerRadius="10"
                 Visibility="Collapsed"
                 IsHitTestVisible="False" />
 
         <Border x:Name="ErrorOutline"
-                Margin="0,10,0,0"
                 BorderBrush="{DynamicResource BrushError}"
-                BorderThickness="2"
-                CornerRadius="{DynamicResource ShapeSmall}"
+                BorderThickness="1.8"
+                CornerRadius="10"
                 Visibility="Collapsed"
                 IsHitTestVisible="False" />
-
-        <Canvas x:Name="LabelLayer" ClipToBounds="False" IsHitTestVisible="False">
-          <TextBlock x:Name="FieldLabel"
-                     Canvas.Left="12"
-                     Canvas.Top="0"
-                     Text="{Binding Path=(controls:M3Field.Label), RelativeSource={RelativeSource TemplatedParent}}"
-                     Visibility="{Binding Path=(controls:M3Field.Label), RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource TextToVisibility}}"
-                     Foreground="{DynamicResource BrushOnSurfaceVariant}"
-                     Background="{Binding Path=(controls:M3Field.NotchBrush), RelativeSource={RelativeSource TemplatedParent}}"
-                     FontSize="12.5"
-                     Padding="4,0"
-                     IsHitTestVisible="False"
-                     TextTrimming="CharacterEllipsis" />
-        </Canvas>
       </Grid>
 
-      <StackPanel Grid.Row="1" Margin="14,3,14,0">
+      <StackPanel Grid.Row="2" Margin="4,3,4,0">
         <TextBlock x:Name="Helper"
                    Text="{Binding Path=(controls:M3Field.HelperText), RelativeSource={RelativeSource TemplatedParent}}"
                    Visibility="{Binding Path=(controls:M3Field.HelperText), RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource TextToVisibility}}"
@@ -134,20 +131,17 @@
 
     <ControlTemplate.Triggers>
       <Trigger Property="controls:M3Field.Label" Value="">
-        <Setter TargetName="Container" Property="Margin" Value="0" />
-        <Setter TargetName="Container" Property="MinHeight" Value="40" />
-        <Setter TargetName="FocusOutline" Property="Margin" Value="0" />
-        <Setter TargetName="ErrorOutline" Property="Margin" Value="0" />
         <Setter TargetName="FieldLabel" Property="Visibility" Value="Collapsed" />
       </Trigger>
 
       <Trigger Property="IsKeyboardFocusWithin" Value="True">
         <Setter TargetName="FocusOutline" Property="Visibility" Value="Visible" />
-        <Setter TargetName="Container" Property="BorderBrush" Value="{DynamicResource BrushPrimary}" />
+        <Setter TargetName="Container" Property="BorderBrush" Value="Transparent" />
+        <Setter TargetName="FieldLabel" Property="Foreground" Value="{DynamicResource BrushPrimary}" />
       </Trigger>
 
       <Trigger Property="Validation.HasError" Value="True">
-        <Setter TargetName="Container" Property="BorderBrush" Value="{DynamicResource BrushError}" />
+        <Setter TargetName="Container" Property="BorderBrush" Value="Transparent" />
         <Setter TargetName="ErrorOutline" Property="Visibility" Value="Visible" />
         <Setter TargetName="FocusOutline" Property="Visibility" Value="Collapsed" />
         <Setter TargetName="FieldLabel" Property="Foreground" Value="{DynamicResource BrushError}" />
@@ -161,7 +155,7 @@
     </ControlTemplate.Triggers>
   </ControlTemplate>
 
-  <!-- 紧凑数字/短文本输入框：无缺口标签、无清除按钮、高度克制、字号清晰 -->
+  <!-- 紧凑数字/短文本输入框：单层干净描边、无重复内边距裁切、数字严格居中 -->
   <ControlTemplate x:Key="M3CompactNumberBoxTemplate" TargetType="TextBox">
     <Grid>
       <Border x:Name="Container"
@@ -171,7 +165,6 @@
               CornerRadius="8"
               SnapsToDevicePixels="True">
         <ScrollViewer x:Name="PART_ContentHost"
-                      Margin="{TemplateBinding Padding}"
                       VerticalAlignment="Center"
                       VerticalScrollBarVisibility="Hidden"
                       HorizontalScrollBarVisibility="Hidden"
@@ -179,7 +172,7 @@
       </Border>
       <Border x:Name="FocusOutline"
               BorderBrush="{DynamicResource BrushPrimary}"
-              BorderThickness="2"
+              BorderThickness="1.8"
               CornerRadius="8"
               Visibility="Collapsed"
               IsHitTestVisible="False" />
@@ -187,7 +180,7 @@
     <ControlTemplate.Triggers>
       <Trigger Property="IsKeyboardFocusWithin" Value="True">
         <Setter TargetName="FocusOutline" Property="Visibility" Value="Visible" />
-        <Setter TargetName="Container" Property="BorderBrush" Value="{DynamicResource BrushPrimary}" />
+        <Setter TargetName="Container" Property="BorderBrush" Value="Transparent" />
       </Trigger>
       <Trigger Property="IsEnabled" Value="False">
         <Setter Property="Opacity" Value="{DynamicResource StateDisabledContent}" />
@@ -197,16 +190,17 @@
 
   <Style x:Key="M3NumberBox" TargetType="TextBox">
     <Setter Property="Foreground" Value="{DynamicResource BrushOnSurface}" />
-    <Setter Property="Background" Value="{DynamicResource BrushSurface}" />
+    <Setter Property="Background" Value="{DynamicResource BrushSurfaceContainerLowest}" />
     <Setter Property="BorderThickness" Value="0" />
     <Setter Property="CaretBrush" Value="{DynamicResource BrushPrimary}" />
     <Setter Property="SelectionBrush" Value="{DynamicResource BrushPrimary}" />
     <Setter Property="SelectionOpacity" Value="0.35" />
-    <Setter Property="FontFamily" Value="{DynamicResource FontMono}" />
+    <Setter Property="FontFamily" Value="{DynamicResource FontUi}" />
+    <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
     <Setter Property="FontSize" Value="15" />
-    <Setter Property="Height" Value="36" />
-    <Setter Property="MinWidth" Value="76" />
-    <Setter Property="Padding" Value="10,0" />
+    <Setter Property="Height" Value="34" />
+    <Setter Property="MinWidth" Value="64" />
+    <Setter Property="Padding" Value="6,0" />
     <Setter Property="TextAlignment" Value="Center" />
     <Setter Property="VerticalContentAlignment" Value="Center" />
     <Setter Property="FocusVisualStyle" Value="{x:Null}" />
@@ -301,17 +295,31 @@
         <ControlTemplate TargetType="ComboBox">
           <Grid>
             <Grid.RowDefinitions>
-              <RowDefinition Height="68" />
+              <RowDefinition Height="Auto" />
+              <RowDefinition Height="Auto" />
               <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
 
-            <Grid Grid.Row="0">
+            <TextBlock x:Name="FieldLabel"
+                       Grid.Row="0"
+                       Margin="2,0,2,5"
+                       Text="{Binding Path=(controls:M3Field.Label), RelativeSource={RelativeSource TemplatedParent}}"
+                       Visibility="{Binding Path=(controls:M3Field.Label), RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource TextToVisibility}}"
+                       Foreground="{DynamicResource BrushOnSurfaceVariant}"
+                       Background="Transparent"
+                       FontSize="13"
+                       FontWeight="Medium"
+                       IsHitTestVisible="False"
+                       TextTrimming="CharacterEllipsis" />
+
+            <Grid Grid.Row="1">
               <Border x:Name="Container"
-                      Margin="0,12,0,0"
-                      Background="Transparent"
+                      MinHeight="42"
+                      Background="{DynamicResource BrushSurfaceContainerLowest}"
                       BorderBrush="{DynamicResource BrushOutline}"
                       BorderThickness="1"
-                      CornerRadius="{DynamicResource ShapeExtraSmall}">
+                      CornerRadius="10"
+                      SnapsToDevicePixels="True">
                 <Grid>
                   <ToggleButton x:Name="DropDownToggle"
                                 Focusable="False"
@@ -325,7 +333,7 @@
                                 IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
                     <ToggleButton.Template>
                       <ControlTemplate TargetType="ToggleButton">
-                        <Border x:Name="Hover" Background="{DynamicResource BrushOnSurface}" Opacity="0" />
+                        <Border x:Name="Hover" Background="{DynamicResource BrushOnSurface}" CornerRadius="9" Opacity="0" />
                         <ControlTemplate.Triggers>
                           <Trigger Property="IsMouseOver" Value="True">
                             <Setter TargetName="Hover" Property="Opacity" Value="{DynamicResource StateHover}" />
@@ -341,50 +349,35 @@
                   <ContentPresenter x:Name="SelectedContent"
                                     Content="{TemplateBinding SelectionBoxItem}"
                                     ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"
-                                    Margin="16,0,40,0"
+                                    Margin="14,0,36,0"
                                     VerticalAlignment="Center"
                                     IsHitTestVisible="False"
                                     TextElement.Foreground="{TemplateBinding Foreground}">
                     <ContentPresenter.Resources>
                       <Style TargetType="TextBlock">
                         <Setter Property="FontSize" Value="{DynamicResource TypeBodyLargeSize}" />
-                        <Setter Property="LineHeight" Value="{DynamicResource TypeBodyLargeLine}" />
-                        <Setter Property="LineStackingStrategy" Value="BlockLineHeight" />
                       </Style>
                     </ContentPresenter.Resources>
                   </ContentPresenter>
 
-                  <Path Width="12" Height="8" Stretch="Uniform"
+                  <Path Width="11" Height="7" Stretch="Uniform"
                         Data="M 0,0 L 6,6 L 12,0"
-                        Stroke="{DynamicResource BrushOnSurfaceVariant}" StrokeThickness="2"
+                        Stroke="{DynamicResource BrushOnSurfaceVariant}" StrokeThickness="1.8"
                         HorizontalAlignment="Right" VerticalAlignment="Center"
-                        Margin="0,8,16,0"
+                        Margin="0,0,14,0"
                         IsHitTestVisible="False" />
                 </Grid>
               </Border>
 
               <Border x:Name="FocusOutline"
-                      Margin="0,12,0,0"
                       BorderBrush="{DynamicResource BrushPrimary}"
-                      BorderThickness="2"
-                      CornerRadius="{DynamicResource ShapeExtraSmall}"
+                      BorderThickness="1.8"
+                      CornerRadius="10"
                       Visibility="Collapsed"
                       IsHitTestVisible="False" />
-
-              <TextBlock x:Name="FieldLabel"
-                         Text="{Binding Path=(controls:M3Field.Label), RelativeSource={RelativeSource TemplatedParent}}"
-                         Foreground="{DynamicResource BrushOnSurfaceVariant}"
-                         Background="{Binding Path=(controls:M3Field.NotchBrush), RelativeSource={RelativeSource TemplatedParent}}"
-                         FontSize="{DynamicResource TypeBodySmallSize}"
-                         Padding="4,0"
-                         VerticalAlignment="Top"
-                         HorizontalAlignment="Left"
-                         Margin="12,0,0,0"
-                         IsHitTestVisible="False"
-                         TextTrimming="CharacterEllipsis" />
             </Grid>
 
-            <StackPanel Grid.Row="1" Margin="16,4,16,0">
+            <StackPanel Grid.Row="2" Margin="4,3,4,0">
               <TextBlock x:Name="Helper"
                          Text="{Binding Path=(controls:M3Field.HelperText), RelativeSource={RelativeSource TemplatedParent}}"
                          Visibility="{Binding Path=(controls:M3Field.HelperText), RelativeSource={RelativeSource TemplatedParent}, Converter={StaticResource TextToVisibility}}"
@@ -417,9 +410,13 @@
           </Grid>
 
           <ControlTemplate.Triggers>
+            <Trigger Property="controls:M3Field.Label" Value="">
+              <Setter TargetName="FieldLabel" Property="Visibility" Value="Collapsed" />
+            </Trigger>
             <Trigger Property="IsKeyboardFocusWithin" Value="True">
-                    <Setter TargetName="FocusOutline" Property="Visibility" Value="Visible" />
-              <Setter TargetName="Container" Property="BorderBrush" Value="{DynamicResource BrushPrimary}" />
+              <Setter TargetName="FocusOutline" Property="Visibility" Value="Visible" />
+              <Setter TargetName="Container" Property="BorderBrush" Value="Transparent" />
+              <Setter TargetName="FieldLabel" Property="Foreground" Value="{DynamicResource BrushPrimary}" />
             </Trigger>
             <Trigger Property="Validation.HasError" Value="True">
               <Setter TargetName="Helper" Property="Visibility" Value="Collapsed" />

@@ -129,7 +129,7 @@
             <TextBox Text="{Binding FocusMinutes, UpdateSourceTrigger=LostFocus}"
                      Style="{StaticResource M3NumberBox}"
                      IsEnabled="{Binding IsTimerRunning, Converter={StaticResource Not}}"
-                     Width="58" MinWidth="58" Height="34" Margin="7,0,5,0"
+                     Width="64" MinWidth="64" Height="34" Margin="7,0,5,0"
                      PreviewTextInput="Minutes_PreviewTextInput" LostFocus="Minutes_LostFocus" />
             <TextBlock Text="分" FontSize="13.5" Foreground="{DynamicResource BrushOnSurfaceVariant}" VerticalAlignment="Center" Margin="0,0,14,0" />
 
@@ -137,7 +137,7 @@
             <TextBox Text="{Binding BreakMinutes, UpdateSourceTrigger=LostFocus}"
                      Style="{StaticResource M3NumberBox}"
                      IsEnabled="{Binding IsTimerRunning, Converter={StaticResource Not}}"
-                     Width="54" MinWidth="54" Height="34" Margin="7,0,5,0"
+                     Width="64" MinWidth="64" Height="34" Margin="7,0,5,0"
                      PreviewTextInput="Minutes_PreviewTextInput" LostFocus="Minutes_LostFocus" />
             <TextBlock Text="分" FontSize="13.5" Foreground="{DynamicResource BrushOnSurfaceVariant}" VerticalAlignment="Center" Margin="0,0,16,0" />
 

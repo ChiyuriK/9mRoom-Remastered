@@ -32,15 +32,27 @@ data class FocusState(
     val completedTodaySeconds: Long = 0,
     val completedRounds: Int = 0,
     val cycleEnabled: Boolean = false,
+    val countUp: Boolean = false,
+    val elapsedSeconds: Int = 0,
 ) {
     val progress: Float
-        get() = if (durationSeconds <= 0) 0f else remainingSeconds / durationSeconds.toFloat()
+        get() = if (countUp) {
+            if (elapsedSeconds <= 0) 0f else ((elapsedSeconds % 3600).let { if (it == 0) 3600 else it }) / 3600f
+        } else {
+            if (durationSeconds <= 0) 0f else remainingSeconds / durationSeconds.toFloat()
+        }
 
     val display: String
-        get() = "%02d:%02d".format(remainingSeconds / 60, remainingSeconds % 60)
+        get() {
+            val sec = if (countUp) elapsedSeconds else remainingSeconds
+            val h = sec / 3600
+            val m = (sec % 3600) / 60
+            val s = sec % 60
+            return if (h > 0) "%d:%02d:%02d".format(h, m, s) else "%02d:%02d".format(m, s)
+        }
 
     val isBreak: Boolean
-        get() = phase == FocusPhase.BREAK
+        get() = !countUp && phase == FocusPhase.BREAK
 
     val phaseName: String
         get() = if (isBreak) "休息" else "专注"
@@ -62,7 +74,7 @@ class FocusTimerController(private val context: Context) {
     init {
         val current = _state.value
         when {
-            current.running && current.remainingSeconds <= 0 -> {
+            current.running && !current.countUp && current.remainingSeconds <= 0 -> {
                 if (completeCurrent()) startTicker()
             }
             current.running -> startTicker()
@@ -70,11 +82,49 @@ class FocusTimerController(private val context: Context) {
     }
 
     fun startCurrent() {
-        if (_state.value.isBreak) {
+        if (_state.value.countUp) {
+            startCountUp()
+        } else if (_state.value.isBreak) {
             startBreak(_state.value.breakDurationSeconds / 60)
         } else {
             startFocus(_state.value.focusDurationSeconds / 60)
         }
+    }
+
+    fun startCountUp() {
+        val now = System.currentTimeMillis()
+        closeActiveFocusSegment(now)
+        ensureTodayLocked()
+        synchronized(intervalLock) {
+            activeSegmentStartMs = now
+        }
+        _state.value = _state.value.copy(
+            countUp = true,
+            phase = FocusPhase.FOCUS,
+            elapsedSeconds = 0,
+            running = true,
+            startedAt = now,
+        )
+        persist()
+        startTicker()
+    }
+
+    fun finishCountUp() {
+        val st = _state.value
+        if (!st.countUp) return
+        val now = System.currentTimeMillis()
+        val elapsed = if (st.running) currentElapsed() else st.elapsedSeconds
+        closeActiveFocusSegment(now)
+        ticker?.cancel()
+        ticker = null
+        _state.value = st.copy(
+            running = false,
+            startedAt = 0L,
+            elapsedSeconds = 0,
+            completedTodaySeconds = st.completedTodaySeconds + elapsed.coerceAtLeast(0),
+            completedRounds = if (elapsed >= 60) st.completedRounds + 1 else st.completedRounds,
+        )
+        persist()
     }
 
     fun startFocus(minutes: Int = _state.value.focusDurationSeconds / 60) {
@@ -161,19 +211,28 @@ class FocusTimerController(private val context: Context) {
         persist()
     }
 
-    fun applySettings(focusMinutes: Int, breakMinutes: Int, cycleEnabled: Boolean) {
+    fun applySettings(
+        focusMinutes: Int,
+        breakMinutes: Int,
+        cycleEnabled: Boolean,
+        countUp: Boolean = false,
+    ) {
         closeActiveFocusSegment(System.currentTimeMillis())
         ticker?.cancel()
         ticker = null
         val focusDuration = focusMinutes.coerceIn(1, 180) * 60
         val breakDuration = breakMinutes.coerceIn(1, 60) * 60
-        val duration = if (_state.value.isBreak) breakDuration else focusDuration
+        val nextPhase = if (countUp) FocusPhase.FOCUS else _state.value.phase
+        val duration = if (nextPhase == FocusPhase.BREAK) breakDuration else focusDuration
         _state.value = _state.value.copy(
+            countUp = countUp,
+            phase = nextPhase,
             focusDurationSeconds = focusDuration,
             breakDurationSeconds = breakDuration,
-            cycleEnabled = cycleEnabled,
+            cycleEnabled = if (countUp) false else cycleEnabled,
             durationSeconds = duration,
             remainingSeconds = duration,
+            elapsedSeconds = 0,
             running = false,
             startedAt = 0,
         )
@@ -186,27 +245,42 @@ class FocusTimerController(private val context: Context) {
         closeActiveFocusSegment(now)
         ticker?.cancel()
         ticker = null
-        _state.value = _state.value.copy(
-            running = false,
-            remainingSeconds = currentRemaining(),
-            startedAt = 0,
-        )
+        _state.value = if (_state.value.countUp) {
+            _state.value.copy(
+                running = false,
+                elapsedSeconds = currentElapsed(),
+                startedAt = 0,
+            )
+        } else {
+            _state.value.copy(
+                running = false,
+                remainingSeconds = currentRemaining(),
+                startedAt = 0,
+            )
+        }
         persist()
     }
 
     fun resume() {
-        if (_state.value.running || _state.value.remainingSeconds <= 0) return
+        val st = _state.value
+        if (st.running) return
+        if (!st.countUp && st.remainingSeconds <= 0) return
         val now = System.currentTimeMillis()
-        val elapsed = _state.value.durationSeconds - _state.value.remainingSeconds
-        if (!_state.value.isBreak) {
+        if (!st.isBreak) {
             ensureTodayLocked()
             synchronized(intervalLock) {
                 activeSegmentStartMs = now
             }
         }
-        _state.value = _state.value.copy(
+        val started = if (st.countUp) {
+            now - st.elapsedSeconds * 1000L
+        } else {
+            val elapsed = st.durationSeconds - st.remainingSeconds
+            now - elapsed * 1000L
+        }
+        _state.value = st.copy(
             running = true,
-            startedAt = now - elapsed * 1000L,
+            startedAt = started,
         )
         persist()
         startTicker()
@@ -218,6 +292,7 @@ class FocusTimerController(private val context: Context) {
         ticker = null
         _state.value = _state.value.copy(
             remainingSeconds = _state.value.durationSeconds,
+            elapsedSeconds = 0,
             running = false,
             startedAt = 0,
         )
@@ -238,7 +313,7 @@ class FocusTimerController(private val context: Context) {
             if (state.running && !state.isBreak) {
                 val segStart = if (activeSegmentStartMs > 0L) activeSegmentStartMs else state.startedAt
                 if (segStart > 0L) {
-                    val expectedEnd = if (state.startedAt > 0L) {
+                    val expectedEnd = if (!state.countUp && state.startedAt > 0L) {
                         state.startedAt + state.durationSeconds * 1000L
                     } else {
                         nowMs
@@ -263,11 +338,16 @@ class FocusTimerController(private val context: Context) {
         ticker = scope.launch {
             while (isActive) {
                 delay(1000)
-                val remaining = currentRemaining()
-                if (remaining <= 0) {
-                    if (!completeCurrent()) break
+                val st = _state.value
+                if (st.countUp) {
+                    _state.value = st.copy(elapsedSeconds = currentElapsed())
                 } else {
-                    _state.value = _state.value.copy(remainingSeconds = remaining)
+                    val remaining = currentRemaining()
+                    if (remaining <= 0) {
+                        if (!completeCurrent()) break
+                    } else {
+                        _state.value = st.copy(remainingSeconds = remaining)
+                    }
                 }
             }
         }
@@ -393,6 +473,12 @@ class FocusTimerController(private val context: Context) {
         return (state.durationSeconds - elapsed).coerceAtLeast(0)
     }
 
+    private fun currentElapsed(): Int {
+        val state = _state.value
+        if (!state.running || state.startedAt <= 0) return state.elapsedSeconds
+        return ((System.currentTimeMillis() - state.startedAt) / 1000).toInt().coerceAtLeast(0)
+    }
+
     private fun load(): FocusState {
         val today = LocalDate.now().toString()
         val storedDay = preferences.getString("day", today).orEmpty()
@@ -431,14 +517,16 @@ class FocusTimerController(private val context: Context) {
         val pausedRemaining = preferences.getInt("remaining", duration)
         val completedRounds = preferences.getInt("completed_rounds", 0)
         val cycleEnabled = preferences.getBoolean("cycle_enabled", false)
+        val countUp = preferences.getBoolean("count_up", false)
+        val savedElapsed = preferences.getInt("elapsed_seconds", 0).coerceAtLeast(0)
         if (running && startedAt > 0) {
-            if (phase == FocusPhase.FOCUS && activeSegmentStartMs <= 0L) {
+            if ((countUp || phase == FocusPhase.FOCUS) && activeSegmentStartMs <= 0L) {
                 activeSegmentStartMs = startedAt
             }
-            val elapsed = ((System.currentTimeMillis() - startedAt) / 1000).toInt()
+            val elapsed = ((System.currentTimeMillis() - startedAt) / 1000).toInt().coerceAtLeast(0)
             val remaining = (duration - elapsed).coerceAtLeast(0)
             return FocusState(
-                phase = phase,
+                phase = if (countUp) FocusPhase.FOCUS else phase,
                 focusDurationSeconds = focusDuration,
                 breakDurationSeconds = breakDuration,
                 durationSeconds = duration,
@@ -447,14 +535,16 @@ class FocusTimerController(private val context: Context) {
                 startedAt = startedAt,
                 completedTodaySeconds = completed,
                 completedRounds = completedRounds,
-                cycleEnabled = cycleEnabled,
+                cycleEnabled = if (countUp) false else cycleEnabled,
+                countUp = countUp,
+                elapsedSeconds = if (countUp) elapsed else 0,
             )
         }
         synchronized(intervalLock) {
             activeSegmentStartMs = 0L
         }
         return FocusState(
-            phase = phase,
+            phase = if (countUp) FocusPhase.FOCUS else phase,
             focusDurationSeconds = focusDuration,
             breakDurationSeconds = breakDuration,
             durationSeconds = duration,
@@ -463,7 +553,9 @@ class FocusTimerController(private val context: Context) {
             startedAt = 0,
             completedTodaySeconds = completed,
             completedRounds = completedRounds,
-            cycleEnabled = cycleEnabled,
+            cycleEnabled = if (countUp) false else cycleEnabled,
+            countUp = countUp,
+            elapsedSeconds = if (countUp) savedElapsed else 0,
         )
     }
 
@@ -483,6 +575,8 @@ class FocusTimerController(private val context: Context) {
             .putLong("completed_today", state.completedTodaySeconds)
             .putInt("completed_rounds", state.completedRounds)
             .putBoolean("cycle_enabled", state.cycleEnabled)
+            .putBoolean("count_up", state.countUp)
+            .putInt("elapsed_seconds", state.elapsedSeconds)
             .putString("day", LocalDate.now().toString())
             .putString("focus_intervals_today", intervalsJson)
             .putLong("active_segment_start", activeSeg)

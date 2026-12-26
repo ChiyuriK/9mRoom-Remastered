@@ -202,6 +202,8 @@ fun NineRoomApp(
     dynamicColor: Boolean,
     themeMode: ThemeMode,
     themePreset: ThemePreset,
+    backgroundImagePath: String,
+    onBackgroundImagePathChange: (String) -> Unit,
     onThemeModeChange: (ThemeMode) -> Unit,
     onThemePresetChange: (ThemePreset) -> Unit,
     onDynamicColorChange: (Boolean) -> Unit,
@@ -281,7 +283,7 @@ fun NineRoomApp(
     val focusTimerState by app.focusTimer.state.collectAsStateWithLifecycle()
     val ctdpState by app.disciplineStore.ctdp.collectAsStateWithLifecycle()
     var activeAppIcon by remember { mutableStateOf(AppIconSwitcher.current(context)) }
-    var bgPath by remember { mutableStateOf(appSettings.backgroundImagePath) }
+    val bgPath = backgroundImagePath
     var bgOpacity by remember { mutableStateOf(appSettings.backgroundOpacity) }
     var bgBlur by remember { mutableStateOf(appSettings.backgroundBlur) }
     val bgBitmap = remember(bgPath) {
@@ -541,68 +543,34 @@ fun NineRoomApp(
                     },
                 ) {
                     composable(Destination.Home.route) {
-                        var roomSubTab by rememberSaveable { mutableStateOf("seats") }
-                        Column(modifier = Modifier.fillMaxSize()) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                FilterChip(
-                                    selected = roomSubTab == "seats",
-                                    onClick = { roomSubTab = "seats" },
-                                    label = { Text("席位与状态") },
-                                )
-                                FilterChip(
-                                    selected = roomSubTab == "chat",
-                                    onClick = { roomSubTab = "chat" },
-                                    label = {
-                                        Text(
-                                            if (state.chat.isEmpty()) "聊天与动态"
-                                            else "聊天与动态 (${state.chat.size})",
+                        HomeScreen(
+                            roomName = state.roomName,
+                            roomCode = state.roomCode,
+                            members = state.members,
+                            selfId = state.selfId,
+                            selfMode = state.selfMode,
+                            currentTodo = state.currentTodo,
+                            chat = state.chat,
+                            logs = state.logs,
+                            onCopyRoomCode = {
+                                if (state.roomCode.isNotBlank()) {
+                                    scope.launch {
+                                        clipboard.setClipEntry(
+                                            ClipEntry(ClipData.newPlainText("room_code", state.roomCode)),
                                         )
-                                    },
-                                )
-                            }
-                            if (roomSubTab == "seats") {
-                                HomeScreen(
-                                    roomName = state.roomName,
-                                    roomCode = state.roomCode,
-                                    members = state.members,
-                                    selfId = state.selfId,
-                                    selfMode = state.selfMode,
-                                    currentTodo = state.currentTodo,
-                                    onCopyRoomCode = {
-                                        if (state.roomCode.isNotBlank()) {
-                                            scope.launch {
-                                                clipboard.setClipEntry(
-                                                    ClipEntry(ClipData.newPlainText("room_code", state.roomCode)),
-                                                )
-                                                snackbar.showSnackbar("房间码已复制：${state.roomCode}")
-                                            }
-                                        }
-                                    },
-                                    onModeChange = roomViewModel::setMode,
-                                    onEditStatus = {
-                                        navController.navigate(Destination.SyncList.route)
-                                    },
-                                    onPoke = roomViewModel::sendPoke,
-                                    onChangeAvatar = { avatarPicker.launch("image/*") },
-                                    onTimerChanged = roomViewModel::refreshPresence,
-                                )
-                            } else {
-                                RoomScreen(
-                                    roomName = state.roomName,
-                                    members = state.members,
-                                    selfId = state.selfId,
-                                    chat = state.chat,
-                                    logs = state.logs,
-                                    onSendChat = roomViewModel::sendChat,
-                                    onPoke = roomViewModel::sendPoke,
-                                    onChangeAvatar = { avatarPicker.launch("image/*") },
-                                )
-                            }
-                        }
+                                        snackbar.showSnackbar("房间码已复制：${state.roomCode}")
+                                    }
+                                }
+                            },
+                            onModeChange = roomViewModel::setMode,
+                            onEditStatus = {
+                                navController.navigate(Destination.SyncList.route)
+                            },
+                            onSendChat = roomViewModel::sendChat,
+                            onPoke = roomViewModel::sendPoke,
+                            onChangeAvatar = { avatarPicker.launch("image/*") },
+                            onTimerChanged = roomViewModel::refreshPresence,
+                        )
                     }
                     composable(Destination.Focus.route) {
                         var focusSubTab by rememberSaveable { mutableStateOf("pomodoro") }
@@ -667,8 +635,7 @@ fun NineRoomApp(
                             backgroundOpacity = bgOpacity,
                             backgroundBlur = bgBlur,
                             onBackgroundImageChanged = { path ->
-                                appSettings.backgroundImagePath = path
-                                bgPath = path
+                                onBackgroundImagePathChange(path)
                             },
                             onBackgroundOpacityChanged = { op ->
                                 appSettings.backgroundOpacity = op
@@ -798,8 +765,7 @@ fun NineRoomApp(
                             backgroundOpacity = bgOpacity,
                             backgroundBlur = bgBlur,
                             onBackgroundImageChanged = { path ->
-                                appSettings.backgroundImagePath = path
-                                bgPath = path
+                                onBackgroundImagePathChange(path)
                             },
                             onBackgroundOpacityChanged = { op ->
                                 appSettings.backgroundOpacity = op

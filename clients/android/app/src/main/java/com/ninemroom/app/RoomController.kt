@@ -178,6 +178,10 @@ class RoomController(
     private var lastDisciplineSyncAt = 0L
     @Volatile
     private var screenOff = false
+    @Volatile
+    private var lockedSinceElapsedMs = 0L
+    @Volatile
+    private var pausedByLockTimeout = false
     private var studyCandidatePkg = ""
     private var studyCandidateSince = 0L
     private var lastStudyReminderAt = 0L
@@ -646,7 +650,30 @@ class RoomController(
         heartbeatJob = scope.launch {
             while (isActive) {
                 val now = SystemClock.elapsedRealtime()
-                val pongLimit = if (isScreenLocked()) 180_000L else 35_000L
+                val locked = isScreenLocked()
+                val hasActiveTimer = focusTimer.state.value.running ||
+                    disciplineStore.ctdp.value.activeSession != null
+                // 锁屏后默认保留连接 10 分钟（专注计时进行中不受限制），超时自动挂起并在解锁后立即重连
+                if (locked &&
+                    !hasActiveTimer &&
+                    !settings.keepAliveOnSwipe &&
+                    lockedSinceElapsedMs > 0L &&
+                    now - lockedSinceElapsedMs >= 10 * 60_000L
+                ) {
+                    pausedByLockTimeout = true
+                    intentionalClose = true
+                    heartbeatJob?.cancel()
+                    heartbeatJob = null
+                    reconnectJob?.cancel()
+                    reconnectJob = null
+                    opened = false
+                    socketGeneration++
+                    socket?.close()
+                    socket = null
+                    _state.update { it.copy(status = ConnectionStatus.Reconnecting, error = null) }
+                    return@launch
+                }
+                val pongLimit = if (locked) 180_000L else 35_000L
                 if (lastPongAt > 0 && now - lastPongAt > pongLimit) {
                     handleDisconnected("连接超时")
                     return@launch
@@ -692,25 +719,72 @@ class RoomController(
 
     fun onScreenOff() {
         screenOff = true
+        if (lockedSinceElapsedMs == 0L) {
+            lockedSinceElapsedMs = SystemClock.elapsedRealtime()
+        }
         sendPresence()
     }
 
     fun onScreenOn() {
-        onNetworkAvailable()
-        sendPresence()
+        val unlocked = !isScreenLocked()
+        if (unlocked && pausedByLockTimeout) {
+            resumeFromLockPause()
+        } else {
+            onNetworkAvailable()
+            sendPresence()
+        }
     }
 
     fun onUserPresent() {
         screenOff = false
-        onNetworkAvailable()
+        lockedSinceElapsedMs = 0L
+        if (pausedByLockTimeout) {
+            resumeFromLockPause()
+        } else {
+            onNetworkAvailable()
+            sendPresence()
+        }
+    }
+
+    fun onAppForegrounded() {
+        val unlocked = !isScreenLocked()
+        if (unlocked) {
+            screenOff = false
+            lockedSinceElapsedMs = 0L
+            if (pausedByLockTimeout) {
+                resumeFromLockPause()
+                return
+            }
+        }
+        refreshTodayFocusSeconds(forceRefreshStudy = true)
         sendPresence()
     }
 
+    private fun resumeFromLockPause() {
+        pausedByLockTimeout = false
+        intentionalClose = false
+        val st = _state.value
+        if (st.serverUrl.isNotBlank() && st.roomCode.isNotBlank() && st.displayName.isNotBlank()) {
+            connect(st.serverUrl, st.roomCode, st.displayName)
+        }
+    }
+
     private fun isScreenLocked(): Boolean {
-        if (screenOff) return true
         val keyguard = appContext.getSystemService(KeyguardManager::class.java)
         val power = appContext.getSystemService(PowerManager::class.java)
-        return keyguard?.isKeyguardLocked == true || power?.isInteractive == false
+        val interactive = power?.isInteractive
+        val keyguardLocked = keyguard?.isKeyguardLocked
+        // 以系统实时状态为准：只要亮屏且未锁屏，立刻消除过期的 screenOff 状态，杜绝使用中误显示“锁定中”
+        if (interactive == true && keyguardLocked == false) {
+            screenOff = false
+            lockedSinceElapsedMs = 0L
+            return false
+        }
+        val locked = (interactive == false) || (keyguardLocked == true) || screenOff
+        if (locked && lockedSinceElapsedMs == 0L) {
+            lockedSinceElapsedMs = SystemClock.elapsedRealtime()
+        }
+        return locked
     }
 
     private fun buildStatusBlocks(): JSONArray {
@@ -721,7 +795,8 @@ class RoomController(
         val media = if (current.shareMusic) mediaReader.current() else null
         val todo = todoStore.current()?.title.orEmpty()
         val focus = focusTimer.state.value
-        val focusActive = focus.running || focus.remainingSeconds < focus.durationSeconds
+        val focusActive = focus.running ||
+            (if (focus.countUp) focus.elapsedSeconds > 0 else focus.remainingSeconds < focus.durationSeconds)
 
         statusLayout.rules.value.filter { it.enabled }.forEach { rule ->
             when (rule.type) {
@@ -810,7 +885,11 @@ class RoomController(
 
                 "timer" -> {
                     if (focusActive) {
-                        val elapsedSeconds = (focus.durationSeconds - focus.remainingSeconds).coerceAtLeast(0)
+                        val elapsedSeconds = if (focus.countUp) {
+                            focus.elapsedSeconds.coerceAtLeast(0)
+                        } else {
+                            (focus.durationSeconds - focus.remainingSeconds).coerceAtLeast(0)
+                        }
                         val startedAt = System.currentTimeMillis() - elapsedSeconds * 1000L
                         blocks.put(
                             JSONObject()
@@ -820,9 +899,9 @@ class RoomController(
                                 .put(
                                     "data",
                                     JSONObject()
-                                        .put("mode", if (focus.isBreak) "break" else "focus")
+                                        .put("mode", if (focus.countUp) "countup" else if (focus.isBreak) "break" else "focus")
                                         .put("startedAt", startedAt)
-                                        .put("durationMinutes", focus.durationSeconds / 60),
+                                        .put("durationMinutes", if (focus.countUp) 0 else focus.durationSeconds / 60),
                                 ),
                         )
                     }

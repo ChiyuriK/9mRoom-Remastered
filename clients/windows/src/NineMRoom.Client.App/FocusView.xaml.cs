@@ -16,6 +16,7 @@ namespace NineMRoom.Client.App;
 public partial class FocusView : UserControl
 {
     private MainViewModel? _boundVm;
+    private ImmersiveFocusWindow? _immersiveWindow;
 
     public FocusView()
     {
@@ -153,11 +154,18 @@ public partial class FocusView : UserControl
             return;
         }
 
-        var window = new ImmersiveFocusWindow(ViewModel)
+        if (_immersiveWindow is { IsLoaded: true })
         {
-            Owner = Window.GetWindow(this)
-        };
-        window.ShowDialog();
+            _immersiveWindow.Activate();
+            return;
+        }
+
+        // 使用非模态 Show()，避免阻塞同进程的置顶悬浮窗（OverlayWindow）操作
+        var window = new ImmersiveFocusWindow(ViewModel);
+        window.Closed += (_, _) => _immersiveWindow = null;
+        _immersiveWindow = window;
+        window.Show();
+        window.Activate();
     }
 
     private void Minutes_PreviewTextInput(object sender, TextCompositionEventArgs e)

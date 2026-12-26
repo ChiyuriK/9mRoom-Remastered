@@ -119,6 +119,19 @@ public partial class UsageView : System.Windows.Controls.UserControl
         ViewModel?.Refresh();
     }
 
+    private void HeatmapCell_MouseEnter(object sender, System.Windows.Input.MouseEventArgs e)
+    {
+        if (sender is FrameworkElement { DataContext: UsageHeatmapCellItem cell })
+        {
+            HeatmapHoverText.Text = cell.ToolTipText;
+        }
+    }
+
+    private void HeatmapCell_MouseLeave(object sender, System.Windows.Input.MouseEventArgs e)
+    {
+        HeatmapHoverText.Text = string.Empty;
+    }
+
     private async void SyncNow_Click(object sender, RoutedEventArgs e)
     {
         if (ViewModel is not null)

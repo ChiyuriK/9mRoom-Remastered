@@ -355,7 +355,11 @@ fun SettingsScreen(
                 HorizontalDivider(modifier = Modifier.padding(vertical = 10.dp))
                 SettingAction(
                     title = "主题与个性化",
-                    description = if (dynamicColor) "系统动态取色" else themePreset.label,
+                    description = when {
+                        dynamicColor && backgroundImagePath.isNotBlank() -> "主背景动态取色"
+                        dynamicColor -> "系统动态取色"
+                        else -> themePreset.label
+                    },
                     onClick = onOpenAppearance,
                 )
             }
@@ -911,8 +915,12 @@ fun AppearanceSettingsScreen(
                     }
                 }
                 SettingSwitch(
-                    title = "系统动态取色（Material You）",
-                    description = "Android 12+ 开启后跟随壁纸取色",
+                    title = "动态取色",
+                    description = if (backgroundImagePath.isNotBlank()) {
+                        "已开启从自定义主背景图自动提取主题配色"
+                    } else {
+                        "有自定义主背景时从主背景取色，否则跟随系统壁纸"
+                    },
                     checked = dynamicColor,
                     onCheckedChange = onDynamicColorChange,
                 )

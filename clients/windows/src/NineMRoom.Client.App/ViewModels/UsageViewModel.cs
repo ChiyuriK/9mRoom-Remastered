@@ -392,7 +392,7 @@ public sealed class UsageViewModel : ObservableObject, IDisposable
             }
         }
         var studyPct = totalSeconds > 0 ? (int)Math.Round(studyTotalSec * 100.0 / totalSeconds) : 0;
-        StudyPercentText = $"学习 {studyPct}%";
+        StudyPercentText = $"专注 {FormatDuration(studyTotalSec)}（{studyPct}%）";
         OnPropertyChanged(nameof(HeatLegend0));
         OnPropertyChanged(nameof(HeatLegend1));
         OnPropertyChanged(nameof(HeatLegend2));
@@ -483,8 +483,10 @@ public sealed class UsageViewModel : ObservableObject, IDisposable
                 _ => 4
             };
             var tip = studySec > 0
-                ? $"{dateKey}  学习 {FormatDuration(studySec)}（总计 {FormatDuration(totalSec)}）"
-                : $"{dateKey}  无专注记录";
+                ? $"{dateKey}  专注 {FormatDuration(studySec)}（总计 {FormatDuration(totalSec)}）"
+                : totalSec > 0
+                    ? $"{dateKey}  专注 0 分钟（屏幕总计 {FormatDuration(totalSec)}）"
+                    : $"{dateKey}  无使用记录";
             HeatmapCells.Add(new UsageHeatmapCellItem(dateKey, lvl, tip, HeatmapBrush(lvl)));
         }
 

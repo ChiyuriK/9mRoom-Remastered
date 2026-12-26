@@ -4975,6 +4975,14 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
         var media = SharedMedia();
         var idle = SystemInfo.IdleTime();
+        if (_isSessionLocked &&
+            idle < TimeSpan.FromSeconds(5) &&
+            foreground is not null &&
+            !string.Equals(foreground.ProcessName, "LockApp", StringComparison.OrdinalIgnoreCase) &&
+            !string.Equals(foreground.ProcessName, "LogonUI", StringComparison.OrdinalIgnoreCase))
+        {
+            _isSessionLocked = false;
+        }
         UpdateTimer(now);
         TrackStats(idle, now, foreground is null ? null : match.Category);
         if (foreground is not null)
