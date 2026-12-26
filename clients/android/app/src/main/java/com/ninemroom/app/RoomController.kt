@@ -16,6 +16,7 @@ import com.ninemroom.app.data.ConnectionStatus
 import com.ninemroom.app.data.DisciplineStore
 import com.ninemroom.app.data.FocusTimerController
 import com.ninemroom.app.data.ForegroundAppReader
+import com.ninemroom.app.data.LocalUsageHistoryStore
 import com.ninemroom.app.data.LogLine
 import com.ninemroom.app.data.MediaReader
 import com.ninemroom.app.data.PresenceSocket
@@ -110,6 +111,7 @@ class RoomController(
     private val statusLayout: StatusLayoutStore,
     private val focusTimer: FocusTimerController,
     private val disciplineStore: DisciplineStore,
+    private val localUsageHistory: LocalUsageHistoryStore,
 ) {
     private val appContext = context.applicationContext
     private val settings = AppSettings(appContext)
@@ -200,6 +202,10 @@ class RoomController(
     private val focusCacheLock = Any()
     private var cachedStudyIntervals: List<Pair<Long, Long>> = emptyList()
     private var cachedStudyIntervalsAtMs: Long = 0L
+    @Volatile
+    private var lastHistorySnapshotAtMs: Long = 0L
+    @Volatile
+    private var lastSavedFocusSeconds: Long = 0L
 
     init {
         disciplineStore.onLocalMutation = {
@@ -248,7 +254,26 @@ class RoomController(
             focusTimer.state.value.completedTodaySeconds,
         )
         _todayFocusSeconds.value = seconds
+        if (seconds > 0L && (seconds - lastSavedFocusSeconds >= 30L || lastSavedFocusSeconds == 0L)) {
+            lastSavedFocusSeconds = seconds
+            localUsageHistory.recordTodayFocus(usageTimelineReader.todayKey(), seconds)
+        }
         return seconds
+    }
+
+    private fun snapshotLocalUsageHistoryIfDue(force: Boolean = false) {
+        if (!usageTimelineReader.hasPermission()) return
+        val nowElapsed = SystemClock.elapsedRealtime()
+        if (!force && lastHistorySnapshotAtMs > 0L && nowElapsed - lastHistorySnapshotAtMs < 15 * 60_000L) {
+            return
+        }
+        lastHistorySnapshotAtMs = nowElapsed
+        scope.launch {
+            runCatching {
+                val (_, days) = usageTimelineReader.readRecentRange(14)
+                localUsageHistory.recordDays(days)
+            }
+        }
     }
 
     private fun shouldRunDisciplineLoop(): Boolean {
@@ -693,6 +718,7 @@ class RoomController(
     }
 
     private fun maybeSyncDailyUsage(nowElapsedMs: Long) {
+        snapshotLocalUsageHistoryIfDue()
         val key = settings.syncKey.trim()
         val server = settings.effectiveSyncServerUrl(_state.value.serverUrl)
         if (key.isBlank() || server.isBlank() || !settings.syncUsageEnabled) return
@@ -763,6 +789,7 @@ class RoomController(
             }
         }
         refreshTodayFocusSeconds(forceRefreshStudy = true)
+        snapshotLocalUsageHistoryIfDue()
         sendPresence()
     }
 

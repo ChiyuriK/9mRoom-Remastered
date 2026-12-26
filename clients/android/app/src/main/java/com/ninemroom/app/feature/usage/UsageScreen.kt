@@ -162,6 +162,7 @@ fun UsageScreen(
     var localToday by remember { mutableStateOf<LocalUsageSummary?>(null) }
     var localWeek by remember { mutableStateOf<LocalUsageSummary?>(null) }
     var localDayTotals by remember { mutableStateOf<List<LocalUsageDayTotal>>(emptyList()) }
+    var localHistoryMap by remember { mutableStateOf(app.localUsageHistory.loadMap()) }
     var remoteEntries by remember { mutableStateOf<List<RemoteUsageDailyEntry>>(emptyList()) }
     var remoteHeatmap by remember { mutableStateOf<List<HeatmapDayEntry>>(emptyList()) }
     var pickingAppCategory by remember { mutableStateOf<DisplayAppRow?>(null) }
@@ -198,15 +199,29 @@ fun UsageScreen(
     suspend fun reloadLocal() {
         val permitted = reader.hasPermission()
         hasPermission = permitted
-        if (!permitted) return
-        val (todaySum, weekPair) = withContext(Dispatchers.IO) {
+        val todayKey = reader.todayKey()
+        val todayFocus = app.roomController.todayFocusSeconds.value
+        if (!permitted) {
+            if (todayFocus > 0L) {
+                app.localUsageHistory.recordTodayFocus(todayKey, todayFocus)
+            }
+            localHistoryMap = app.localUsageHistory.loadMap()
+            return
+        }
+        val (todaySum, weekPair, savedMap) = withContext(Dispatchers.IO) {
             val today = reader.readDay(0)
             val week = reader.readRecentRange(7)
-            today to week
+            val recent14 = reader.readRecentRange(14).second
+            app.localUsageHistory.recordDays(recent14)
+            if (todayFocus > 0L) {
+                app.localUsageHistory.recordTodayFocus(todayKey, todayFocus)
+            }
+            Triple(today, week, app.localUsageHistory.loadMap())
         }
         localToday = todaySum
         localWeek = weekPair.first
         localDayTotals = weekPair.second
+        localHistoryMap = savedMap
     }
 
     suspend fun syncWithServer(silent: Boolean = false) {
@@ -826,18 +841,26 @@ fun UsageScreen(
 
         // 近 90 天专注热力图
         item {
-            val heatDays = remember(remoteHeatmap, localDayTotals) {
+            val heatDays = remember(remoteHeatmap, localDayTotals, localHistoryMap) {
                 if (remoteHeatmap.isNotEmpty()) {
                     remoteHeatmap.takeLast(91)
                 } else {
                     val cal = Calendar.getInstance()
                     val fmt = SimpleDateFormat("yyyy-MM-dd", Locale.US)
-                    val localMap = localDayTotals.associateBy { it.date }
+                    val mergedLocal = localHistoryMap.toMutableMap()
+                    localDayTotals.forEach { live ->
+                        val prev = mergedLocal[live.date]
+                        mergedLocal[live.date] = LocalUsageDayTotal(
+                            date = live.date,
+                            totalSeconds = maxOf(prev?.totalSeconds ?: 0L, live.totalSeconds),
+                            studySeconds = maxOf(prev?.studySeconds ?: 0L, live.studySeconds),
+                        )
+                    }
                     (90 downTo 0).map { offset ->
                         val c = (cal.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, -offset) }
                         val d = fmt.format(c.time)
-                        val totSec = localMap[d]?.totalSeconds ?: 0L
-                        val studySec = localMap[d]?.studySeconds ?: 0L
+                        val totSec = mergedLocal[d]?.totalSeconds ?: 0L
+                        val studySec = mergedLocal[d]?.studySeconds ?: 0L
                         val lvl = when {
                             studySec <= 0L -> 0
                             studySec < 1800L -> 1

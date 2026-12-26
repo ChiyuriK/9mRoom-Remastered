@@ -277,12 +277,18 @@
                 <ColumnDefinition Width="14" />
                 <ColumnDefinition Width="*" />
               </Grid.ColumnDefinitions>
-              <TextBox Grid.Column="0" Text="{Binding SyncServerInput, UpdateSourceTrigger=LostFocus}"
-                       Style="{StaticResource M3TextBoxCompact}"
-                       controls:M3Field.Label="同步服务器（留空使用当前服务器）" />
-              <TextBox Grid.Column="2" Text="{Binding SyncKeyInput, UpdateSourceTrigger=PropertyChanged}"
-                       Style="{StaticResource M3TextBoxCompact}"
-                       controls:M3Field.Label="同步码" />
+              <StackPanel Grid.Column="0">
+                <TextBlock Text="同步服务器" FontSize="12.5" Foreground="{DynamicResource BrushOnSurfaceVariant}" Margin="2,0,0,4" />
+                <TextBox Text="{Binding SyncServerInput, UpdateSourceTrigger=LostFocus}"
+                         Style="{StaticResource M3TextBoxCompact}"
+                         controls:M3Field.Label="留空使用当前服务器" />
+              </StackPanel>
+              <StackPanel Grid.Column="2">
+                <TextBlock Text="同步码" FontSize="12.5" Foreground="{DynamicResource BrushOnSurfaceVariant}" Margin="2,0,0,4" />
+                <TextBox Text="{Binding SyncKeyInput, UpdateSourceTrigger=PropertyChanged}"
+                         Style="{StaticResource M3TextBoxCompact}"
+                         controls:M3Field.Label="粘贴 9mr_ 开头的同步码" />
+              </StackPanel>
             </Grid>
             <WrapPanel Margin="0,14,0,0">
               <controls:M3Button Style="{StaticResource M3FilledButton}" Content="生成新同步码"

@@ -125,15 +125,17 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                   </Grid.ColumnDefinitions>
-                  <TextBox Grid.Column="0" Text="{Binding ServerBase, UpdateSourceTrigger=PropertyChanged}"
-                           Style="{StaticResource M3TextBoxCompact}"
-                           controls:M3Field.Label="服务器地址"
-                           IsReadOnly="{Binding IsConnected}"
-                           Margin="0,0,12,0" />
+                  <StackPanel Grid.Column="0" Margin="0,0,12,0">
+                    <TextBlock Text="服务器地址" FontSize="12.5" Foreground="{DynamicResource BrushOnSurfaceVariant}" Margin="2,0,0,4" />
+                    <TextBox Text="{Binding ServerBase, UpdateSourceTrigger=PropertyChanged}"
+                             Style="{StaticResource M3TextBoxCompact}"
+                             controls:M3Field.Label="例如 https://room.example.com"
+                             IsReadOnly="{Binding IsConnected}" />
+                  </StackPanel>
                   <controls:M3Button Grid.Column="1" Style="{StaticResource M3FilledButton}"
                                      Content="{Binding ConnectButtonText}"
                                      IsBusy="{Binding IsConnecting}"
-                                     VerticalAlignment="Center"
+                                     VerticalAlignment="Bottom"
                                      Click="ConnectServer_Click" />
                 </Grid>
 
@@ -143,12 +145,18 @@
                     <ColumnDefinition Width="14" />
                     <ColumnDefinition Width="*" />
                   </Grid.ColumnDefinitions>
-                  <TextBox Grid.Column="0" Text="{Binding Name, UpdateSourceTrigger=LostFocus}"
-                           Style="{StaticResource M3TextBoxCompact}"
-                           controls:M3Field.Label="我的昵称" />
-                  <TextBox Grid.Column="2" Text="{Binding Room, Mode=OneWay}" IsReadOnly="True"
-                           Style="{StaticResource M3TextBoxCompact}"
-                           controls:M3Field.Label="当前房间码" />
+                  <StackPanel Grid.Column="0">
+                    <TextBlock Text="我的昵称" FontSize="12.5" Foreground="{DynamicResource BrushOnSurfaceVariant}" Margin="2,0,0,4" />
+                    <TextBox Text="{Binding Name, UpdateSourceTrigger=LostFocus}"
+                             Style="{StaticResource M3TextBoxCompact}"
+                             controls:M3Field.Label="输入昵称" />
+                  </StackPanel>
+                  <StackPanel Grid.Column="2">
+                    <TextBlock Text="当前房间码" FontSize="12.5" Foreground="{DynamicResource BrushOnSurfaceVariant}" Margin="2,0,0,4" />
+                    <TextBox Text="{Binding Room, Mode=OneWay}" IsReadOnly="True"
+                             Style="{StaticResource M3TextBoxCompact}"
+                             controls:M3Field.Label="未进入房间" />
+                  </StackPanel>
                 </Grid>
 
                 <WrapPanel Margin="0,0,0,14">
@@ -749,10 +757,13 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                   </Grid.ColumnDefinitions>
-                  <TextBox Grid.Column="0" Text="{Binding SettingsPathText, Mode=OneWay}" IsReadOnly="True"
-                           Style="{StaticResource M3TextBoxCompact}" controls:M3Field.Label="配置文件路径" />
+                  <StackPanel Grid.Column="0">
+                    <TextBlock Text="配置文件路径" FontSize="12.5" Foreground="{DynamicResource BrushOnSurfaceVariant}" Margin="2,0,0,4" />
+                    <TextBox Text="{Binding SettingsPathText, Mode=OneWay}" IsReadOnly="True"
+                             Style="{StaticResource M3TextBoxCompact}" />
+                  </StackPanel>
                   <controls:M3Button Grid.Column="1" Style="{StaticResource M3IconButton}" ToolTip="复制路径"
-                                     VerticalAlignment="Top" Margin="6,12,0,0" Click="CopySettingsPath_Click">
+                                     VerticalAlignment="Bottom" Margin="6,0,0,0" Click="CopySettingsPath_Click">
                     <materialDesign:PackIcon Kind="ContentCopy" Width="18" Height="18"
                                              Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=controls:M3Button}}" />
                   </controls:M3Button>
@@ -763,10 +774,13 @@
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                   </Grid.ColumnDefinitions>
-                  <TextBox Grid.Column="0" Text="{Binding LogPathText, Mode=OneWay}" IsReadOnly="True"
-                           Style="{StaticResource M3TextBoxCompact}" controls:M3Field.Label="日志目录" />
+                  <StackPanel Grid.Column="0">
+                    <TextBlock Text="日志目录" FontSize="12.5" Foreground="{DynamicResource BrushOnSurfaceVariant}" Margin="2,0,0,4" />
+                    <TextBox Text="{Binding LogPathText, Mode=OneWay}" IsReadOnly="True"
+                             Style="{StaticResource M3TextBoxCompact}" />
+                  </StackPanel>
                   <controls:M3Button Grid.Column="1" Style="{StaticResource M3IconButton}" ToolTip="复制目录"
-                                     VerticalAlignment="Top" Margin="6,12,0,0" Click="CopyLogPath_Click">
+                                     VerticalAlignment="Bottom" Margin="6,0,0,0" Click="CopyLogPath_Click">
                     <materialDesign:PackIcon Kind="ContentCopy" Width="18" Height="18"
                                              Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=controls:M3Button}}" />
                   </controls:M3Button>

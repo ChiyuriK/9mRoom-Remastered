@@ -15,6 +15,7 @@ import com.ninemroom.app.data.AppCategoryStore
 import com.ninemroom.app.data.AppRuleStore
 import com.ninemroom.app.data.DisciplineStore
 import com.ninemroom.app.data.FocusTimerController
+import com.ninemroom.app.data.LocalUsageHistoryStore
 import com.ninemroom.app.data.StatusLayoutStore
 import com.ninemroom.app.data.TodoStore
 
@@ -32,6 +33,8 @@ class NineRoomApplication : Application() {
     lateinit var focusTimer: FocusTimerController
         private set
     lateinit var disciplineStore: DisciplineStore
+        private set
+    lateinit var localUsageHistory: LocalUsageHistoryStore
         private set
 
     private val screenReceiver = object : BroadcastReceiver() {
@@ -76,6 +79,7 @@ class NineRoomApplication : Application() {
         statusLayoutStore = StatusLayoutStore(this)
         focusTimer = FocusTimerController(this)
         disciplineStore = DisciplineStore(this)
+        localUsageHistory = LocalUsageHistoryStore(this)
         roomController = RoomController(
             this,
             todoStore,
@@ -84,6 +88,7 @@ class NineRoomApplication : Application() {
             statusLayoutStore,
             focusTimer,
             disciplineStore,
+            localUsageHistory,
         )
         ContextCompat.registerReceiver(
             this,
