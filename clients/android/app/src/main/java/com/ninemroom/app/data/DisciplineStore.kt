@@ -835,9 +835,11 @@ class DisciplineStore(context: Context) {
         serverUrl: String,
         syncKey: String,
         deviceId: String,
+        syncCtdp: Boolean = true,
+        syncRsip: Boolean = true,
     ) {
-        syncCtdp(syncApi, serverUrl, syncKey, deviceId)
-        syncRsip(syncApi, serverUrl, syncKey, deviceId)
+        if (syncCtdp) syncCtdp(syncApi, serverUrl, syncKey, deviceId)
+        if (syncRsip) syncRsip(syncApi, serverUrl, syncKey, deviceId)
     }
 
     private suspend fun syncCtdp(syncApi: SyncApi, serverUrl: String, syncKey: String, deviceId: String) {

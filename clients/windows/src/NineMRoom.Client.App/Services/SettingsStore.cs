@@ -50,6 +50,9 @@ public sealed class AppSettings
     public string SyncServerBase { get; set; } = string.Empty;
     public string SyncKey { get; set; } = string.Empty;
     public bool SyncUsageEnabled { get; set; } = true;
+    public bool SyncTodosEnabled { get; set; } = true;
+    public bool SyncCtdpEnabled { get; set; } = true;
+    public bool SyncRsipEnabled { get; set; } = true;
 
     public string GetEffectiveSyncServerBase() =>
         string.IsNullOrWhiteSpace(SyncServerBase) ? ServerBase : SyncServerBase.Trim();

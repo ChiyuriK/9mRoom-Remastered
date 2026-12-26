@@ -1221,6 +1221,17 @@ public sealed class DisciplineViewModel : ObservableObject, IDisposable
             return;
         }
 
+        var syncCtdp = _settings.SyncCtdpEnabled;
+        var syncRsip = _settings.SyncRsipEnabled;
+        if (!syncCtdp && !syncRsip)
+        {
+            if (!silent)
+            {
+                ToastRequested?.Invoke("未开启同步", "已在「统计」页关闭任务链与国策树同步。", ToastKind.Info);
+            }
+            return;
+        }
+
         IsSyncing = true;
         try
         {
@@ -1228,33 +1239,45 @@ public sealed class DisciplineViewModel : ObservableObject, IDisposable
             var key = _settings.SyncKey;
             var deviceId = _settings.ClientId;
 
-            await SyncNamespaceAsync(
-                server, key, deviceId, "ctdp",
-                () => _ctdp.GetStateSnapshot(),
-                s => (s.SyncRevision, s.UpdatedAt),
-                (s, rev) =>
-                {
-                    _applyingRemoteState = true;
-                    try { _ctdp.ReplaceState(s, rev); }
-                    finally { _applyingRemoteState = false; }
-                });
+            if (syncCtdp)
+            {
+                await SyncNamespaceAsync(
+                    server, key, deviceId, "ctdp",
+                    () => _ctdp.GetStateSnapshot(),
+                    s => (s.SyncRevision, s.UpdatedAt),
+                    (s, rev) =>
+                    {
+                        _applyingRemoteState = true;
+                        try { _ctdp.ReplaceState(s, rev); }
+                        finally { _applyingRemoteState = false; }
+                    });
+            }
 
-            await SyncNamespaceAsync(
-                server, key, deviceId, "rsip",
-                () => _rsip.GetStateSnapshot(),
-                s => (s.SyncRevision, s.UpdatedAt),
-                (s, rev) =>
-                {
-                    _applyingRemoteState = true;
-                    try { _rsip.ReplaceState(s, rev); }
-                    finally { _applyingRemoteState = false; }
-                });
+            if (syncRsip)
+            {
+                await SyncNamespaceAsync(
+                    server, key, deviceId, "rsip",
+                    () => _rsip.GetStateSnapshot(),
+                    s => (s.SyncRevision, s.UpdatedAt),
+                    (s, rev) =>
+                    {
+                        _applyingRemoteState = true;
+                        try { _rsip.ReplaceState(s, rev); }
+                        finally { _applyingRemoteState = false; }
+                    });
+            }
 
             SyncStatusText = $"已同步  {DateTime.Now:HH:mm}";
             SyncStatusToolTip = $"上次自动双向同步时间：{DateTime.Now:HH:mm:ss}";
             if (!silent)
             {
-                ToastRequested?.Invoke("同步完成", "CTDP 任务链与 RSIP 国策树已与云端同步。", ToastKind.Success);
+                var summary = (syncCtdp, syncRsip) switch
+                {
+                    (true, true) => "CTDP 任务链与 RSIP 国策树已与云端同步。",
+                    (true, false) => "CTDP 任务链已与云端同步。",
+                    _ => "RSIP 国策树已与云端同步。"
+                };
+                ToastRequested?.Invoke("同步完成", summary, ToastKind.Success);
             }
         }
         catch (Exception ex)

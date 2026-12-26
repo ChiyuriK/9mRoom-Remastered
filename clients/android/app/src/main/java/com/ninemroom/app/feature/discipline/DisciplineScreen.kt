@@ -171,13 +171,31 @@ fun DisciplineScreen(
             onMessage("请先在「统计」页绑定同步码并连接服务器")
             return
         }
+        val syncCtdp = settings.syncCtdpEnabled
+        val syncRsip = settings.syncRsipEnabled
+        if (!syncCtdp && !syncRsip) {
+            onMessage("已在「统计」页关闭任务链与国策树同步")
+            return
+        }
         scope.launch {
             syncing = true
             runCatching {
-                store.syncWithServer(syncApi, serverUrl, key, settings.clientId)
+                store.syncWithServer(
+                    syncApi,
+                    serverUrl,
+                    key,
+                    settings.clientId,
+                    syncCtdp = syncCtdp,
+                    syncRsip = syncRsip,
+                )
             }.onSuccess {
                 onStatusChanged()
-                onMessage("CTDP 与 RSIP 已完成双向同步")
+                val msg = when {
+                    syncCtdp && syncRsip -> "CTDP 与 RSIP 已完成双向同步"
+                    syncCtdp -> "CTDP 任务链已完成双向同步"
+                    else -> "RSIP 国策树已完成双向同步"
+                }
+                onMessage(msg)
             }.onFailure { err ->
                 onMessage("同步失败：${err.message}")
             }

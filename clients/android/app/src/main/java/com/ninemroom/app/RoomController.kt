@@ -295,6 +295,7 @@ class RoomController(
         val key = settings.syncKey.trim()
         val server = settings.effectiveSyncServerUrl(_state.value.serverUrl)
         if (key.isBlank() || server.isBlank()) return
+        if (ns == "todos" && !settings.syncTodosEnabled) return
         synchronized(pendingV2BlobNamespaces) {
             pendingV2BlobNamespaces.add(ns)
         }
@@ -317,6 +318,7 @@ class RoomController(
         runCatching {
             when (ns) {
                 "todos" -> {
+                    if (!settings.syncTodosEnabled) return@runCatching
                     val res = syncApi.putBlob(
                         serverUrl = server,
                         syncKey = key,
@@ -353,6 +355,7 @@ class RoomController(
             val payload = env.payload ?: return@runCatching false
             when (ns) {
                 "todos" -> {
+                    if (!settings.syncTodosEnabled) return@runCatching false
                     val arr = payload.optJSONArray("items") ?: return@runCatching false
                     if (todosBlobRevision == 0L && arr.length() == 0 && todoStore.items.value.isNotEmpty()) {
                         return@runCatching false
@@ -381,9 +384,11 @@ class RoomController(
 
     fun syncV2BlobsSilently() {
         scope.launch {
-            val pulledTodos = pullV2Blob("todos")
-            if (!pulledTodos && todoStore.items.value.isNotEmpty()) {
-                pushV2Blob("todos")
+            if (settings.syncTodosEnabled) {
+                val pulledTodos = pullV2Blob("todos")
+                if (!pulledTodos && todoStore.items.value.isNotEmpty()) {
+                    pushV2Blob("todos")
+                }
             }
             val pulledHistory = pullV2Blob("focus_history")
             if (!pulledHistory && localUsageHistory.loadMap().isNotEmpty()) {
@@ -438,12 +443,25 @@ class RoomController(
         }
     }
 
+    fun triggerDisciplineSync() {
+        scope.launch { syncDisciplineSilently() }
+    }
+
     private suspend fun syncDisciplineSilently() {
         val key = settings.syncKey.trim()
         val server = settings.effectiveSyncServerUrl(_state.value.serverUrl)
-        if (key.isBlank() || server.isBlank()) return
+        val syncCtdp = settings.syncCtdpEnabled
+        val syncRsip = settings.syncRsipEnabled
+        if (key.isBlank() || server.isBlank() || (!syncCtdp && !syncRsip)) return
         runCatching {
-            disciplineStore.syncWithServer(syncApi, server, key, settings.clientId)
+            disciplineStore.syncWithServer(
+                syncApi,
+                server,
+                key,
+                settings.clientId,
+                syncCtdp = syncCtdp,
+                syncRsip = syncRsip,
+            )
             lastDisciplineSyncAt = SystemClock.elapsedRealtime()
             sendPresence()
         }
@@ -1507,8 +1525,9 @@ class RoomController(
                 if (updatedBy == settings.clientId) return
                 val ns = payload.optString("namespace")
                 when (ns) {
-                    "ctdp", "rsip" -> scope.launch { syncDisciplineSilently() }
-                    "todos" -> scope.launch { pullV2Blob("todos") }
+                    "ctdp" -> if (settings.syncCtdpEnabled) scope.launch { syncDisciplineSilently() }
+                    "rsip" -> if (settings.syncRsipEnabled) scope.launch { syncDisciplineSilently() }
+                    "todos" -> if (settings.syncTodosEnabled) scope.launch { pullV2Blob("todos") }
                     "focus_history" -> scope.launch { pullV2Blob("focus_history") }
                 }
             }

@@ -171,9 +171,9 @@ public partial class ToastHost : UserControl
         {
             Kind = PackIconKind.Close,
             Width = 14,
-            Height = 14,
-            Foreground = (Brush)TryFindResource("BrushOnSurfaceVariant")
+            Height = 14
         };
+        closeIcon.SetResourceReference(ForegroundProperty, "BrushOnSurfaceVariant");
         var close = new M3Button
         {
             Style = TryFindResource("M3IconButton") as Style,

@@ -207,6 +207,66 @@ public sealed class UsageViewModel : ObservableObject, IDisposable
         }
     }
 
+    public bool SyncTodosEnabled
+    {
+        get => _settings.SyncTodosEnabled;
+        set
+        {
+            if (_settings.SyncTodosEnabled == value)
+            {
+                return;
+            }
+
+            _settings.SyncTodosEnabled = value;
+            SettingsStore.Save(_settings);
+            OnPropertyChanged();
+            if (value && HasSyncKey && ManualSyncRequested is not null)
+            {
+                _ = ManualSyncRequested.Invoke();
+            }
+        }
+    }
+
+    public bool SyncCtdpEnabled
+    {
+        get => _settings.SyncCtdpEnabled;
+        set
+        {
+            if (_settings.SyncCtdpEnabled == value)
+            {
+                return;
+            }
+
+            _settings.SyncCtdpEnabled = value;
+            SettingsStore.Save(_settings);
+            OnPropertyChanged();
+            if (value && HasSyncKey && DisciplineSyncRequested is not null)
+            {
+                _ = DisciplineSyncRequested.Invoke();
+            }
+        }
+    }
+
+    public bool SyncRsipEnabled
+    {
+        get => _settings.SyncRsipEnabled;
+        set
+        {
+            if (_settings.SyncRsipEnabled == value)
+            {
+                return;
+            }
+
+            _settings.SyncRsipEnabled = value;
+            SettingsStore.Save(_settings);
+            OnPropertyChanged();
+            if (value && HasSyncKey && DisciplineSyncRequested is not null)
+            {
+                _ = DisciplineSyncRequested.Invoke();
+            }
+        }
+    }
+
     public bool ShowMergedDevices
     {
         get => _settings.UsageShowMerged;
@@ -571,6 +631,7 @@ public sealed class UsageViewModel : ObservableObject, IDisposable
 
     public event Action<string>? SyncKeyChanged;
     public event Func<Task>? ManualSyncRequested;
+    public event Func<Task>? DisciplineSyncRequested;
 
     public async Task<string> GenerateSyncKeyAsync()
     {

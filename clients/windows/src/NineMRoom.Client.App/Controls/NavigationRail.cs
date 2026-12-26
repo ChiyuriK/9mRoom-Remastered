@@ -64,9 +64,9 @@ public class NavigationRail : ListBox
                 Width = IsCollapsed ? 48 : 140,
                 CornerRadius = new CornerRadius(12),
                 IsHitTestVisible = false,
-                Visibility = Visibility.Collapsed,
-                Background = TryFindResource("BrushPrimaryContainer") as Brush
+                Visibility = Visibility.Collapsed
             };
+            _selectionIndicator.SetResourceReference(Border.BackgroundProperty, "BrushPrimaryContainer");
             Canvas.SetLeft(_selectionIndicator, 16);
             _selectionLayer.Children.Add(_selectionIndicator);
         }

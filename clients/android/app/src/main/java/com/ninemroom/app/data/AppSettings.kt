@@ -197,6 +197,18 @@ class AppSettings(context: Context) {
         get() = preferences.getBoolean("sync_usage_enabled", true)
         set(value) = preferences.edit().putBoolean("sync_usage_enabled", value).apply()
 
+    var syncTodosEnabled: Boolean
+        get() = preferences.getBoolean("sync_todos_enabled", true)
+        set(value) = preferences.edit().putBoolean("sync_todos_enabled", value).apply()
+
+    var syncCtdpEnabled: Boolean
+        get() = preferences.getBoolean("sync_ctdp_enabled", true)
+        set(value) = preferences.edit().putBoolean("sync_ctdp_enabled", value).apply()
+
+    var syncRsipEnabled: Boolean
+        get() = preferences.getBoolean("sync_rsip_enabled", true)
+        set(value) = preferences.edit().putBoolean("sync_rsip_enabled", value).apply()
+
     var usageShowMerged: Boolean
         get() = preferences.getBoolean("usage_show_merged", true)
         set(value) = preferences.edit().putBoolean("usage_show_merged", value).apply()

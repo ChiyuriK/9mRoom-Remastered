@@ -94,9 +94,9 @@ public partial class ColorPicker : UserControl
                 Margin = new Thickness(2),
                 CornerRadius = new CornerRadius(4),
                 BorderThickness = new Thickness(1),
-                BorderBrush = (Brush)FindResource("BrushOutlineVariant"),
                 Background = ParseBrush(hex)
             };
+            swatch.SetResourceReference(Border.BorderBrushProperty, "BrushOutlineVariant");
 
             var button = new M3Button
             {

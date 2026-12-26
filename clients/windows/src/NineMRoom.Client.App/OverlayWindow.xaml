@@ -18,8 +18,8 @@
         Cursor="SizeAll">
 
     <Window.Resources>
-        <SolidColorBrush x:Key="OverlayTextBrush" Color="{StaticResource ColorOnSurface}" />
-        <SolidColorBrush x:Key="OverlayMutedBrush" Color="{StaticResource ColorOnSurfaceVariant}" />
+        <SolidColorBrush x:Key="OverlayTextBrush" Color="{DynamicResource ColorOnSurface}" />
+        <SolidColorBrush x:Key="OverlayMutedBrush" Color="{DynamicResource ColorOnSurfaceVariant}" />
         <sys:Double x:Key="OverlayFontSize">12</sys:Double>
         <FontWeight x:Key="OverlayNameWeight">SemiBold</FontWeight>
 

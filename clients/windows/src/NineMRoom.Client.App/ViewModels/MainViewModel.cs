@@ -247,6 +247,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         Discipline.SystemNotificationRequested += (title, body) => NotifySystem(title, body);
         Discipline.ToastRequested += (title, body, kind) => NotifyToast(title, body, kind);
         Discipline.StatusChanged += () => Refresh();
+        Usage.DisciplineSyncRequested += () => Discipline.SyncNowAsync(silent: true);
 
         _commandTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(30) };
         _commandTimer.Tick += async (_, _) => await RunCommandAsync();
@@ -1969,6 +1970,11 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             return;
         }
 
+        if (ns == "todos" && !_settings.SyncTodosEnabled)
+        {
+            return;
+        }
+
         _pendingV2BlobNamespaces.Add(ns);
         _v2BlobSyncDebounce.Stop();
         _v2BlobSyncDebounce.Start();
@@ -2010,10 +2016,13 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             return;
         }
 
-        var pulledTodos = await PullV2BlobAsync("todos");
-        if (!pulledTodos && Todos.Count > 0)
+        if (_settings.SyncTodosEnabled)
         {
-            await PushV2BlobAsync("todos");
+            var pulledTodos = await PullV2BlobAsync("todos");
+            if (!pulledTodos && Todos.Count > 0)
+            {
+                await PushV2BlobAsync("todos");
+            }
         }
 
         var pulledHistory = await PullV2BlobAsync("focus_history");
@@ -2044,6 +2053,11 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             {
                 case "todos":
                 {
+                    if (!_settings.SyncTodosEnabled)
+                    {
+                        break;
+                    }
+
                     var payload = new
                     {
                         items = Todos.Select(t => new
@@ -2103,6 +2117,11 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         var key = _settings.SyncKey.Trim();
         var server = _settings.GetEffectiveSyncServerBase();
         if (string.IsNullOrWhiteSpace(key) || string.IsNullOrWhiteSpace(server))
+        {
+            return false;
+        }
+
+        if (ns == "todos" && !_settings.SyncTodosEnabled)
         {
             return false;
         }

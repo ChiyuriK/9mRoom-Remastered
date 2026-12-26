@@ -234,8 +234,33 @@ public partial class ImmersiveFocusWindow : Window
         };
         if (dialog.ShowDialog(this) == true)
         {
-            _viewModel.SetImmersiveCustomImageFromFile(dialog.FileName);
-            ApplyBackground();
+            double? screenAspect = ActualWidth > 100 && ActualHeight > 100
+                ? ActualWidth / ActualHeight
+                : 16.0 / 9.0;
+            var cropper = new WallpaperCropDialog(dialog.FileName, screenAspect, "裁剪沉浸专注背景")
+            {
+                Owner = this
+            };
+            if (cropper.ShowDialog() == true)
+            {
+                if (cropper.UseOriginal)
+                {
+                    _viewModel.SetImmersiveCustomImageFromFile(dialog.FileName);
+                    ApplyBackground();
+                }
+                else if (!string.IsNullOrWhiteSpace(cropper.CroppedTempFilePath))
+                {
+                    try
+                    {
+                        _viewModel.SetImmersiveCustomImageFromFile(cropper.CroppedTempFilePath);
+                        ApplyBackground();
+                    }
+                    finally
+                    {
+                        try { File.Delete(cropper.CroppedTempFilePath); } catch { }
+                    }
+                }
+            }
         }
     }
 

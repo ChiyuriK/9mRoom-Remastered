@@ -98,6 +98,7 @@ import com.ninemroom.app.data.ConnectionStatus
 import com.ninemroom.app.data.ForegroundAppReader
 import com.ninemroom.app.data.ThemeMode
 import com.ninemroom.app.data.ThemePreset
+import com.ninemroom.app.ui.WallpaperCropDialog
 import com.ninemroom.app.data.UpdateChecker
 import com.ninemroom.app.data.UpdateInfo
 import com.ninemroom.app.ui.CleanSlider
@@ -831,6 +832,21 @@ private fun saveWallpaperFromUri(
     outFile.absolutePath
 }.getOrNull()
 
+private fun saveWallpaperBitmap(
+    context: android.content.Context,
+    bitmap: Bitmap,
+    previousPath: String,
+): String? = runCatching {
+    val dir = java.io.File(context.filesDir, "wallpapers").apply { mkdirs() }
+    val outFile = java.io.File(dir, "bg_${System.currentTimeMillis()}.jpg")
+    outFile.outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, 92, it) }
+    if (!bitmap.isRecycled) bitmap.recycle()
+    if (previousPath.isNotBlank() && previousPath != outFile.absolutePath) {
+        runCatching { java.io.File(previousPath).delete() }
+    }
+    outFile.absolutePath
+}.getOrNull()
+
 private data class MediaAppOption(
     val label: String,
     val packageName: String,
@@ -857,20 +873,45 @@ fun AppearanceSettingsScreen(
     var currentIcon by remember { mutableStateOf(AppIconSwitcher.current(context)) }
     var rsipTheme by remember { mutableStateOf(appSettings.rsipTheme) }
     var immersiveBgMode by remember { mutableStateOf(appSettings.immersiveBgMode) }
+    var pendingWallpaperCropUri by remember { mutableStateOf<Uri?>(null) }
 
     val wallpaperPicker = rememberLauncherForActivityResult(
         ActivityResultContracts.GetContent(),
     ) { uri: Uri? ->
         if (uri != null) {
-            scope.launch {
-                val savedPath = withContext(Dispatchers.IO) {
-                    saveWallpaperFromUri(context, uri, backgroundImagePath)
-                }
-                if (!savedPath.isNullOrBlank()) {
-                    onBackgroundImageChanged(savedPath)
-                }
-            }
+            pendingWallpaperCropUri = uri
         }
+    }
+
+    pendingWallpaperCropUri?.let { cropUri ->
+        WallpaperCropDialog(
+            uri = cropUri,
+            title = "裁剪背景图片",
+            preferLandscape = false,
+            onDismiss = { pendingWallpaperCropUri = null },
+            onConfirm = { cropped ->
+                pendingWallpaperCropUri = null
+                scope.launch {
+                    val savedPath = withContext(Dispatchers.IO) {
+                        saveWallpaperBitmap(context, cropped, backgroundImagePath)
+                    }
+                    if (!savedPath.isNullOrBlank()) {
+                        onBackgroundImageChanged(savedPath)
+                    }
+                }
+            },
+            onUseOriginal = {
+                pendingWallpaperCropUri = null
+                scope.launch {
+                    val savedPath = withContext(Dispatchers.IO) {
+                        saveWallpaperFromUri(context, cropUri, backgroundImagePath)
+                    }
+                    if (!savedPath.isNullOrBlank()) {
+                        onBackgroundImageChanged(savedPath)
+                    }
+                }
+            },
+        )
     }
 
     LazyColumn(

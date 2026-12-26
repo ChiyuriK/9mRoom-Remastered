@@ -73,7 +73,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import android.graphics.Bitmap
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -100,8 +102,12 @@ import com.ninemroom.app.data.AppSettings
 import com.ninemroom.app.data.FocusPhase
 import com.ninemroom.app.ui.CleanSlider
 import com.ninemroom.app.ui.GlassSegmentedControl
+import com.ninemroom.app.ui.WallpaperCropDialog
 import com.ninemroom.app.ui.glassCardBorder
 import com.ninemroom.app.ui.glassCardColors
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import kotlin.math.PI
 import kotlin.math.cos
@@ -395,22 +401,67 @@ private fun ImmersiveFocusDialog(
         }
     }
 
+    val scope = rememberCoroutineScope()
+    var pendingImmersiveCropUri by remember { mutableStateOf<Uri?>(null) }
+
     val imagePicker = rememberLauncherForActivityResult(
         ActivityResultContracts.GetContent(),
     ) { uri: Uri? ->
         if (uri != null) {
-            runCatching {
-                val dir = File(context.filesDir, "wallpapers").apply { mkdirs() }
-                val dest = File(dir, "immersive-${System.currentTimeMillis()}.jpg")
-                context.contentResolver.openInputStream(uri)?.use { input ->
-                    dest.outputStream().use { output -> input.copyTo(output) }
-                }
-                settings.immersiveCustomImagePath = dest.absolutePath
-                settings.immersiveBgMode = "uploaded"
-                bgPath = dest.absolutePath
-                bgMode = "uploaded"
-            }
+            pendingImmersiveCropUri = uri
         }
+    }
+
+    pendingImmersiveCropUri?.let { cropUri ->
+        WallpaperCropDialog(
+            uri = cropUri,
+            title = "裁剪沉浸背景",
+            preferLandscape = landscape,
+            onDismiss = { pendingImmersiveCropUri = null },
+            onConfirm = { cropped ->
+                pendingImmersiveCropUri = null
+                scope.launch {
+                    val saved = withContext(Dispatchers.IO) {
+                        runCatching {
+                            val dir = File(context.filesDir, "wallpapers").apply { mkdirs() }
+                            val dest = File(dir, "immersive-${System.currentTimeMillis()}.jpg")
+                            dest.outputStream().use { out ->
+                                cropped.compress(Bitmap.CompressFormat.JPEG, 92, out)
+                            }
+                            if (!cropped.isRecycled) cropped.recycle()
+                            dest.absolutePath
+                        }.getOrNull()
+                    }
+                    if (!saved.isNullOrBlank()) {
+                        settings.immersiveCustomImagePath = saved
+                        settings.immersiveBgMode = "uploaded"
+                        bgPath = saved
+                        bgMode = "uploaded"
+                    }
+                }
+            },
+            onUseOriginal = {
+                pendingImmersiveCropUri = null
+                scope.launch {
+                    val saved = withContext(Dispatchers.IO) {
+                        runCatching {
+                            val dir = File(context.filesDir, "wallpapers").apply { mkdirs() }
+                            val dest = File(dir, "immersive-${System.currentTimeMillis()}.jpg")
+                            context.contentResolver.openInputStream(cropUri)?.use { input ->
+                                dest.outputStream().use { output -> input.copyTo(output) }
+                            }
+                            dest.absolutePath
+                        }.getOrNull()
+                    }
+                    if (!saved.isNullOrBlank()) {
+                        settings.immersiveCustomImagePath = saved
+                        settings.immersiveBgMode = "uploaded"
+                        bgPath = saved
+                        bgMode = "uploaded"
+                    }
+                }
+            },
+        )
     }
 
     val mainBgPath = remember(bgMode) { settings.backgroundImagePath }

@@ -172,6 +172,9 @@ fun UsageScreen(
     var boundSyncKey by remember { mutableStateOf(settings.syncKey) }
     val effectiveSyncServer = syncServerInput.trim().ifBlank { serverUrl.trim() }
     var syncUsageEnabled by remember { mutableStateOf(settings.syncUsageEnabled) }
+    var syncTodosEnabled by remember { mutableStateOf(settings.syncTodosEnabled) }
+    var syncCtdpEnabled by remember { mutableStateOf(settings.syncCtdpEnabled) }
+    var syncRsipEnabled by remember { mutableStateOf(settings.syncRsipEnabled) }
     var showMerged by remember { mutableStateOf(settings.usageShowMerged) }
     var isSyncing by remember { mutableStateOf(false) }
     var syncStatus by remember {
@@ -1093,6 +1096,57 @@ fun UsageScreen(
                             onCheckedChange = {
                                 syncUsageEnabled = it
                                 settings.syncUsageEnabled = it
+                            },
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text("同步待办清单", style = MaterialTheme.typography.bodyMedium)
+                        Switch(
+                            checked = syncTodosEnabled,
+                            onCheckedChange = {
+                                syncTodosEnabled = it
+                                settings.syncTodosEnabled = it
+                                if (it && boundSyncKey.isNotBlank()) {
+                                    app.roomController.syncV2BlobsSilently()
+                                }
+                            },
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text("同步 CTDP 任务链", style = MaterialTheme.typography.bodyMedium)
+                        Switch(
+                            checked = syncCtdpEnabled,
+                            onCheckedChange = {
+                                syncCtdpEnabled = it
+                                settings.syncCtdpEnabled = it
+                                if (it && boundSyncKey.isNotBlank()) {
+                                    app.roomController.triggerDisciplineSync()
+                                }
+                            },
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text("同步 RSIP 国策树", style = MaterialTheme.typography.bodyMedium)
+                        Switch(
+                            checked = syncRsipEnabled,
+                            onCheckedChange = {
+                                syncRsipEnabled = it
+                                settings.syncRsipEnabled = it
+                                if (it && boundSyncKey.isNotBlank()) {
+                                    app.roomController.triggerDisciplineSync()
+                                }
                             },
                         )
                     }

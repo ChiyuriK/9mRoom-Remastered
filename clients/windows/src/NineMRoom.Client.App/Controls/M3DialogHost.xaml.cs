@@ -41,9 +41,9 @@ public partial class M3DialogHost : UserControl
         MessageText.Text = message;
         ConfirmButton.Content = confirmText;
         CancelButton.Content = cancelText;
-        ConfirmButton.Foreground = destructive
-            ? (Brush)FindResource("BrushError")
-            : (Brush)FindResource("BrushPrimary");
+        ConfirmButton.SetResourceReference(
+            ForegroundProperty,
+            destructive ? "BrushError" : "BrushPrimary");
 
         _previousFocus = Keyboard.FocusedElement;
         Visibility = Visibility.Visible;

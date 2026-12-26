@@ -271,6 +271,30 @@
               <TextBlock Text="自动同步每日统计" FontSize="14.5" VerticalAlignment="Center" />
               <CheckBox Grid.Column="1" Style="{StaticResource M3Switch}" IsChecked="{Binding SyncUsageEnabled}" />
             </Grid>
+            <Grid MinHeight="44">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <TextBlock Text="同步待办清单" FontSize="14.5" VerticalAlignment="Center" />
+              <CheckBox Grid.Column="1" Style="{StaticResource M3Switch}" IsChecked="{Binding SyncTodosEnabled}" />
+            </Grid>
+            <Grid MinHeight="44">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <TextBlock Text="同步 CTDP 任务链" FontSize="14.5" VerticalAlignment="Center" />
+              <CheckBox Grid.Column="1" Style="{StaticResource M3Switch}" IsChecked="{Binding SyncCtdpEnabled}" />
+            </Grid>
+            <Grid MinHeight="44">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+              </Grid.ColumnDefinitions>
+              <TextBlock Text="同步 RSIP 国策树" FontSize="14.5" VerticalAlignment="Center" />
+              <CheckBox Grid.Column="1" Style="{StaticResource M3Switch}" IsChecked="{Binding SyncRsipEnabled}" />
+            </Grid>
             <Grid Margin="0,12,0,0">
               <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />

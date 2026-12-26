@@ -96,7 +96,34 @@ public partial class SettingsView : UserControl
 
         if (dialog.ShowDialog() == true)
         {
-            ViewModel.SetBackgroundImageFromFile(dialog.FileName);
+            var owner = Window.GetWindow(this);
+            double? windowAspect = owner is { ActualWidth: > 100, ActualHeight: > 100 }
+                ? owner.ActualWidth / owner.ActualHeight
+                : null;
+            var cropper = new WallpaperCropDialog(dialog.FileName, windowAspect, "裁剪自定义背景");
+            if (owner is not null)
+            {
+                cropper.Owner = owner;
+            }
+
+            if (cropper.ShowDialog() == true)
+            {
+                if (cropper.UseOriginal)
+                {
+                    ViewModel.SetBackgroundImageFromFile(dialog.FileName);
+                }
+                else if (!string.IsNullOrWhiteSpace(cropper.CroppedTempFilePath))
+                {
+                    try
+                    {
+                        ViewModel.SetBackgroundImageFromFile(cropper.CroppedTempFilePath);
+                    }
+                    finally
+                    {
+                        try { File.Delete(cropper.CroppedTempFilePath); } catch { }
+                    }
+                }
+            }
         }
     }
 
