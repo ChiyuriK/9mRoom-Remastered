@@ -119,6 +119,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private volatile bool _isSessionLocked;
     private bool _applyingRemoteBlob;
     private long _todosBlobRevision;
+    private readonly Dictionary<string, long> _todoTombstones = new(StringComparer.OrdinalIgnoreCase);
+    private const long TodoTombstoneTtlMs = 30L * 24L * 3600L * 1000L;
     private long _focusHistoryBlobRevision;
     private long _appRulesBlobRevision;
     private readonly DispatcherTimer _v2BlobSyncDebounce;
@@ -1841,23 +1843,119 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         }
     }
 
+    public string BuildInviteText()
+    {
+        var server = SyncClient.NormalizeBase(ServerBase);
+        var room = (_joinedRoom ?? _settings.Room ?? string.Empty).Trim();
+        if (string.IsNullOrWhiteSpace(server) || string.IsNullOrWhiteSpace(room))
+        {
+            return string.Empty;
+        }
+
+        var roomTitle = string.IsNullOrWhiteSpace(_settings.RoomName) ? room : _settings.RoomName;
+        var link = $"9mroom://join?s={Uri.EscapeDataString(server)}&r={Uri.EscapeDataString(room)}";
+        return $"来 9mRoom+ 一起自习（{roomTitle}）！\n服务器：{server}\n房间码：{room}\n快速加入：{link}";
+    }
+
+    public static (string? Server, string? Room) ParseInviteOrJoinText(string? raw)
+    {
+        var text = (raw ?? string.Empty).Trim();
+        if (text.Length == 0)
+        {
+            return (null, null);
+        }
+
+        var linkMatch = System.Text.RegularExpressions.Regex.Match(
+            text,
+            @"9mroom://(join|pair)\?[^\s\r\n]+",
+            System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        if (linkMatch.Success)
+        {
+            var link = linkMatch.Value;
+            var qIdx = link.IndexOf('?');
+            if (qIdx >= 0 && qIdx + 1 < link.Length)
+            {
+                var query = link[(qIdx + 1)..];
+                string? s = null;
+                string? r = null;
+                foreach (var part in query.Split('&', StringSplitOptions.RemoveEmptyEntries))
+                {
+                    var eq = part.IndexOf('=');
+                    if (eq <= 0) continue;
+                    var k = part[..eq];
+                    var v = Uri.UnescapeDataString(part[(eq + 1)..]).Trim();
+                    if (string.Equals(k, "s", StringComparison.OrdinalIgnoreCase)) s = v;
+                    else if (string.Equals(k, "r", StringComparison.OrdinalIgnoreCase)) r = v;
+                }
+                if (!string.IsNullOrWhiteSpace(s) || !string.IsNullOrWhiteSpace(r))
+                {
+                    return (s, r);
+                }
+            }
+        }
+
+        var serverMatch = System.Text.RegularExpressions.Regex.Match(
+            text,
+            @"服务器[：:]\s*([^\s\r\n]+)");
+        var roomMatch = System.Text.RegularExpressions.Regex.Match(
+            text,
+            @"房间码[：:]\s*([A-Za-z0-9_-]{2,32})");
+        var srv = serverMatch.Success ? serverMatch.Groups[1].Value.Trim() : null;
+        var rm = roomMatch.Success ? roomMatch.Groups[1].Value.Trim() : null;
+        if (!string.IsNullOrWhiteSpace(srv) || !string.IsNullOrWhiteSpace(rm))
+        {
+            return (srv, rm);
+        }
+
+        return (null, null);
+    }
+
     public string GeneratePairingCode()
     {
         var server = Uri.EscapeDataString(_settings.GetEffectiveSyncServerBase());
         var syncKey = Uri.EscapeDataString(_settings.SyncKey.Trim());
         var room = Uri.EscapeDataString(_settings.Room.Trim());
-        var exp = DateTimeOffset.UtcNow.AddSeconds(30).ToUnixTimeSeconds();
-        return $"9mroom://pair?s={server}&k={syncKey}&r={room}&exp={exp}";
+        var exp = DateTimeOffset.UtcNow.AddSeconds(60).ToUnixTimeSeconds();
+        return $"9mroom://pair?s={server}&k={syncKey}&r={room}&exp=$exp".Replace("$exp", exp.ToString());
     }
 
     public async Task<bool> ImportPairingCodeAsync(string raw)
     {
         var text = (raw ?? string.Empty).Trim();
-        if (!text.StartsWith("9mroom://pair?", StringComparison.OrdinalIgnoreCase))
+        var pairMatch = System.Text.RegularExpressions.Regex.Match(
+            text,
+            @"9mroom://pair\?[^\s\r\n]+",
+            System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        if (!pairMatch.Success)
         {
-            NotifyToast("配对码无效", "请粘贴以 9mroom://pair? 开头的 30 秒配对码。", ToastKind.Warning, 4000);
+            var (invServer, invRoom) = ParseInviteOrJoinText(text);
+            if (!string.IsNullOrWhiteSpace(invServer) || !string.IsNullOrWhiteSpace(invRoom))
+            {
+                if (!string.IsNullOrWhiteSpace(invServer))
+                {
+                    ServerBase = invServer;
+                }
+                if (!string.IsNullOrWhiteSpace(invRoom))
+                {
+                    var displayName = string.IsNullOrWhiteSpace(_settings.Name) ? Environment.UserName : _settings.Name;
+                    if (!_isServerConnected)
+                    {
+                        await ConnectServerAsync();
+                    }
+                    if (_isServerConnected)
+                    {
+                        await JoinRoomAsync(invRoom, displayName, rememberName: false, setHome: false);
+                    }
+                }
+                NotifyToast("已解析邀请", "已自动应用服务器与房间信息。", ToastKind.Success, 4000);
+                return true;
+            }
+
+            NotifyToast("配对码或邀请无效", "请粘贴 9mroom://pair?... 配对码或好友邀请文案。", ToastKind.Warning, 4000);
             return false;
         }
+
+        text = pairMatch.Value;
 
         var query = text["9mroom://pair?".Length..];
         var parts = query.Split('&', StringSplitOptions.RemoveEmptyEntries);
@@ -1875,7 +1973,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         {
             if (DateTimeOffset.UtcNow.ToUnixTimeSeconds() > expUnix)
             {
-                NotifyToast("配对码已过期", "配对码有效期为 30 秒，请重新生成。", ToastKind.Warning, 4500);
+                NotifyToast("配对码已过期", "配对码有效期为 60 秒，请重新生成。", ToastKind.Warning, 4500);
                 return false;
             }
         }
@@ -2058,26 +2156,37 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                         break;
                     }
 
-                    var payload = new
+                    var payload = BuildTodosSyncPayload();
+                    var resp = await SyncClient.PutBlobAsync<object>(server, key, "todos", _todosBlobRevision, _settings.ClientId, payload, force: false);
+                    if (resp.Conflict)
                     {
-                        items = Todos.Select(t => new
+                        var remoteEnv = await SyncClient.GetBlobAsync<JsonElement>(server, key, "todos");
+                        if (remoteEnv is not null &&
+                            remoteEnv.Payload.ValueKind == JsonValueKind.Object &&
+                            remoteEnv.Payload.TryGetProperty("items", out var conflictItems) &&
+                            conflictItems.ValueKind == JsonValueKind.Array)
                         {
-                            id = t.Id,
-                            title = t.Title,
-                            done = t.IsDone,
-                            pinned = t.IsPinned,
-                            createdAt = t.CreatedAt,
-                            startTime = t.StartTime,
-                            endTime = t.EndTime,
-                            subtasks = t.Subtasks.Select(s => new
+                            await _dispatcher.InvokeAsync(() =>
                             {
-                                title = s.Title,
-                                done = s.IsDone
-                            }).ToArray()
-                        }).ToArray()
-                    };
-                    var resp = await SyncClient.PutBlobAsync(server, key, "todos", _todosBlobRevision, _settings.ClientId, payload, force: true);
-                    _todosBlobRevision = resp.Revision;
+                                _applyingRemoteBlob = true;
+                                try
+                                {
+                                    MergeRemoteTodos(conflictItems);
+                                }
+                                finally
+                                {
+                                    _applyingRemoteBlob = false;
+                                }
+                            });
+                            var mergedPayload = BuildTodosSyncPayload();
+                            var forced = await SyncClient.PutBlobAsync<object>(server, key, "todos", remoteEnv.Revision, _settings.ClientId, mergedPayload, force: true);
+                            _todosBlobRevision = forced.Revision;
+                        }
+                    }
+                    else
+                    {
+                        _todosBlobRevision = resp.Revision;
+                    }
                     break;
                 }
                 case "focus_history":
@@ -2135,6 +2244,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             }
 
             var appliedOrHasRemote = false;
+            var localNeedsPush = false;
             await _dispatcher.InvokeAsync(() =>
             {
                 _applyingRemoteBlob = true;
@@ -2158,7 +2268,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                                 if (env.Revision > _todosBlobRevision)
                                 {
                                     _todosBlobRevision = env.Revision;
-                                    ApplyRemoteTodos(itemsEl);
+                                    localNeedsPush = MergeRemoteTodos(itemsEl);
                                 }
                             }
                             break;
@@ -2231,6 +2341,10 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                     _applyingRemoteBlob = false;
                 }
             });
+            if (localNeedsPush && ns == "todos" && _settings.SyncTodosEnabled)
+            {
+                await PushV2BlobAsync("todos");
+            }
             return appliedOrHasRemote;
         }
         catch
@@ -2239,18 +2353,72 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         }
     }
 
-    private void ApplyRemoteTodos(JsonElement itemsEl)
+    private object BuildTodosSyncPayload()
     {
-        Todos.Clear();
+        PruneTodoTombstones();
+        var list = new List<object>();
+        foreach (var t in Todos)
+        {
+            list.Add(new
+            {
+                id = t.Id,
+                title = t.Title,
+                done = t.IsDone,
+                pinned = t.IsPinned,
+                createdAt = t.CreatedAt,
+                updatedAt = t.UpdatedAt,
+                deletedAt = 0L,
+                startTime = t.StartTime,
+                endTime = t.EndTime,
+                subtasks = t.Subtasks.Select(s => new
+                {
+                    title = s.Title,
+                    done = s.IsDone
+                }).ToArray()
+            });
+        }
+
+        foreach (var (id, delAt) in _todoTombstones)
+        {
+            list.Add(new
+            {
+                id,
+                title = string.Empty,
+                done = false,
+                pinned = false,
+                createdAt = 0L,
+                updatedAt = delAt,
+                deletedAt = delAt,
+                startTime = string.Empty,
+                endTime = string.Empty,
+                subtasks = Array.Empty<object>()
+            });
+        }
+
+        return new { items = list.ToArray() };
+    }
+
+    private void PruneTodoTombstones()
+    {
+        var cutoff = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() - TodoTombstoneTtlMs;
+        var stale = _todoTombstones.Where(kv => kv.Value < cutoff).Select(kv => kv.Key).ToList();
+        foreach (var key in stale)
+        {
+            _todoTombstones.Remove(key);
+        }
+    }
+
+    private bool MergeRemoteTodos(JsonElement itemsEl)
+    {
+        PruneTodoTombstones();
+        var localActive = Todos.ToDictionary(t => t.Id, StringComparer.OrdinalIgnoreCase);
+        var remoteActive = new Dictionary<string, TodoData>(StringComparer.OrdinalIgnoreCase);
+        var remoteTombstones = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
+        var cutoff = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() - TodoTombstoneTtlMs;
+
         foreach (var item in itemsEl.EnumerateArray())
         {
             if (item.ValueKind != JsonValueKind.Object)
-            {
-                continue;
-            }
-
-            var title = ReadJsonString(item, "title", "Title").Trim();
-            if (title.Length == 0)
             {
                 continue;
             }
@@ -2261,10 +2429,32 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                 id = Guid.NewGuid().ToString("N");
             }
 
+            var deletedAt = ReadJsonLong(item, "deletedAt", "DeletedAt");
+            if (deletedAt > 0)
+            {
+                if (deletedAt >= cutoff)
+                {
+                    remoteTombstones[id] = Math.Max(remoteTombstones.GetValueOrDefault(id), deletedAt);
+                }
+                continue;
+            }
+
+            var title = ReadJsonString(item, "title", "Title").Trim();
+            if (title.Length == 0)
+            {
+                continue;
+            }
+
             var createdAt = ReadJsonLong(item, "createdAt", "CreatedAt");
             if (createdAt <= 0)
             {
                 createdAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+            }
+
+            var updatedAt = ReadJsonLong(item, "updatedAt", "UpdatedAt");
+            if (updatedAt <= 0)
+            {
+                updatedAt = createdAt;
             }
 
             var startTime = ReadJsonString(item, "startTime", "StartTime");
@@ -2272,7 +2462,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             var isDone = ReadJsonBool(item, "done", "IsDone", "completed");
             var isPinned = ReadJsonBool(item, "pinned", "IsPinned");
 
-            var subtasks = new List<SubtaskItem>();
+            var subtasks = new List<SubtaskData>();
             if (TryGetJsonProperty(item, out var subEl, "subtasks", "Subtasks") &&
                 subEl.ValueKind == JsonValueKind.Array)
             {
@@ -2283,7 +2473,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                         var st = (sub.GetString() ?? string.Empty).Trim();
                         if (st.Length > 0)
                         {
-                            subtasks.Add(new SubtaskItem(st, false));
+                            subtasks.Add(new SubtaskData { Title = st, IsDone = false });
                         }
                     }
                     else if (sub.ValueKind == JsonValueKind.Object)
@@ -2292,28 +2482,135 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                         if (st.Length > 0)
                         {
                             var sd = ReadJsonBool(sub, "done", "IsDone", "completed");
-                            subtasks.Add(new SubtaskItem(st, sd));
+                            subtasks.Add(new SubtaskData { Title = st, IsDone = sd });
                         }
                     }
                 }
             }
 
-            Todos.Add(new TodoItem(
-                id,
-                title,
-                createdAt,
-                startTime,
-                endTime,
-                isDone,
-                isPinned,
-                subtasks,
-                OnTodoChanged));
+            remoteActive[id] = new TodoData
+            {
+                Id = id,
+                Title = title,
+                CreatedAt = createdAt,
+                UpdatedAt = updatedAt,
+                DeletedAt = 0,
+                StartTime = startTime,
+                EndTime = endTime,
+                IsDone = isDone,
+                IsPinned = isPinned,
+                Subtasks = subtasks
+            };
+        }
+
+        var allIds = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        allIds.UnionWith(localActive.Keys);
+        allIds.UnionWith(_todoTombstones.Keys);
+        allIds.UnionWith(remoteActive.Keys);
+        allIds.UnionWith(remoteTombstones.Keys);
+
+        var mergedActive = new List<TodoItem>();
+        var mergedTombstones = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
+        var localNeedsPush = false;
+
+        foreach (var id in allIds)
+        {
+            localActive.TryGetValue(id, out var locItem);
+            var locDel = _todoTombstones.GetValueOrDefault(id);
+            var locTs = Math.Max(locItem?.UpdatedAt ?? 0L, locDel);
+            var hasLoc = locItem is not null || locDel > 0;
+
+            remoteActive.TryGetValue(id, out var remItem);
+            var remDel = remoteTombstones.GetValueOrDefault(id);
+            var remTs = Math.Max(remItem?.UpdatedAt ?? 0L, remDel);
+            var hasRem = remItem is not null || remDel > 0;
+
+            bool useLocal;
+            if (hasLoc && !hasRem)
+            {
+                useLocal = true;
+                localNeedsPush = true;
+            }
+            else if (!hasLoc && hasRem)
+            {
+                useLocal = false;
+            }
+            else if (locTs > remTs)
+            {
+                useLocal = true;
+                localNeedsPush = true;
+            }
+            else if (remTs > locTs)
+            {
+                useLocal = false;
+            }
+            else
+            {
+                // 同时间戳时软删除优先
+                if (locDel > 0 && remDel == 0)
+                {
+                    useLocal = true;
+                    localNeedsPush = true;
+                }
+                else
+                {
+                    useLocal = false;
+                }
+            }
+
+            if (useLocal)
+            {
+                if (locDel > 0 && (locItem is null || locDel >= locItem.UpdatedAt))
+                {
+                    mergedTombstones[id] = locDel;
+                }
+                else if (locItem is not null)
+                {
+                    mergedActive.Add(locItem);
+                }
+            }
+            else
+            {
+                if (remDel > 0 && (remItem is null || remDel >= remItem.UpdatedAt))
+                {
+                    mergedTombstones[id] = remDel;
+                }
+                else if (remItem is not null)
+                {
+                    mergedActive.Add(new TodoItem(
+                        remItem.Id,
+                        remItem.Title,
+                        remItem.CreatedAt,
+                        remItem.StartTime,
+                        remItem.EndTime,
+                        remItem.IsDone,
+                        remItem.IsPinned,
+                        remItem.Subtasks.Select(s => new SubtaskItem(s.Title, s.IsDone)),
+                        OnTodoChanged,
+                        remItem.UpdatedAt));
+                }
+            }
+        }
+
+        _todoTombstones.Clear();
+        foreach (var (k, v) in mergedTombstones)
+        {
+            _todoTombstones[k] = v;
+        }
+
+        Todos.Clear();
+        foreach (var item in mergedActive
+            .OrderByDescending(t => t.IsPinned)
+            .ThenByDescending(t => t.CreatedAt))
+        {
+            Todos.Add(item);
         }
 
         PersistTodos();
         OnPropertyChanged(nameof(ActiveTodoText));
         OnPropertyChanged(nameof(IsTodoEmpty));
         Refresh();
+        return localNeedsPush;
     }
 
     private static bool TryGetJsonProperty(JsonElement obj, out JsonElement value, params string[] names)
@@ -2648,6 +2945,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     {
         if (Todos.Remove(item))
         {
+            _todoTombstones[item.Id] = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
             OnTodoChanged();
         }
     }
@@ -2680,7 +2978,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private void LoadTodos(string json, string legacyText)
     {
         Todos.Clear();
+        _todoTombstones.Clear();
         var migrated = false;
+        var cutoff = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() - TodoTombstoneTtlMs;
 
         try
         {
@@ -2691,6 +2991,15 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                 {
                     foreach (var todo in data)
                     {
+                        if (todo.DeletedAt > 0)
+                        {
+                            if (!string.IsNullOrWhiteSpace(todo.Id) && todo.DeletedAt >= cutoff)
+                            {
+                                _todoTombstones[todo.Id] = todo.DeletedAt;
+                            }
+                            continue;
+                        }
+
                         var subtasks = todo.Subtasks.Select(subtask =>
                             new SubtaskItem(subtask.Title, subtask.IsDone));
                         Todos.Add(new TodoItem(
@@ -2702,7 +3011,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                             todo.IsDone,
                             todo.IsPinned,
                             subtasks,
-                            OnTodoChanged));
+                            OnTodoChanged,
+                            todo.UpdatedAt));
                     }
                 }
             }
@@ -2735,12 +3045,15 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
     private void PersistTodos()
     {
+        PruneTodoTombstones();
         var data = Todos
             .Select(todo => new TodoData
             {
                 Id = todo.Id,
                 Title = todo.Title,
                 CreatedAt = todo.CreatedAt,
+                UpdatedAt = todo.UpdatedAt,
+                DeletedAt = 0,
                 StartTime = todo.StartTime,
                 EndTime = todo.EndTime,
                 IsDone = todo.IsDone,
@@ -2750,6 +3063,16 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                     .ToList()
             })
             .ToList();
+
+        foreach (var (id, delAt) in _todoTombstones)
+        {
+            data.Add(new TodoData
+            {
+                Id = id,
+                UpdatedAt = delAt,
+                DeletedAt = delAt
+            });
+        }
 
         _settings.TodosJson = JsonSerializer.Serialize(data);
         SettingsStore.Save(_settings, notify: false);

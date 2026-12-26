@@ -326,9 +326,27 @@ class RoomController(
                         baseRevision = todosBlobRevision,
                         deviceId = settings.clientId,
                         payload = todoStore.toSyncPayload(),
-                        force = true,
+                        force = false,
                     )
-                    if (res.revision > 0L) todosBlobRevision = res.revision
+                    if (res.conflict) {
+                        val remotePayload = res.serverPayload
+                            ?: syncApi.getBlob(server, key, "todos")?.payload
+                        if (remotePayload != null) {
+                            todoStore.mergeRemoteSyncPayload(remotePayload)
+                        }
+                        val forced = syncApi.putBlob(
+                            serverUrl = server,
+                            syncKey = key,
+                            namespace = "todos",
+                            baseRevision = res.revision,
+                            deviceId = settings.clientId,
+                            payload = todoStore.toSyncPayload(),
+                            force = true,
+                        )
+                        if (forced.revision > 0L) todosBlobRevision = forced.revision
+                    } else if (res.revision > 0L) {
+                        todosBlobRevision = res.revision
+                    }
                 }
                 "focus_history" -> {
                     val res = syncApi.putBlob(
@@ -360,9 +378,13 @@ class RoomController(
                     if (todosBlobRevision == 0L && arr.length() == 0 && todoStore.items.value.isNotEmpty()) {
                         return@runCatching false
                     }
+                    var needsPush = false
                     if (env.revision > todosBlobRevision) {
                         todosBlobRevision = env.revision
-                        todoStore.applyRemoteSyncPayload(payload)
+                        needsPush = todoStore.mergeRemoteSyncPayload(payload)
+                    }
+                    if (needsPush) {
+                        pushV2Blob("todos")
                     }
                     true
                 }
@@ -1270,28 +1292,100 @@ class RoomController(
     }
 
     suspend fun createAndJoinFriendRoom(roomName: String): Result<RoomInfo> = runCatching {
-        val base = ServerAddress.normalize(_state.value.serverUrl)
-        if (base.isBlank()) error("请先连接服务器")
+        val base = api.resolveServerBase(_state.value.serverUrl)
         val created = api.createFriendRoom(base, roomName)
         connect(base, created.code, _state.value.displayName.ifBlank { "学习者" })
         created
+    }
+
+    suspend fun createFriendRoomFromConnect(
+        serverInput: String,
+        roomName: String,
+        displayName: String,
+    ): Result<RoomInfo> = runCatching {
+        val base = api.resolveServerBase(serverInput)
+        val caps = api.probeCapabilities(base)
+        if ("friend_rooms" !in caps) {
+            error("当前服务器未开启自建好友自习室功能")
+        }
+        val created = api.createFriendRoom(base, roomName)
+        val nick = displayName.trim().ifBlank { settings.displayName.ifBlank { "学习者" } }
+        connect(base, created.code, nick)
+        created
+    }
+
+    fun buildInviteText(): String {
+        val st = _state.value
+        val server = ServerAddress.normalize(st.serverUrl)
+        val room = st.roomCode.trim()
+        if (server.isBlank() || room.isBlank()) return ""
+        val roomTitle = st.roomName.ifBlank { room }
+        val link = "9mroom://join?s=${Uri.encode(server)}&r=${Uri.encode(room)}"
+        return "来 9mRoom+ 一起自习（$roomTitle）！\n服务器：$server\n房间码：$room\n快速加入：$link"
+    }
+
+    fun parseInviteOrJoinText(raw: String): Pair<String?, String?> {
+        val text = raw.trim()
+        if (text.isBlank()) return null to null
+
+        val linkMatch = Regex("9mroom://(join|pair)\\?[^\\s\\r\\n]+", RegexOption.IGNORE_CASE).find(text)
+        if (linkMatch != null) {
+            val uri = Uri.parse(linkMatch.value)
+            val s = uri.getQueryParameter("s")?.trim()?.takeIf { it.isNotBlank() }
+            val r = uri.getQueryParameter("r")?.trim()?.takeIf { it.isNotBlank() }
+            if (s != null || r != null) return s to r
+        }
+
+        val serverMatch = Regex("服务器[：:]\\s*([^\\s\\r\\n]+)").find(text)
+        val roomMatch = Regex("房间码[：:]\\s*([A-Za-z0-9_-]{2,32})").find(text)
+        val srv = serverMatch?.groupValues?.getOrNull(1)?.trim()?.takeIf { it.isNotBlank() }
+        val rm = roomMatch?.groupValues?.getOrNull(1)?.trim()?.takeIf { it.isNotBlank() }
+        return srv to rm
     }
 
     fun generatePairingCode(): String {
         val server = Uri.encode(settings.effectiveSyncServerUrl(_state.value.serverUrl))
         val key = Uri.encode(settings.syncKey.trim())
         val room = Uri.encode(_state.value.roomCode.trim())
-        val exp = System.currentTimeMillis() / 1000L + 30L
+        val exp = System.currentTimeMillis() / 1000L + 60L
         return "9mroom://pair?s=$server&k=$key&r=$room&exp=$exp"
+    }
+
+    fun handleDeepLink(uri: Uri): Result<String> {
+        val raw = uri.toString()
+        return when (uri.host?.lowercase()) {
+            "pair" -> importPairingCode(raw)
+            "join" -> {
+                val server = uri.getQueryParameter("s").orEmpty().trim()
+                val room = uri.getQueryParameter("r").orEmpty().trim()
+                if (server.isBlank() || room.isBlank()) {
+                    Result.failure(IllegalArgumentException("邀请链接缺少服务器或房间码"))
+                } else {
+                    val nick = _state.value.displayName.ifBlank { settings.displayName.ifBlank { "学习者" } }
+                    connect(server, room, nick)
+                    Result.success("正在加入房间 $room")
+                }
+            }
+            else -> Result.failure(IllegalArgumentException("不支持的链接"))
+        }
     }
 
     fun importPairingCode(raw: String): Result<String> = runCatching {
         val trimmed = raw.trim()
-        require(trimmed.startsWith("9mroom://pair?", ignoreCase = true)) { "配对码格式不正确" }
-        val uri = Uri.parse(trimmed)
+        val pairMatch = Regex("9mroom://pair\\?[^\\s\\r\\n]+", RegexOption.IGNORE_CASE).find(trimmed)
+        if (pairMatch == null) {
+            val (invServer, invRoom) = parseInviteOrJoinText(trimmed)
+            if (!invServer.isNullOrBlank() && !invRoom.isNullOrBlank()) {
+                val nick = _state.value.displayName.ifBlank { settings.displayName.ifBlank { "学习者" } }
+                connect(invServer, invRoom, nick)
+                return@runCatching "已解析邀请，正在加入房间 $invRoom"
+            }
+            error("请粘贴 9mroom://pair?... 配对码或好友邀请文案")
+        }
+        val uri = Uri.parse(pairMatch.value)
         val exp = uri.getQueryParameter("exp")?.toLongOrNull()
         if (exp != null && System.currentTimeMillis() / 1000L > exp) {
-            error("配对码已过期（有效期 30 秒）")
+            error("配对码已过期（有效期 60 秒）")
         }
         val server = uri.getQueryParameter("s").orEmpty().trim()
         val key = uri.getQueryParameter("k").orEmpty().trim()

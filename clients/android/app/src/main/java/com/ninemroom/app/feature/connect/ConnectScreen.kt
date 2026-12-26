@@ -19,24 +19,30 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -49,15 +55,27 @@ import com.ninemroom.app.RoomUiState
 import com.ninemroom.app.data.AppIconSwitcher
 import com.ninemroom.app.data.AppIconVariant
 import com.ninemroom.app.data.ConnectionStatus
+import kotlinx.coroutines.launch
 
 @Composable
 fun ConnectScreen(
     state: RoomUiState,
     onConnect: (server: String, room: String, name: String) -> Unit,
+    onCreateFriendRoom: suspend (server: String, roomName: String, displayName: String) -> Result<String> = { _, _, _ ->
+        Result.failure(IllegalStateException("不支持"))
+    },
+    onParseInvite: (String) -> Pair<String?, String?> = { null to null },
+    onImportPairingCode: (String) -> Result<String> = { Result.failure(IllegalStateException("不支持")) },
 ) {
     var server by rememberSaveable(state.serverUrl) { mutableStateOf(state.serverUrl) }
     var room by rememberSaveable(state.roomCode) { mutableStateOf(state.roomCode) }
     var name by rememberSaveable(state.displayName) { mutableStateOf(state.displayName) }
+    var showCreateDialog by remember { mutableStateOf(false) }
+    var newRoomName by remember { mutableStateOf("") }
+    var creatingRoom by remember { mutableStateOf(false) }
+    var quickTip by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+    val clipboard = LocalClipboard.current
 
     val connecting = state.status == ConnectionStatus.Connecting
     Surface(
@@ -165,12 +183,21 @@ fun ConnectScreen(
                         )
                     }
 
+                    if (!quickTip.isNullOrBlank()) {
+                        Text(
+                            quickTip.orEmpty(),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.padding(top = 10.dp),
+                        )
+                    }
+
                     Button(
                         onClick = { onConnect(server, room, name) },
-                        enabled = !connecting && server.isNotBlank() && room.isNotBlank() && name.isNotBlank(),
+                        enabled = !connecting && !creatingRoom && server.isNotBlank() && room.isNotBlank() && name.isNotBlank(),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(top = 20.dp),
+                            .padding(top = 18.dp),
                     ) {
                         if (connecting) {
                             CircularProgressIndicator(
@@ -182,7 +209,115 @@ fun ConnectScreen(
                             Text("进入房间")
                         }
                     }
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 10.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        FilledTonalButton(
+                            onClick = {
+                                if (server.isBlank()) {
+                                    quickTip = "请先填写服务器地址，再新建好友自习室"
+                                } else {
+                                    quickTip = null
+                                    showCreateDialog = true
+                                }
+                            },
+                            enabled = !connecting && !creatingRoom,
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Text("新建好友房", maxLines = 1)
+                        }
+                        OutlinedButton(
+                            onClick = {
+                                scope.launch {
+                                    val clipText = clipboard.getClipEntry()?.clipData
+                                        ?.takeIf { it.itemCount > 0 }
+                                        ?.getItemAt(0)
+                                        ?.text
+                                        ?.toString()
+                                        .orEmpty()
+                                        .trim()
+                                    if (clipText.isBlank()) {
+                                        quickTip = "剪贴板为空"
+                                        return@launch
+                                    }
+                                    if (clipText.contains("9mroom://pair?", ignoreCase = true)) {
+                                        onImportPairingCode(clipText)
+                                            .onSuccess { quickTip = it }
+                                            .onFailure { quickTip = it.message ?: "配对码无效" }
+                                    } else {
+                                        val (s, r) = onParseInvite(clipText)
+                                        if (!s.isNullOrBlank()) server = s
+                                        if (!r.isNullOrBlank()) room = r.lowercase()
+                                        quickTip = if (!s.isNullOrBlank() || !r.isNullOrBlank()) {
+                                            "已从剪贴板填入邀请信息"
+                                        } else {
+                                            "剪贴板中未识别到邀请文案或配对码"
+                                        }
+                                    }
+                                }
+                            },
+                            enabled = !connecting && !creatingRoom,
+                            modifier = Modifier.weight(1f),
+                        ) {
+                            Text("粘贴邀请", maxLines = 1)
+                        }
+                    }
                 }
+            }
+
+            if (showCreateDialog) {
+                AlertDialog(
+                    onDismissRequest = { if (!creatingRoom) showCreateDialog = false },
+                    title = { Text("新建好友自习室") },
+                    text = {
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text(
+                                "将在 $server 创建一个私密 6 位房间码自习室，闲置 7 天自动回收。",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            OutlinedTextField(
+                                value = newRoomName,
+                                onValueChange = { if (it.length <= 40) newRoomName = it },
+                                label = { Text("自习室名称（选填）") },
+                                singleLine = true,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        }
+                    },
+                    confirmButton = {
+                        Button(
+                            enabled = !creatingRoom,
+                            onClick = {
+                                scope.launch {
+                                    creatingRoom = true
+                                    val res = onCreateFriendRoom(server, newRoomName, name)
+                                    creatingRoom = false
+                                    res.onSuccess { code ->
+                                        showCreateDialog = false
+                                        newRoomName = ""
+                                        room = code
+                                    }.onFailure { err ->
+                                        showCreateDialog = false
+                                        quickTip = err.message ?: "创建失败"
+                                    }
+                                }
+                            },
+                        ) {
+                            Text(if (creatingRoom) "创建中…" else "创建并加入")
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(
+                            enabled = !creatingRoom,
+                            onClick = { showCreateDialog = false },
+                        ) { Text("取消") }
+                    },
+                )
             }
 
             Column(

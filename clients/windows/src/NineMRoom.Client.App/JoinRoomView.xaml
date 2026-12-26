@@ -6,6 +6,10 @@
              FontFamily="{StaticResource FontUi}"
         TextElement.Foreground="{DynamicResource BrushOnSurface}">
 
+  <UserControl.Resources>
+    <BooleanToVisibilityConverter x:Key="BoolToVisibility" />
+  </UserControl.Resources>
+
   <StackPanel>
     <Grid Margin="0,0,0,8">
       <TextBlock Text="加入房间" Style="{DynamicResource M3HeadlineSmall}" VerticalAlignment="Center" />
@@ -48,11 +52,38 @@
               IsEnabled="{Binding JoinCanSetHome}"
               Margin="0,0,0,0" />
 
-    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
-      <controls:M3Button Style="{StaticResource M3TextButtonNeutral}" Content="取消" Click="Cancel_Click" />
-      <controls:M3Button Style="{StaticResource M3TextButton}" Content="加入房间" Margin="8,0,0,0"
-                         AutomationProperties.Name="确认加入房间"
-                         Click="Join_Click" />
-    </StackPanel>
+    <!-- 快捷新建好友自习室（仅 V2 服务端支持时显示） -->
+    <Border Visibility="{Binding ServerHasFriendRooms, Converter={StaticResource BoolToVisibility}}"
+            Margin="0,14,0,0" Padding="12" CornerRadius="12"
+            Background="{DynamicResource BrushSurfaceContainerLow}"
+            BorderBrush="{DynamicResource BrushOutlineVariant}" BorderThickness="1">
+      <StackPanel>
+        <TextBlock Text="没有房间码？直接新建一个好友自习室（闲置 7 天自动回收）"
+                   FontSize="12.5" Foreground="{DynamicResource BrushOnSurfaceVariant}" Margin="0,0,0,8" />
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*" />
+            <ColumnDefinition Width="Auto" />
+          </Grid.ColumnDefinitions>
+          <TextBox x:Name="QuickFriendRoomNameBox" Grid.Column="0"
+                   Style="{StaticResource M3TextBoxCompact}"
+                   controls:M3Field.Label="自习室名称（选填）" />
+          <controls:M3Button Grid.Column="1" Style="{StaticResource M3FilledTonalButton}"
+                             Content="新建并加入" Margin="8,0,0,0" VerticalAlignment="Center"
+                             Click="CreateFriendRoom_Click" />
+        </Grid>
+      </StackPanel>
+    </Border>
+
+    <Grid Margin="0,18,0,0">
+      <controls:M3Button HorizontalAlignment="Left" Style="{StaticResource M3TextButtonNeutral}"
+                         Content="粘贴邀请" Click="PasteInvite_Click" />
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+        <controls:M3Button Style="{StaticResource M3TextButtonNeutral}" Content="取消" Click="Cancel_Click" />
+        <controls:M3Button Style="{StaticResource M3FilledButton}" Content="加入房间" Margin="8,0,0,0"
+                           AutomationProperties.Name="确认加入房间"
+                           Click="Join_Click" />
+      </StackPanel>
+    </Grid>
   </StackPanel>
 </UserControl>

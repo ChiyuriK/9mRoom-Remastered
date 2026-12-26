@@ -49,6 +49,13 @@ class RoomViewModel(application: Application) : AndroidViewModel(application) {
     suspend fun createAndJoinFriendRoom(roomName: String) =
         controller.createAndJoinFriendRoom(roomName)
 
+    suspend fun createFriendRoomFromConnect(serverInput: String, roomName: String, displayName: String) =
+        controller.createFriendRoomFromConnect(serverInput, roomName, displayName)
+
+    fun buildInviteText(): String = controller.buildInviteText()
+
+    fun parseInviteOrJoinText(raw: String): Pair<String?, String?> = controller.parseInviteOrJoinText(raw)
+
     fun generatePairingCode(): String = controller.generatePairingCode()
 
     fun importPairingCode(raw: String): Result<String> = controller.importPairingCode(raw)

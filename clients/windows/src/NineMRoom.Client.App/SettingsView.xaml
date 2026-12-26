@@ -166,6 +166,9 @@
                   <controls:M3Button Style="{StaticResource M3OutlinedButton}" Content="复制房间码"
                                      Visibility="{Binding IsInRoom, Converter={StaticResource BoolToVisibility}}"
                                      Margin="0,0,10,6" Click="CopyRoomCode_Click" />
+                  <controls:M3Button Style="{StaticResource M3FilledTonalButton}" Content="复制邀请"
+                                     Visibility="{Binding IsInRoom, Converter={StaticResource BoolToVisibility}}"
+                                     Margin="0,0,10,6" Click="CopyInvite_Click" />
                   <controls:M3Button Style="{StaticResource M3OutlinedButton}" Content="离开房间"
                                      Visibility="{Binding IsInRoom, Converter={StaticResource BoolToVisibility}}"
                                      Margin="0,0,0,6" Click="LeaveRoom_Click" />
@@ -199,7 +202,7 @@
             <Border Style="{StaticResource SettingsSheet}">
               <StackPanel>
                 <StackPanel Visibility="{Binding ServerHasFriendRooms, Converter={StaticResource BoolToVisibility}}" Margin="0,0,0,16">
-                  <TextBlock Text="创建好友自习室，凭 6 位房间码加入，闲置 30 天自动回收。"
+                  <TextBlock Text="创建好友自习室，凭 6 位房间码加入，闲置 7 天自动回收。"
                              FontSize="13.5" Foreground="{DynamicResource BrushOnSurfaceVariant}" Margin="0,0,0,10" />
                   <Grid>
                     <Grid.ColumnDefinitions>
@@ -215,7 +218,7 @@
                   <Border Height="1" Background="{DynamicResource BrushOutlineVariant}" Margin="0,16,0,0" />
                 </StackPanel>
 
-                <TextBlock Text="跨端配对码（同步服务器地址、同步码与当前房间，30 秒有效）"
+                <TextBlock Text="跨端配对码与二维码（同步服务器地址、同步码与当前房间，60 秒有效）"
                            FontSize="13.5" Foreground="{DynamicResource BrushOnSurfaceVariant}" Margin="0,0,0,10" />
                 <Grid>
                   <Grid.ColumnDefinitions>
@@ -224,14 +227,47 @@
                     <ColumnDefinition Width="Auto" />
                   </Grid.ColumnDefinitions>
                   <TextBox x:Name="PairingCodeBox" Grid.Column="0" Style="{StaticResource M3TextBoxCompact}"
-                           controls:M3Field.Label="粘贴 9mroom://pair?... 配对码" />
+                           controls:M3Field.Label="粘贴 9mroom://pair?... 配对码或邀请文案" />
                   <controls:M3Button Grid.Column="1" Style="{StaticResource M3OutlinedButton}"
-                                     Content="生成配对码" Margin="10,12,0,0" VerticalAlignment="Top"
+                                     Content="生成二维码" Margin="10,0,0,0" VerticalAlignment="Center"
                                      Click="GeneratePairingCode_Click" />
                   <controls:M3Button Grid.Column="2" Style="{StaticResource M3FilledButton}"
                                      Content="导入" Margin="8,0,0,0" VerticalAlignment="Center"
                                      Click="ImportPairingCode_Click" />
                 </Grid>
+
+                <!-- 跨端配对二维码预览区 -->
+                <Border x:Name="PairingQrCard" Visibility="Collapsed"
+                        Margin="0,14,0,0" Padding="16" CornerRadius="14"
+                        Background="{DynamicResource BrushSurfaceContainerLow}"
+                        BorderBrush="{DynamicResource BrushOutlineVariant}" BorderThickness="1">
+                  <Grid>
+                    <Grid.ColumnDefinitions>
+                      <ColumnDefinition Width="Auto" />
+                      <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+                    <Border Grid.Column="0" Background="White" CornerRadius="10" Padding="8"
+                            VerticalAlignment="Center">
+                      <Image x:Name="PairingQrImage" Width="196" Height="196"
+                             RenderOptions.BitmapScalingMode="NearestNeighbor" />
+                    </Border>
+                    <StackPanel Grid.Column="1" Margin="18,0,0,0" VerticalAlignment="Center">
+                      <TextBlock Text="手机扫码一键配对" FontSize="15.5" FontWeight="SemiBold" />
+                      <TextBlock x:Name="PairingQrCountdownText"
+                                 Text="剩余 60 秒有效" FontSize="13" FontWeight="Medium"
+                                 Foreground="{DynamicResource BrushPrimary}" Margin="0,6,0,0" />
+                      <TextBlock Text="打开手机系统相机或扫一扫对准左侧二维码，即可直接唤起 9mRoom+ 导入服务器、同步码与房间。配对码也已复制到剪贴板。"
+                                 FontSize="12.5" TextWrapping="Wrap"
+                                 Foreground="{DynamicResource BrushOnSurfaceVariant}" Margin="0,8,0,12" />
+                      <StackPanel Orientation="Horizontal">
+                        <controls:M3Button Style="{StaticResource M3FilledTonalButton}" Content="刷新二维码"
+                                           Margin="0,0,8,0" Click="GeneratePairingCode_Click" />
+                        <controls:M3Button Style="{StaticResource M3TextButtonNeutral}" Content="收起"
+                                           Click="ClosePairingQr_Click" />
+                      </StackPanel>
+                    </StackPanel>
+                  </Grid>
+                </Border>
               </StackPanel>
             </Border>
           </StackPanel>

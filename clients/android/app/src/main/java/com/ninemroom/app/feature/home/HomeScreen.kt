@@ -82,6 +82,7 @@ fun HomeScreen(
     chat: List<ChatLine>,
     logs: List<LogLine>,
     onCopyRoomCode: () -> Unit,
+    onCopyInvite: () -> Unit = {},
     onModeChange: (String) -> Unit,
     onEditStatus: () -> Unit,
     onSendChat: (String) -> Unit,
@@ -109,6 +110,7 @@ fun HomeScreen(
             roomCode = roomCode,
             onlineCount = onlineCount,
             onCopyRoomCode = onCopyRoomCode,
+            onCopyInvite = onCopyInvite,
         )
 
         // 2. 单层毛玻璃三段切换：席位 | 聊天 | 动态
@@ -188,6 +190,7 @@ private fun CompactRoomHeader(
     roomCode: String,
     onlineCount: Int,
     onCopyRoomCode: () -> Unit,
+    onCopyInvite: () -> Unit,
 ) {
     Row(
         modifier = Modifier
@@ -236,6 +239,21 @@ private fun CompactRoomHeader(
                             softWrap = false,
                         )
                     }
+                }
+                Surface(
+                    onClick = onCopyInvite,
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.85f),
+                ) {
+                    Text(
+                        "邀请",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        maxLines = 1,
+                        softWrap = false,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                    )
                 }
             }
         }

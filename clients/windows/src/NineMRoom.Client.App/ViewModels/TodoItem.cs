@@ -47,11 +47,13 @@ public sealed class TodoItem : ObservableObject
         bool isDone,
         bool isPinned,
         IEnumerable<SubtaskItem> subtasks,
-        Action changed)
+        Action changed,
+        long updatedAt = 0)
     {
         Id = id;
         _title = title;
         CreatedAt = createdAt;
+        UpdatedAt = updatedAt > 0 ? updatedAt : createdAt;
         _startTime = startTime ?? string.Empty;
         _endTime = endTime ?? string.Empty;
         _isDone = isDone;
@@ -68,6 +70,14 @@ public sealed class TodoItem : ObservableObject
 
     public long CreatedAt { get; }
 
+    public long UpdatedAt { get; private set; }
+
+    private void TouchAndNotify()
+    {
+        UpdatedAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        _changed();
+    }
+
     public ObservableCollection<SubtaskItem> Subtasks { get; }
 
     public string Title
@@ -83,7 +93,7 @@ public sealed class TodoItem : ObservableObject
 
             _title = title;
             OnPropertyChanged();
-            _changed();
+            TouchAndNotify();
         }
     }
 
@@ -94,7 +104,7 @@ public sealed class TodoItem : ObservableObject
         {
             if (SetProperty(ref _startTime, value ?? string.Empty))
             {
-                _changed();
+                TouchAndNotify();
             }
         }
     }
@@ -106,7 +116,7 @@ public sealed class TodoItem : ObservableObject
         {
             if (SetProperty(ref _endTime, value ?? string.Empty))
             {
-                _changed();
+                TouchAndNotify();
             }
         }
     }
@@ -119,7 +129,7 @@ public sealed class TodoItem : ObservableObject
             if (SetProperty(ref _isDone, value))
             {
                 NotifyCompletion();
-                _changed();
+                TouchAndNotify();
             }
         }
     }
@@ -132,7 +142,7 @@ public sealed class TodoItem : ObservableObject
             if (SetProperty(ref _isPinned, value))
             {
                 OnPropertyChanged(nameof(PinLabel));
-                _changed();
+                TouchAndNotify();
             }
         }
     }
@@ -176,7 +186,7 @@ public sealed class TodoItem : ObservableObject
 
             _suppressChildChange = false;
             NotifyCompletion();
-            _changed();
+            TouchAndNotify();
         }
     }
 
@@ -187,7 +197,7 @@ public sealed class TodoItem : ObservableObject
         Subtasks.Add(subtask);
         OnPropertyChanged(nameof(HasSubtasks));
         NotifyCompletion();
-        _changed();
+        TouchAndNotify();
     }
 
     public void RemoveSubtask(SubtaskItem subtask)
@@ -200,7 +210,7 @@ public sealed class TodoItem : ObservableObject
         subtask.PropertyChanged -= Subtask_PropertyChanged;
         OnPropertyChanged(nameof(HasSubtasks));
         NotifyCompletion();
-        _changed();
+        TouchAndNotify();
     }
 
     private void Subtask_PropertyChanged(object? sender, PropertyChangedEventArgs e)
@@ -215,7 +225,7 @@ public sealed class TodoItem : ObservableObject
             NotifyCompletion();
         }
 
-        _changed();
+        TouchAndNotify();
     }
 
     private void NotifyCompletion()
@@ -230,6 +240,8 @@ public sealed class TodoData
     public string Id { get; set; } = string.Empty;
     public string Title { get; set; } = string.Empty;
     public long CreatedAt { get; set; }
+    public long UpdatedAt { get; set; }
+    public long DeletedAt { get; set; }
     public string StartTime { get; set; } = string.Empty;
     public string EndTime { get; set; } = string.Empty;
     public bool IsDone { get; set; }

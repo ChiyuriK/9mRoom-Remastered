@@ -891,6 +891,25 @@ public partial class MainWindow : Window
         }
     }
 
+    private void CopyInvite_Click(object sender, RoutedEventArgs e)
+    {
+        var invite = _viewModel.BuildInviteText();
+        if (string.IsNullOrWhiteSpace(invite))
+        {
+            return;
+        }
+
+        try
+        {
+            System.Windows.Clipboard.SetText(invite);
+            _viewModel.ShowNoticeText("邀请文案已复制到剪贴板，可直接发给好友");
+        }
+        catch
+        {
+            _viewModel.ShowRoomCodeNotice("复制失败：无法访问剪贴板。");
+        }
+    }
+
     private async void ChangeAvatar_Click(object sender, RoutedEventArgs e)
     {
         var dialog = new OpenFileDialog

@@ -415,6 +415,12 @@
                                      Margin="12,2,0,0" VerticalAlignment="Center"
                                      Visibility="{Binding IsInRoom, Converter={StaticResource BoolToVisibility}}"
                                      Click="CopyRoomCode_Click" />
+                  <controls:M3Button Style="{StaticResource M3FilledTonalButton}"
+                                     Content="复制邀请"
+                                     Height="30" MinWidth="78" Padding="12,0" FontSize="12.5"
+                                     Margin="8,2,0,0" VerticalAlignment="Center"
+                                     Visibility="{Binding IsInRoom, Converter={StaticResource BoolToVisibility}}"
+                                     Click="CopyInvite_Click" />
                 </StackPanel>
 
                 <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">

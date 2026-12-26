@@ -268,6 +268,11 @@ fun NineRoomApp(
         ConnectScreen(
             state = state,
             onConnect = roomViewModel::connect,
+            onCreateFriendRoom = { srv, roomName, nick ->
+                roomViewModel.createFriendRoomFromConnect(srv, roomName, nick).map { it.code }
+            },
+            onParseInvite = roomViewModel::parseInviteOrJoinText,
+            onImportPairingCode = roomViewModel::importPairingCode,
         )
         return
     }
@@ -562,6 +567,17 @@ fun NineRoomApp(
                                     }
                                 }
                             },
+                            onCopyInvite = {
+                                val invite = roomViewModel.buildInviteText()
+                                if (invite.isNotBlank()) {
+                                    scope.launch {
+                                        clipboard.setClipEntry(
+                                            ClipEntry(ClipData.newPlainText("room_invite", invite)),
+                                        )
+                                        snackbar.showSnackbar("邀请文案已复制，可直接发给好友")
+                                    }
+                                }
+                            },
                             onModeChange = roomViewModel::setMode,
                             onEditStatus = {
                                 navController.navigate(Destination.SyncList.route)
@@ -750,6 +766,7 @@ fun NineRoomApp(
                             onCreateFriendRoom = { roomName ->
                                 roomViewModel.createAndJoinFriendRoom(roomName).map { it.code }
                             },
+                            onBuildInviteText = roomViewModel::buildInviteText,
                             onGeneratePairingCode = roomViewModel::generatePairingCode,
                             onImportPairingCode = roomViewModel::importPairingCode,
                         )

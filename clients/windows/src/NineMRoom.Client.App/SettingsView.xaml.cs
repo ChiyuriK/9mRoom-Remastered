@@ -23,6 +23,8 @@ public partial class SettingsView : UserControl
 {
     private bool _syncingPreset;
     private bool _loadingTheme;
+    private System.Windows.Threading.DispatcherTimer? _pairingQrTimer;
+    private int _pairingQrSecondsLeft;
     private string _fontFamily = "Segoe UI";
     private string _fontWeight = "SemiBold";
     private double _fontSize = 12;
@@ -160,6 +162,30 @@ public partial class SettingsView : UserControl
         }
     }
 
+    private void CopyInvite_Click(object sender, RoutedEventArgs e)
+    {
+        if (ViewModel is null)
+        {
+            return;
+        }
+
+        var invite = ViewModel.BuildInviteText();
+        if (string.IsNullOrWhiteSpace(invite))
+        {
+            return;
+        }
+
+        try
+        {
+            System.Windows.Clipboard.SetText(invite);
+            ViewModel.ShowNoticeText("邀请文案已复制到剪贴板，可直接发给好友");
+        }
+        catch
+        {
+            // 剪贴板占用时忽略
+        }
+    }
+
     private async void LeaveRoom_Click(object sender, RoutedEventArgs e)
     {
         if (ViewModel is null)
@@ -210,7 +236,49 @@ public partial class SettingsView : UserControl
         var code = ViewModel.GeneratePairingCode();
         PairingCodeBox.Text = code;
         try { System.Windows.Clipboard.SetText(code); } catch { }
-        ViewModel.ShowNoticeText("30 秒配对码已生成并复制到剪贴板。");
+
+        try
+        {
+            PairingQrImage.Source = QrCodeEncoder.RenderBitmap(code, 260);
+            PairingQrCard.Visibility = Visibility.Visible;
+            _pairingQrSecondsLeft = 60;
+            PairingQrCountdownText.Text = "剩余 60 秒有效";
+
+            _pairingQrTimer ??= new System.Windows.Threading.DispatcherTimer
+            {
+                Interval = TimeSpan.FromSeconds(1)
+            };
+            _pairingQrTimer.Tick -= PairingQrTimer_Tick;
+            _pairingQrTimer.Tick += PairingQrTimer_Tick;
+            _pairingQrTimer.Stop();
+            _pairingQrTimer.Start();
+        }
+        catch
+        {
+            PairingQrCard.Visibility = Visibility.Collapsed;
+        }
+
+        ViewModel.ShowNoticeText("60 秒配对码与二维码已生成，配对码已复制到剪贴板。");
+    }
+
+    private void PairingQrTimer_Tick(object? sender, EventArgs e)
+    {
+        _pairingQrSecondsLeft--;
+        if (_pairingQrSecondsLeft <= 0)
+        {
+            _pairingQrTimer?.Stop();
+            PairingQrCountdownText.Text = "二维码已过期，请点击刷新重新生成";
+        }
+        else
+        {
+            PairingQrCountdownText.Text = $"剩余 {_pairingQrSecondsLeft} 秒有效";
+        }
+    }
+
+    private void ClosePairingQr_Click(object sender, RoutedEventArgs e)
+    {
+        _pairingQrTimer?.Stop();
+        PairingQrCard.Visibility = Visibility.Collapsed;
     }
 
     private async void ImportPairingCode_Click(object sender, RoutedEventArgs e)

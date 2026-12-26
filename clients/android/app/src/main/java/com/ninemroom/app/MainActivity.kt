@@ -1,6 +1,8 @@
 package com.ninemroom.app
 
+import android.content.Intent
 import android.os.Bundle
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -25,9 +27,25 @@ open class MainActivity : ComponentActivity() {
         }
     }
 
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleIncomingDeepLink(intent)
+    }
+
+    private fun handleIncomingDeepLink(intent: Intent?) {
+        val data = intent?.data ?: return
+        if (!data.scheme.equals("9mroom", ignoreCase = true)) return
+        val controller = (application as? NineRoomApplication)?.roomController ?: return
+        val result = controller.handleDeepLink(data)
+        val msg = result.getOrElse { it.message ?: "无法解析链接" }
+        Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        handleIncomingDeepLink(intent)
         setContent {
             val settings = remember { AppSettings(applicationContext) }
             var dynamicColor by rememberSaveable { mutableStateOf(settings.dynamicColor) }

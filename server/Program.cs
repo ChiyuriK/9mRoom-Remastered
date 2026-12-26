@@ -27,7 +27,7 @@ var reconnectGraceMs = ReadEnvLong("NINEMROOM_RECONNECT_GRACE_MS", 120_000L, min
 var lockGraceMs = ReadEnvLong("NINEMROOM_LOCK_GRACE_MS", 15 * 60_000L, min: reconnectGraceMs);
 var friendRoomIpLimit = (int)ReadEnvLong("NINEMROOM_FRIEND_ROOM_IP_LIMIT", 3L, min: 1L);
 var friendRoomMaxTotal = (int)ReadEnvLong("NINEMROOM_FRIEND_ROOM_MAX_TOTAL", 500L, min: 10L);
-var friendRoomInactiveDays = (int)ReadEnvLong("NINEMROOM_FRIEND_ROOM_INACTIVE_DAYS", 30L, min: 1L);
+var friendRoomInactiveDays = (int)ReadEnvLong("NINEMROOM_FRIEND_ROOM_INACTIVE_DAYS", 7L, min: 1L);
 
 var registry = new RoomRegistry(
     reconnectGraceMs,
@@ -173,7 +173,7 @@ app.Map("/v1/ws", async context =>
     }
 });
 
-// 后台维护循环：清理超时成员 + 每 6 小时自动回收 30 天无活跃的好友自建房
+// 后台维护循环：清理超时成员 + 每 6 小时自动回收 7 天无活跃的好友自建房
 _ = Task.Run(async () =>
 {
     var sweepMs = (int)ReadEnvLong("NINEMROOM_SWEEP_MS", 5_000L, min: 100L);
