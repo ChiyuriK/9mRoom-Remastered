@@ -217,6 +217,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             CategoryName,
             ReclassifyApp,
             QuickChangeAppCategory);
+        Usage.SyncKeyChanged += key => _ = OnSyncKeyBoundAsync(key);
+        Usage.ManualSyncRequested += SyncAllV2BlobsAsync;
 
         _v2BlobSyncDebounce = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2.5) };
         _v2BlobSyncDebounce.Tick += async (_, _) =>
@@ -1884,6 +1886,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
         if (map.TryGetValue("k", out var key) && !string.IsNullOrWhiteSpace(key))
         {
+            _todosBlobRevision = 0;
+            _focusHistoryBlobRevision = 0;
+            _appRulesBlobRevision = 0;
             Usage.SyncKeyInput = key;
             await Usage.BindSyncKeyAsync();
             await SyncAllV2BlobsAsync();
@@ -1899,9 +1904,67 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         return true;
     }
 
+    private async Task OnSyncKeyBoundAsync(string key)
+    {
+        _todosBlobRevision = 0;
+        _focusHistoryBlobRevision = 0;
+        _appRulesBlobRevision = 0;
+        if (string.IsNullOrWhiteSpace(key))
+        {
+            return;
+        }
+
+        await EnsureSyncV2CapabilitiesAsync();
+        if (ServerHasSyncPush && _client is not null)
+        {
+            try
+            {
+                await _client.SendSyncSubscribeAsync(key);
+            }
+            catch
+            {
+                // 静默忽略
+            }
+        }
+
+        await SyncAllV2BlobsAsync();
+        await Discipline.SyncNowAsync(silent: true);
+    }
+
+    private async Task EnsureSyncV2CapabilitiesAsync()
+    {
+        if (_serverCapabilities.Count > 0)
+        {
+            return;
+        }
+
+        var server = _settings.GetEffectiveSyncServerBase();
+        if (string.IsNullOrWhiteSpace(server))
+        {
+            return;
+        }
+
+        try
+        {
+            var caps = await SyncClient.ProbeCapabilitiesAsync(server);
+            if (caps.Count > 0)
+            {
+                _serverCapabilities = caps;
+                Usage.SetServerHeatmapCapability(_serverCapabilities.Contains("heatmap_90d"));
+                OnPropertyChanged(nameof(ServerHasFriendRooms));
+                OnPropertyChanged(nameof(ServerHasSyncV2));
+                OnPropertyChanged(nameof(ServerHasSyncPush));
+            }
+        }
+        catch
+        {
+            // 静默忽略
+        }
+    }
+
     private void ScheduleV2BlobSync(string ns)
     {
-        if (_applyingRemoteBlob || string.IsNullOrWhiteSpace(_settings.SyncKey) || !ServerHasSyncV2)
+        if (_applyingRemoteBlob || string.IsNullOrWhiteSpace(_settings.SyncKey))
         {
             return;
         }
@@ -1913,7 +1976,14 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
     private async Task FlushPendingV2BlobsAsync()
     {
-        if (string.IsNullOrWhiteSpace(_settings.SyncKey) || !ServerHasSyncV2)
+        if (string.IsNullOrWhiteSpace(_settings.SyncKey))
+        {
+            _pendingV2BlobNamespaces.Clear();
+            return;
+        }
+
+        await EnsureSyncV2CapabilitiesAsync();
+        if (!ServerHasSyncV2)
         {
             _pendingV2BlobNamespaces.Clear();
             return;
@@ -1929,14 +1999,34 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
     private async Task SyncAllV2BlobsAsync()
     {
-        if (string.IsNullOrWhiteSpace(_settings.SyncKey) || !ServerHasSyncV2)
+        if (string.IsNullOrWhiteSpace(_settings.SyncKey))
         {
             return;
         }
 
-        await PullV2BlobAsync("todos");
-        await PullV2BlobAsync("focus_history");
-        await PullV2BlobAsync("app_rules");
+        await EnsureSyncV2CapabilitiesAsync();
+        if (!ServerHasSyncV2)
+        {
+            return;
+        }
+
+        var pulledTodos = await PullV2BlobAsync("todos");
+        if (!pulledTodos && Todos.Count > 0)
+        {
+            await PushV2BlobAsync("todos");
+        }
+
+        var pulledHistory = await PullV2BlobAsync("focus_history");
+        if (!pulledHistory && _focusHistory.Count > 0)
+        {
+            await PushV2BlobAsync("focus_history");
+        }
+
+        var pulledRules = await PullV2BlobAsync("app_rules");
+        if (!pulledRules && AppRules.Count > 0)
+        {
+            await PushV2BlobAsync("app_rules");
+        }
     }
 
     private async Task PushV2BlobAsync(string ns)
@@ -1964,7 +2054,12 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                             pinned = t.IsPinned,
                             createdAt = t.CreatedAt,
                             startTime = t.StartTime,
-                            endTime = t.EndTime
+                            endTime = t.EndTime,
+                            subtasks = t.Subtasks.Select(s => new
+                            {
+                                title = s.Title,
+                                done = s.IsDone
+                            }).ToArray()
                         }).ToArray()
                     };
                     var resp = await SyncClient.PutBlobAsync(server, key, "todos", _todosBlobRevision, _settings.ClientId, payload, force: true);
@@ -2003,13 +2098,13 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         }
     }
 
-    private async Task PullV2BlobAsync(string ns)
+    private async Task<bool> PullV2BlobAsync(string ns)
     {
         var key = _settings.SyncKey.Trim();
         var server = _settings.GetEffectiveSyncServerBase();
         if (string.IsNullOrWhiteSpace(key) || string.IsNullOrWhiteSpace(server))
         {
-            return;
+            return false;
         }
 
         try
@@ -2017,9 +2112,10 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             var env = await SyncClient.GetBlobAsync<JsonElement>(server, key, ns);
             if (env is null || env.Payload.ValueKind != JsonValueKind.Object)
             {
-                return;
+                return false;
             }
 
+            var appliedOrHasRemote = false;
             await _dispatcher.InvokeAsync(() =>
             {
                 _applyingRemoteBlob = true;
@@ -2028,57 +2124,85 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                     switch (ns)
                     {
                         case "todos":
-                            if (env.Revision > _todosBlobRevision &&
-                                env.Payload.TryGetProperty("items", out var itemsEl) &&
+                            if (env.Payload.TryGetProperty("items", out var itemsEl) &&
                                 itemsEl.ValueKind == JsonValueKind.Array)
                             {
-                                _todosBlobRevision = env.Revision;
-                                var json = itemsEl.GetRawText();
-                                LoadTodos(json, string.Empty);
-                                _settings.TodosJson = json;
-                                SettingsStore.Save(_settings, notify: false);
+                                var remoteCount = itemsEl.GetArrayLength();
+                                // 首次同步时若云端为空但本地已有待办，不覆盖本地，交由上层上传本地待办
+                                if (_todosBlobRevision == 0 && remoteCount == 0 && Todos.Count > 0)
+                                {
+                                    appliedOrHasRemote = false;
+                                    break;
+                                }
+
+                                appliedOrHasRemote = true;
+                                if (env.Revision > _todosBlobRevision)
+                                {
+                                    _todosBlobRevision = env.Revision;
+                                    ApplyRemoteTodos(itemsEl);
+                                }
                             }
                             break;
 
                         case "focus_history":
-                            if (env.Revision > _focusHistoryBlobRevision &&
-                                env.Payload.TryGetProperty("days", out var daysEl) &&
+                            if (env.Payload.TryGetProperty("days", out var daysEl) &&
                                 daysEl.ValueKind == JsonValueKind.Object)
                             {
-                                _focusHistoryBlobRevision = env.Revision;
-                                foreach (var prop in daysEl.EnumerateObject())
+                                var hasDays = daysEl.EnumerateObject().Any();
+                                if (_focusHistoryBlobRevision == 0 && !hasDays && _focusHistory.Count > 0)
                                 {
-                                    if (prop.Value.TryGetInt64(out var sec))
-                                    {
-                                        _focusHistory[prop.Name] = Math.Max(_focusHistory.GetValueOrDefault(prop.Name), sec);
-                                    }
+                                    appliedOrHasRemote = false;
+                                    break;
                                 }
 
-                                RebuildHistory();
-                                _settings.StatsHistoryJson = JsonSerializer.Serialize(_focusHistory);
-                                SettingsStore.Save(_settings, notify: false);
+                                appliedOrHasRemote = true;
+                                if (env.Revision > _focusHistoryBlobRevision)
+                                {
+                                    _focusHistoryBlobRevision = env.Revision;
+                                    foreach (var prop in daysEl.EnumerateObject())
+                                    {
+                                        if (prop.Value.TryGetInt64(out var sec))
+                                        {
+                                            _focusHistory[prop.Name] = Math.Max(_focusHistory.GetValueOrDefault(prop.Name), sec);
+                                        }
+                                    }
+
+                                    RebuildHistory();
+                                    _settings.StatsHistoryJson = JsonSerializer.Serialize(_focusHistory);
+                                    SettingsStore.Save(_settings, notify: false);
+                                }
                             }
                             break;
 
                         case "app_rules":
-                            if (env.Revision > _appRulesBlobRevision &&
-                                env.Payload.TryGetProperty("rules", out var rulesEl) &&
+                            if (env.Payload.TryGetProperty("rules", out var rulesEl) &&
                                 rulesEl.ValueKind == JsonValueKind.Array)
                             {
-                                _appRulesBlobRevision = env.Revision;
-                                foreach (var rEl in rulesEl.EnumerateArray())
+                                var remoteRulesCount = rulesEl.GetArrayLength();
+                                if (_appRulesBlobRevision == 0 && remoteRulesCount == 0 && AppRules.Count > 0)
                                 {
-                                    var appId = rEl.TryGetProperty("appId", out var a) ? a.GetString() : null;
-                                    var cat = rEl.TryGetProperty("category", out var c) ? c.GetString() : null;
-                                    if (!string.IsNullOrWhiteSpace(appId) && !string.IsNullOrWhiteSpace(cat) &&
-                                        _appRuleMap.TryGetValue(appId, out var existing))
-                                    {
-                                        existing.CategoryOverride = cat;
-                                    }
+                                    appliedOrHasRemote = false;
+                                    break;
                                 }
 
-                                UpdateAppCategoryDisplayNames();
-                                Usage.Refresh();
+                                appliedOrHasRemote = true;
+                                if (env.Revision > _appRulesBlobRevision)
+                                {
+                                    _appRulesBlobRevision = env.Revision;
+                                    foreach (var rEl in rulesEl.EnumerateArray())
+                                    {
+                                        var appId = rEl.TryGetProperty("appId", out var a) ? a.GetString() : null;
+                                        var cat = rEl.TryGetProperty("category", out var c) ? c.GetString() : null;
+                                        if (!string.IsNullOrWhiteSpace(appId) && !string.IsNullOrWhiteSpace(cat) &&
+                                            _appRuleMap.TryGetValue(appId, out var existing))
+                                        {
+                                            existing.CategoryOverride = cat;
+                                        }
+                                    }
+
+                                    UpdateAppCategoryDisplayNames();
+                                    Usage.Refresh();
+                                }
                             }
                             break;
                     }
@@ -2088,11 +2212,158 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                     _applyingRemoteBlob = false;
                 }
             });
+            return appliedOrHasRemote;
         }
         catch
         {
-            // 静默降级
+            return false;
         }
+    }
+
+    private void ApplyRemoteTodos(JsonElement itemsEl)
+    {
+        Todos.Clear();
+        foreach (var item in itemsEl.EnumerateArray())
+        {
+            if (item.ValueKind != JsonValueKind.Object)
+            {
+                continue;
+            }
+
+            var title = ReadJsonString(item, "title", "Title").Trim();
+            if (title.Length == 0)
+            {
+                continue;
+            }
+
+            var id = ReadJsonId(item, "id", "Id");
+            if (string.IsNullOrWhiteSpace(id))
+            {
+                id = Guid.NewGuid().ToString("N");
+            }
+
+            var createdAt = ReadJsonLong(item, "createdAt", "CreatedAt");
+            if (createdAt <= 0)
+            {
+                createdAt = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+            }
+
+            var startTime = ReadJsonString(item, "startTime", "StartTime");
+            var endTime = ReadJsonString(item, "endTime", "EndTime");
+            var isDone = ReadJsonBool(item, "done", "IsDone", "completed");
+            var isPinned = ReadJsonBool(item, "pinned", "IsPinned");
+
+            var subtasks = new List<SubtaskItem>();
+            if (TryGetJsonProperty(item, out var subEl, "subtasks", "Subtasks") &&
+                subEl.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var sub in subEl.EnumerateArray())
+                {
+                    if (sub.ValueKind == JsonValueKind.String)
+                    {
+                        var st = (sub.GetString() ?? string.Empty).Trim();
+                        if (st.Length > 0)
+                        {
+                            subtasks.Add(new SubtaskItem(st, false));
+                        }
+                    }
+                    else if (sub.ValueKind == JsonValueKind.Object)
+                    {
+                        var st = ReadJsonString(sub, "title", "Title").Trim();
+                        if (st.Length > 0)
+                        {
+                            var sd = ReadJsonBool(sub, "done", "IsDone", "completed");
+                            subtasks.Add(new SubtaskItem(st, sd));
+                        }
+                    }
+                }
+            }
+
+            Todos.Add(new TodoItem(
+                id,
+                title,
+                createdAt,
+                startTime,
+                endTime,
+                isDone,
+                isPinned,
+                subtasks,
+                OnTodoChanged));
+        }
+
+        PersistTodos();
+        OnPropertyChanged(nameof(ActiveTodoText));
+        OnPropertyChanged(nameof(IsTodoEmpty));
+        Refresh();
+    }
+
+    private static bool TryGetJsonProperty(JsonElement obj, out JsonElement value, params string[] names)
+    {
+        foreach (var name in names)
+        {
+            if (obj.TryGetProperty(name, out value))
+            {
+                return true;
+            }
+        }
+
+        value = default;
+        return false;
+    }
+
+    private static string ReadJsonString(JsonElement obj, params string[] names)
+    {
+        if (TryGetJsonProperty(obj, out var el, names) && el.ValueKind == JsonValueKind.String)
+        {
+            return el.GetString() ?? string.Empty;
+        }
+
+        return string.Empty;
+    }
+
+    private static string ReadJsonId(JsonElement obj, params string[] names)
+    {
+        if (!TryGetJsonProperty(obj, out var el, names))
+        {
+            return string.Empty;
+        }
+
+        return el.ValueKind switch
+        {
+            JsonValueKind.String => el.GetString() ?? string.Empty,
+            JsonValueKind.Number => el.GetRawText(),
+            _ => string.Empty
+        };
+    }
+
+    private static long ReadJsonLong(JsonElement obj, params string[] names)
+    {
+        if (!TryGetJsonProperty(obj, out var el, names))
+        {
+            return 0;
+        }
+
+        if (el.ValueKind == JsonValueKind.Number && el.TryGetInt64(out var n))
+        {
+            return n;
+        }
+
+        if (el.ValueKind == JsonValueKind.String && long.TryParse(el.GetString(), out var parsed))
+        {
+            return parsed;
+        }
+
+        return 0;
+    }
+
+    private static bool ReadJsonBool(JsonElement obj, params string[] names)
+    {
+        if (!TryGetJsonProperty(obj, out var el, names))
+        {
+            return false;
+        }
+
+        return el.ValueKind == JsonValueKind.True;
     }
 
     private void OnSystemSessionSwitch(object? sender, SessionSwitchEventArgs e)
@@ -2384,6 +2655,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         Refresh();
         _todoDebounce.Stop();
         _todoDebounce.Start();
+        ScheduleV2BlobSync("todos");
     }
 
     private void LoadTodos(string json, string legacyText)

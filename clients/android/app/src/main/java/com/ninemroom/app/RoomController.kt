@@ -192,6 +192,7 @@ class RoomController(
     private var disciplineSyncJob: Job? = null
     private var disciplineLoopJob: Job? = null
     private var v2BlobSyncJob: Job? = null
+    private val pendingV2BlobNamespaces = linkedSetOf<String>()
     @Volatile
     private var todosBlobRevision: Long = 0L
     @Volatile
@@ -276,14 +277,36 @@ class RoomController(
         return seconds
     }
 
+    fun onSyncKeyUpdated(resetRevisions: Boolean = true) {
+        if (resetRevisions) {
+            todosBlobRevision = 0L
+            focusHistoryBlobRevision = 0L
+        }
+        val key = settings.syncKey.trim()
+        if (key.isBlank()) return
+        if (_state.value.hasSyncPush) {
+            socket?.sendSyncSubscribe(key)
+        }
+        syncV2BlobsSilently()
+        scope.launch { syncDisciplineSilently() }
+    }
+
     private fun scheduleV2BlobPush(ns: String) {
         val key = settings.syncKey.trim()
         val server = settings.effectiveSyncServerUrl(_state.value.serverUrl)
         if (key.isBlank() || server.isBlank()) return
+        synchronized(pendingV2BlobNamespaces) {
+            pendingV2BlobNamespaces.add(ns)
+        }
         v2BlobSyncJob?.cancel()
         v2BlobSyncJob = scope.launch {
             delay(1_200L)
-            pushV2Blob(ns)
+            val batch = synchronized(pendingV2BlobNamespaces) {
+                val copy = pendingV2BlobNamespaces.toList()
+                pendingV2BlobNamespaces.clear()
+                copy
+            }
+            batch.forEach { target -> pushV2Blob(target) }
         }
     }
 
@@ -321,34 +344,51 @@ class RoomController(
         }
     }
 
-    private suspend fun pullV2Blob(ns: String) {
+    private suspend fun pullV2Blob(ns: String): Boolean {
         val key = settings.syncKey.trim()
         val server = settings.effectiveSyncServerUrl(_state.value.serverUrl)
-        if (key.isBlank() || server.isBlank()) return
-        runCatching {
-            val env = syncApi.getBlob(server, key, ns) ?: return@runCatching
-            val payload = env.payload ?: return@runCatching
+        if (key.isBlank() || server.isBlank()) return false
+        return runCatching {
+            val env = syncApi.getBlob(server, key, ns) ?: return@runCatching false
+            val payload = env.payload ?: return@runCatching false
             when (ns) {
                 "todos" -> {
+                    val arr = payload.optJSONArray("items") ?: return@runCatching false
+                    if (todosBlobRevision == 0L && arr.length() == 0 && todoStore.items.value.isNotEmpty()) {
+                        return@runCatching false
+                    }
                     if (env.revision > todosBlobRevision) {
                         todosBlobRevision = env.revision
                         todoStore.applyRemoteSyncPayload(payload)
                     }
+                    true
                 }
                 "focus_history" -> {
+                    val days = payload.optJSONObject("days") ?: return@runCatching false
+                    if (focusHistoryBlobRevision == 0L && days.length() == 0 && localUsageHistory.loadMap().isNotEmpty()) {
+                        return@runCatching false
+                    }
                     if (env.revision > focusHistoryBlobRevision) {
                         focusHistoryBlobRevision = env.revision
                         localUsageHistory.mergeRemoteFocusHistory(payload)
                     }
+                    true
                 }
+                else -> false
             }
-        }
+        }.getOrDefault(false)
     }
 
-    private fun syncV2BlobsSilently() {
+    fun syncV2BlobsSilently() {
         scope.launch {
-            pullV2Blob("todos")
-            pullV2Blob("focus_history")
+            val pulledTodos = pullV2Blob("todos")
+            if (!pulledTodos && todoStore.items.value.isNotEmpty()) {
+                pushV2Blob("todos")
+            }
+            val pulledHistory = pullV2Blob("focus_history")
+            if (!pulledHistory && localUsageHistory.loadMap().isNotEmpty()) {
+                pushV2Blob("focus_history")
+            }
         }
     }
 
@@ -655,6 +695,9 @@ class RoomController(
                 cachedAvatar?.let { avatar -> socket?.sendAvatar(avatar) }
                 if (_state.value.hasSyncPush && settings.syncKey.isNotBlank()) {
                     socket?.sendSyncSubscribe(settings.syncKey)
+                }
+                if (settings.syncKey.isNotBlank()) {
+                    syncV2BlobsSilently()
                 }
                 startPresenceServiceIfNeeded()
             }
@@ -1238,10 +1281,7 @@ class RoomController(
         if (server.isNotBlank()) settings.serverUrl = server
         if (key.isNotBlank()) {
             settings.syncKey = key
-            if (_state.value.hasSyncPush) {
-                socket?.sendSyncSubscribe(key)
-            }
-            scope.launch { syncDisciplineSilently() }
+            onSyncKeyUpdated(resetRevisions = true)
         }
         if (server.isNotBlank() && room.isNotBlank()) {
             connect(server, room, _state.value.displayName.ifBlank { settings.displayName.ifBlank { "学习者" } })

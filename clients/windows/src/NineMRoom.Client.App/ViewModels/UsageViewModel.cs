@@ -569,6 +569,9 @@ public sealed class UsageViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(HasRemoteDevices));
     }
 
+    public event Action<string>? SyncKeyChanged;
+    public event Func<Task>? ManualSyncRequested;
+
     public async Task<string> GenerateSyncKeyAsync()
     {
         if (IsSyncing)
@@ -591,6 +594,7 @@ public sealed class UsageViewModel : ObservableObject, IDisposable
             SettingsStore.Save(_settings);
             OnPropertyChanged(nameof(HasSyncKey));
             SyncStatusText = "已生成并绑定同步码";
+            SyncKeyChanged?.Invoke(syncKey);
             await SyncNowCoreAsync();
             return syncKey;
         }
@@ -633,6 +637,7 @@ public sealed class UsageViewModel : ObservableObject, IDisposable
             _settings.SyncKey = key;
             SettingsStore.Save(_settings);
             OnPropertyChanged(nameof(HasSyncKey));
+            SyncKeyChanged?.Invoke(key);
             await SyncNowCoreAsync();
             return true;
         }
@@ -654,6 +659,7 @@ public sealed class UsageViewModel : ObservableObject, IDisposable
         _remoteEntries = Array.Empty<RemoteUsageDailyEntry>();
         SettingsStore.Save(_settings);
         OnPropertyChanged(nameof(HasSyncKey));
+        SyncKeyChanged?.Invoke(string.Empty);
         SyncStatusText = "已解绑同步码（纯本地模式）";
         Refresh();
     }
@@ -674,6 +680,10 @@ public sealed class UsageViewModel : ObservableObject, IDisposable
         try
         {
             await SyncNowCoreAsync();
+            if (!silent && ManualSyncRequested is not null)
+            {
+                await ManualSyncRequested.Invoke();
+            }
         }
         catch (Exception ex)
         {

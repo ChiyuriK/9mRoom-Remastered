@@ -248,6 +248,9 @@ fun UsageScreen(
             val heatmap = runCatching { syncApi.getHeatmap(targetServer, key, days = 90) }.getOrDefault(emptyList())
             remoteEntries = entries
             remoteHeatmap = heatmap
+            if (!silent) {
+                app.roomController.syncV2BlobsSilently()
+            }
             val count = overview?.devices?.size ?: 1
             val timeText = SimpleDateFormat("HH:mm:ss", Locale.US).format(Calendar.getInstance().time)
             syncStatus = "已同步  $count 台设备  $timeText"
@@ -1128,6 +1131,7 @@ fun UsageScreen(
                                         )
                                         syncStatus = "已生成并复制同步码"
                                         isSyncing = false
+                                        app.roomController.onSyncKeyUpdated(resetRevisions = true)
                                         syncWithServer(silent = false)
                                     } catch (e: Exception) {
                                         syncStatus = "生成失败：${e.message ?: "网络异常"}"
@@ -1154,6 +1158,7 @@ fun UsageScreen(
                                             settings.syncKey = candidate
                                             boundSyncKey = candidate
                                             isSyncing = false
+                                            app.roomController.onSyncKeyUpdated(resetRevisions = true)
                                             syncWithServer(silent = false)
                                         }
                                     } catch (e: Exception) {
@@ -1186,6 +1191,7 @@ fun UsageScreen(
                                     syncKeyInput = ""
                                     boundSyncKey = ""
                                     remoteEntries = emptyList()
+                                    app.roomController.onSyncKeyUpdated(resetRevisions = true)
                                     syncStatus = "已解绑同步码"
                                 },
                             ) {
