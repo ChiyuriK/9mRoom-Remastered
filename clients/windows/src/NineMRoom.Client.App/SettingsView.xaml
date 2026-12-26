@@ -129,7 +129,7 @@
                     <TextBlock Text="服务器地址" FontSize="12.5" Foreground="{DynamicResource BrushOnSurfaceVariant}" Margin="2,0,0,4" />
                     <TextBox Text="{Binding ServerBase, UpdateSourceTrigger=PropertyChanged}"
                              Style="{StaticResource M3TextBoxCompact}"
-                             controls:M3Field.Label="例如 https://room.example.com"
+                             controls:M3Field.Label="例如 room.example.com 或 124.x.x.x:5080"
                              IsReadOnly="{Binding IsConnected}" />
                   </StackPanel>
                   <controls:M3Button Grid.Column="1" Style="{StaticResource M3FilledButton}"

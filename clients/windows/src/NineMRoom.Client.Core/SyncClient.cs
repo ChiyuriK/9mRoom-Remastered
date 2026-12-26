@@ -409,16 +409,117 @@ public sealed class SyncClient
             default);
     }
 
-    private static string NormalizeBase(string serverBase)
+    public static string NormalizeBase(string serverBase)
+    {
+        var candidates = GetServerCandidates(serverBase);
+        return candidates.Count > 0 ? candidates[0] : string.Empty;
+    }
+
+    public static IReadOnlyList<string> GetServerCandidates(string? serverBase)
     {
         var trimmed = (serverBase ?? string.Empty).Trim().TrimEnd('/');
-        if (!trimmed.StartsWith("http://", StringComparison.OrdinalIgnoreCase) &&
-            !trimmed.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+        if (string.IsNullOrWhiteSpace(trimmed))
         {
-            trimmed = "http://" + trimmed;
+            return Array.Empty<string>();
         }
 
-        return trimmed;
+        if (trimmed.StartsWith("ws://", StringComparison.OrdinalIgnoreCase))
+        {
+            trimmed = "http://" + trimmed[5..];
+        }
+        else if (trimmed.StartsWith("wss://", StringComparison.OrdinalIgnoreCase))
+        {
+            trimmed = "https://" + trimmed[6..];
+        }
+
+        if (trimmed.Contains("://", StringComparison.Ordinal))
+        {
+            if (Uri.TryCreate(trimmed, UriKind.Absolute, out var explicitUri) &&
+                (explicitUri.Scheme == Uri.UriSchemeHttp || explicitUri.Scheme == Uri.UriSchemeHttps) &&
+                !string.IsNullOrWhiteSpace(explicitUri.Host))
+            {
+                return new[] { trimmed };
+            }
+
+            return Array.Empty<string>();
+        }
+
+        if (trimmed.IndexOfAny(new[] { ' ', '\t', '\r', '\n' }) >= 0)
+        {
+            return Array.Empty<string>();
+        }
+
+        var httpCandidate = "http://" + trimmed;
+        var httpsCandidate = "https://" + trimmed;
+        if (!Uri.TryCreate(httpCandidate, UriKind.Absolute, out var probeUri) ||
+            string.IsNullOrWhiteSpace(probeUri.Host))
+        {
+            return Array.Empty<string>();
+        }
+
+        var host = probeUri.Host;
+        var isIpOrLocal =
+            string.Equals(host, "localhost", StringComparison.OrdinalIgnoreCase) ||
+            host.EndsWith(".local", StringComparison.OrdinalIgnoreCase) ||
+            host.EndsWith(".lan", StringComparison.OrdinalIgnoreCase) ||
+            System.Net.IPAddress.TryParse(host.Trim('[', ']'), out _);
+
+        var hostPortPart = trimmed.Split('/')[0];
+        var explicit80 = hostPortPart.EndsWith(":80", StringComparison.Ordinal);
+        var hasExplicitNon443Port = (!probeUri.IsDefaultPort && probeUri.Port != 443) || explicit80;
+        return isIpOrLocal || hasExplicitNon443Port
+            ? new[] { httpCandidate, httpsCandidate }
+            : new[] { httpsCandidate, httpCandidate };
+    }
+
+    public static async Task<string> ResolveServerBaseAsync(
+        string? rawInput,
+        CancellationToken cancellationToken = default)
+    {
+        var candidates = GetServerCandidates(rawInput);
+        if (candidates.Count == 0)
+        {
+            throw new FormatException("服务器地址不合法，请填写域名或 IP（可省略 http:// 或 https://）。");
+        }
+
+        Exception? lastError = null;
+        using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(5) };
+
+        foreach (var candidate in candidates)
+        {
+            try
+            {
+                using var response = await http.GetAsync(candidate + "/healthz", cancellationToken);
+                if (!response.IsSuccessStatusCode)
+                {
+                    lastError = new HttpRequestException($"服务器返回 {(int)response.StatusCode}");
+                    continue;
+                }
+
+                var finalUri = response.RequestMessage?.RequestUri;
+                if (finalUri is not null &&
+                    (finalUri.Scheme == Uri.UriSchemeHttp || finalUri.Scheme == Uri.UriSchemeHttps))
+                {
+                    var abs = finalUri.GetLeftPart(UriPartial.Path).TrimEnd('/');
+                    if (abs.EndsWith("/healthz", StringComparison.OrdinalIgnoreCase))
+                    {
+                        abs = abs[..^"/healthz".Length].TrimEnd('/');
+                    }
+                    if (!string.IsNullOrWhiteSpace(abs))
+                    {
+                        return abs;
+                    }
+                }
+
+                return candidate;
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException || !cancellationToken.IsCancellationRequested)
+            {
+                lastError = ex;
+            }
+        }
+
+        throw lastError ?? new HttpRequestException("无法连接到服务器");
     }
 
     private static string Str(JsonElement el, string name) =>

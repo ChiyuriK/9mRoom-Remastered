@@ -541,21 +541,22 @@ class RoomController(
     }
 
     fun connect(server: String, room: String, name: String) {
-        val base = ServerAddress.normalize(server)
+        val rawServer = server.trim().trimEnd('/')
         val roomCode = room.trim().lowercase()
         val displayName = name.trim()
-        if (base.isBlank() || roomCode.isBlank() || displayName.isBlank()) {
+        if (rawServer.isBlank() || roomCode.isBlank() || displayName.isBlank()) {
             _state.update { it.copy(error = "服务器、房间码和昵称都不能为空") }
             return
         }
-        if (base.startsWith("https://")) {
-            _state.update { it.copy(error = "当前版本优先使用 HTTP 自建服务器；HTTPS 需要有效证书") }
+        if (ServerAddress.candidates(rawServer).isEmpty()) {
+            _state.update { it.copy(error = "服务器地址不合法，请填写域名或 IP") }
+            return
         }
 
-        settings.saveConnection(base, roomCode, displayName)
+        settings.saveConnection(rawServer, roomCode, displayName)
         _state.update {
             it.copy(
-                serverUrl = base,
+                serverUrl = rawServer,
                 roomCode = roomCode,
                 displayName = displayName,
                 status = ConnectionStatus.Connecting,
@@ -584,9 +585,9 @@ class RoomController(
 
         scope.launch {
             try {
-                val base = ServerAddress.normalize(snapshot.serverUrl)
-                if (!api.checkHealth(base)) {
-                    throw IllegalStateException("服务器健康检查失败")
+                val base = api.resolveServerBase(snapshot.serverUrl)
+                if (base != snapshot.serverUrl) {
+                    settings.saveConnection(base, snapshot.roomCode, snapshot.displayName)
                 }
                 val caps = api.probeCapabilities(base)
                 val info = api.roomInfo(base, snapshot.roomCode)

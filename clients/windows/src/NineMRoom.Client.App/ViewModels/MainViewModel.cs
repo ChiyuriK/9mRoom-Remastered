@@ -4584,21 +4584,19 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
     private async Task ConnectServerAsync()
     {
-        var baseUrl = ServerBase.Trim().TrimEnd('/');
-        if (!Uri.TryCreate(baseUrl, UriKind.Absolute, out var uri) ||
-            (uri.Scheme != "http" && uri.Scheme != "https"))
+        var candidates = SyncClient.GetServerCandidates(ServerBase);
+        if (candidates.Count == 0)
         {
-            ShowNotice("服务器地址不合法，请填写 http:// 或 https:// 开头的地址。");
+            ShowNotice("服务器地址不合法，请填写域名或 IP（可省略 http:// 或 https://）。");
             return;
         }
 
         try
         {
-            using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(5) };
-            using var response = await http.GetAsync(baseUrl + "/healthz");
-            if (!response.IsSuccessStatusCode)
+            var baseUrl = await SyncClient.ResolveServerBaseAsync(ServerBase);
+            if (!string.Equals(ServerBase, baseUrl, StringComparison.Ordinal))
             {
-                throw new HttpRequestException($"服务器返回 {(int)response.StatusCode}");
+                ServerBase = baseUrl;
             }
 
             _isServerConnected = true;
@@ -4748,7 +4746,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         try
         {
             using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(4) };
-            var url = $"{ServerBase.TrimEnd('/')}/api/rooms/{Uri.EscapeDataString(room)}";
+            var url = $"{SyncClient.NormalizeBase(ServerBase)}/api/rooms/{Uri.EscapeDataString(room)}";
             var json = await http.GetStringAsync(url);
             using var document = JsonDocument.Parse(json);
             var root = document.RootElement;
@@ -5469,7 +5467,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
     private Uri BuildUri(string room, string name)
     {
-        var builder = new UriBuilder(ServerBase) { Path = "/v1/ws" };
+        var builder = new UriBuilder(SyncClient.NormalizeBase(ServerBase)) { Path = "/v1/ws" };
         builder.Scheme = builder.Scheme == "https" ? "wss" : "ws";
         var query = new Dictionary<string, string>
         {

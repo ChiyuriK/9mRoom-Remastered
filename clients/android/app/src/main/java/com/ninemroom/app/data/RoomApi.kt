@@ -8,22 +8,55 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import org.json.JSONObject
 import java.util.concurrent.TimeUnit
 
 object ServerAddress {
-    fun normalize(input: String): String {
+    fun candidates(input: String): List<String> {
         var value = input.trim().trimEnd('/')
-        if (value.isBlank()) return ""
-        if (!value.startsWith("http://") && !value.startsWith("https://")) {
-            value = "http://$value"
+        if (value.isBlank()) return emptyList()
+        if (value.startsWith("ws://", ignoreCase = true)) {
+            value = "http://" + value.substring(5)
+        } else if (value.startsWith("wss://", ignoreCase = true)) {
+            value = "https://" + value.substring(6)
         }
-        return value
+
+        if (value.contains("://")) {
+            val parsed = value.toHttpUrlOrNull() ?: return emptyList()
+            return if (parsed.scheme == "http" || parsed.scheme == "https") {
+                listOf(value)
+            } else {
+                emptyList()
+            }
+        }
+
+        if (value.any { it.isWhitespace() }) return emptyList()
+
+        val httpCandidate = "http://$value"
+        val httpsCandidate = "https://$value"
+        val parsed = httpCandidate.toHttpUrlOrNull() ?: return emptyList()
+        val host = parsed.host
+        val isIpOrLocal = host.equals("localhost", ignoreCase = true) ||
+            host.endsWith(".local", ignoreCase = true) ||
+            host.endsWith(".lan", ignoreCase = true) ||
+            host.contains(":") ||
+            host.matches(Regex("^\\d{1,3}(\\.\\d{1,3}){3}$"))
+        val hasExplicitNon443Port = parsed.port != 80 && parsed.port != 443
+        val explicit80 = value.substringBefore('/').endsWith(":80")
+
+        return if (isIpOrLocal || hasExplicitNon443Port || explicit80) {
+            listOf(httpCandidate, httpsCandidate)
+        } else {
+            listOf(httpsCandidate, httpCandidate)
+        }
     }
 
+    fun normalize(input: String): String = candidates(input).firstOrNull().orEmpty()
+
     fun webSocket(base: String): String = when {
-        base.startsWith("https://") -> "wss://" + base.removePrefix("https://")
-        base.startsWith("http://") -> "ws://" + base.removePrefix("http://")
+        base.startsWith("https://", ignoreCase = true) -> "wss://" + base.substring(8)
+        base.startsWith("http://", ignoreCase = true) -> "ws://" + base.substring(7)
         else -> "ws://$base"
     }
 }
@@ -39,6 +72,38 @@ class RoomApi(
         .readTimeout(0, TimeUnit.MILLISECONDS)
         .pingInterval(20, TimeUnit.SECONDS)
         .build()
+
+    suspend fun resolveServerBase(rawInput: String): String = withContext(Dispatchers.IO) {
+        val candidates = ServerAddress.candidates(rawInput)
+        if (candidates.isEmpty()) {
+            throw IllegalArgumentException("服务器地址不合法，请填写域名或 IP（可省略 http:// 或 https://）")
+        }
+        var lastError: Exception? = null
+        for (candidate in candidates) {
+            try {
+                val request = Request.Builder()
+                    .url("$candidate/healthz")
+                    .header("Accept", "application/json")
+                    .build()
+                client.newCall(request).execute().use { response ->
+                    if (!response.isSuccessful) {
+                        lastError = IllegalStateException("服务器健康检查失败（${response.code}）")
+                        return@use
+                    }
+                    val finalUrl = response.request.url.toString().substringBefore('?').trimEnd('/')
+                    val resolved = if (finalUrl.endsWith("/healthz", ignoreCase = true)) {
+                        finalUrl.dropLast("/healthz".length).trimEnd('/')
+                    } else {
+                        candidate
+                    }
+                    return@withContext resolved.ifBlank { candidate }
+                }
+            } catch (e: Exception) {
+                lastError = e
+            }
+        }
+        throw lastError ?: IllegalStateException("无法连接到服务器")
+    }
 
     suspend fun checkHealth(base: String): Boolean = withContext(Dispatchers.IO) {
         val request = Request.Builder()

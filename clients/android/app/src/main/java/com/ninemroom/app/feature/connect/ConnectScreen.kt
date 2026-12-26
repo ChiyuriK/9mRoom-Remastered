@@ -122,7 +122,7 @@ fun ConnectScreen(
                         value = server,
                         onValueChange = { server = it },
                         label = { Text("服务器地址") },
-                        placeholder = { Text("http://你的服务器:5080") },
+                        placeholder = { Text("例如 room.example.com 或 124.x.x.x:5080") },
                         singleLine = true,
                         enabled = !connecting,
                         keyboardOptions = KeyboardOptions(
