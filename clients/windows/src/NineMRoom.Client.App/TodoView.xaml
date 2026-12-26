@@ -45,8 +45,7 @@
                          Style="{StaticResource M3FilledButton}"
                          Content="添加"
                          AutomationProperties.Name="添加待办"
-                         VerticalAlignment="Top"
-                         Margin="0,4,0,0"
+                         VerticalAlignment="Center"
                          Click="AddTodo_Click" />
     </Grid>
 

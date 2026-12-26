@@ -95,15 +95,10 @@ public static class M3Field
 
     private sealed class FieldChrome
     {
-        private const double InsideTop = 22;
-        private const double FloatedTop = 0;
-        private static readonly TimeSpan FloatDuration = TimeSpan.FromMilliseconds(180);
-
         private readonly Control _control;
         private readonly TextBox? _textBox;
-        private TextBlock? _label;
+        private TextBlock? _placeholder;
         private Button? _clearButton;
-        private bool _initialized;
 
         public FieldChrome(Control control)
         {
@@ -114,29 +109,19 @@ public static class M3Field
 
             if (_textBox is not null)
             {
-                _textBox.TextChanged += (_, _) => UpdateLabel(animate: true);
-                _textBox.IsKeyboardFocusWithinChanged += (_, _) => UpdateLabel(animate: true);
+                _textBox.TextChanged += (_, _) => UpdateChrome();
+                _textBox.IsKeyboardFocusWithinChanged += (_, _) => UpdateChrome();
                 DependencyPropertyDescriptor
                     .FromProperty(TextBox.IsReadOnlyProperty, typeof(TextBox))
-                    .AddValueChanged(_textBox, (_, _) => UpdateLabel(animate: true));
+                    .AddValueChanged(_textBox, (_, _) => UpdateChrome());
             }
         }
 
         private void OnLoaded(object sender, RoutedEventArgs e)
         {
-            if (GetNotchBrush(_control) is null)
-            {
-                var brush = FindAncestorBackground(_control);
-                if (brush is not null)
-                {
-                    SetNotchBrush(_control, brush);
-                }
-            }
-
             AttachClearButton();
-            _label = _control.Template?.FindName("FieldLabel", _control) as TextBlock;
-            _initialized = false;
-            UpdateLabel(animate: false);
+            _placeholder = _control.Template?.FindName("PART_Placeholder", _control) as TextBlock;
+            UpdateChrome();
         }
 
         private void OnUnloaded(object sender, RoutedEventArgs e)
@@ -179,92 +164,19 @@ public static class M3Field
                 : Visibility.Collapsed;
         }
 
-        private void UpdateLabel(bool animate)
+        private void UpdateChrome()
         {
-            if (_label is null || _textBox is null)
-            {
-                return;
-            }
-
             UpdateClearButton();
-
-            if (string.IsNullOrWhiteSpace(GetLabel(_textBox)))
-            {
-                _label.Visibility = Visibility.Collapsed;
-                _label.Padding = new Thickness(0);
-                _label.Background = Brushes.Transparent;
-                _initialized = true;
-                return;
-            }
-
-            _label.Visibility = Visibility.Visible;
-
-            var floating = _textBox.IsKeyboardFocusWithin ||
-                           !string.IsNullOrEmpty(_textBox.Text) ||
-                           _textBox.IsReadOnly;
-            var leading = GetShowLeadingIcon(_textBox);
-            var small = 12.5;
-            var large = ResourceDouble("TypeBodyLargeSize", 15);
-
-            var top = floating ? FloatedTop : InsideTop;
-            var left = floating ? 12d : leading ? 46d : 16d;
-            var fontSize = floating ? small : large;
-
-            _label.Padding = floating ? new Thickness(4, 0, 4, 0) : new Thickness(0);
-            _label.Background = floating
-                ? GetNotchBrush(_textBox) ?? Brushes.Transparent
-                : Brushes.Transparent;
-            _label.Foreground = ResolveForeground(floating);
-
-            if (!animate || !_initialized)
-            {
-                Canvas.SetTop(_label, top);
-                Canvas.SetLeft(_label, left);
-                _label.FontSize = fontSize;
-            }
-            else
-            {
-                Animate(Canvas.TopProperty, top);
-                Animate(Canvas.LeftProperty, left);
-                Animate(TextBlock.FontSizeProperty, fontSize);
-            }
-
-            _initialized = true;
-        }
-
-        private Brush ResolveForeground(bool floating)
-        {
-            if (_textBox is not null && Validation.GetHasError(_textBox))
-            {
-                return _control.TryFindResource("BrushError") as Brush ?? Brushes.OrangeRed;
-            }
-
-            if (floating && _textBox is { IsReadOnly: false, IsKeyboardFocusWithin: true })
-            {
-                return _control.TryFindResource("BrushPrimary") as Brush ?? Brushes.DodgerBlue;
-            }
-
-            return _control.TryFindResource("BrushOnSurfaceVariant") as Brush ?? Brushes.Gray;
-        }
-
-        private void Animate(DependencyProperty property, double to)
-        {
-            if (_label is null)
+            if (_placeholder is null || _textBox is null)
             {
                 return;
             }
 
-            _label.BeginAnimation(
-                property,
-                new DoubleAnimation(to, FloatDuration)
-                {
-                    EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
-                    FillBehavior = FillBehavior.HoldEnd
-                });
+            var hasLabel = !string.IsNullOrWhiteSpace(GetLabel(_textBox));
+            _placeholder.Visibility = hasLabel && string.IsNullOrEmpty(_textBox.Text)
+                ? Visibility.Visible
+                : Visibility.Collapsed;
         }
-
-        private double ResourceDouble(string key, double fallback) =>
-            _control.TryFindResource(key) is double value ? value : fallback;
 
         private void Clear_Click(object sender, RoutedEventArgs e)
         {
@@ -275,30 +187,6 @@ public static class M3Field
             }
 
             e.Handled = true;
-        }
-
-        private static Brush? FindAncestorBackground(DependencyObject element)
-        {
-            var current = VisualTreeHelper.GetParent(element);
-            while (current is not null)
-            {
-                Brush? background = current switch
-                {
-                    Border border => border.Background,
-                    Panel panel => panel.Background,
-                    Control control => control.Background,
-                    _ => null
-                };
-
-                if (background is System.Windows.Media.SolidColorBrush { Color.A: > 0 } solid)
-                {
-                    return solid;
-                }
-
-                current = VisualTreeHelper.GetParent(current);
-            }
-
-            return null;
         }
     }
 }

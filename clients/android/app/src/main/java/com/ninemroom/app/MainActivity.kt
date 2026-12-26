@@ -19,7 +19,10 @@ import com.ninemroom.app.ui.theme.NineRoomTheme
 open class MainActivity : ComponentActivity() {
     override fun onResume() {
         super.onResume()
-        (application as? NineRoomApplication)?.roomController?.onAppForegrounded()
+        (application as? NineRoomApplication)?.roomController?.let { controller ->
+            controller.onAppForegrounded()
+            controller.refreshOverlay()
+        }
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

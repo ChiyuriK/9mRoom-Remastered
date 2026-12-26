@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -691,72 +692,163 @@ private fun ImmersiveFocusDialog(
             }
 
             if (bgMenuOpen) {
+                val bgPresets = listOf(
+                    "follow" to "跟随主背景",
+                    "twilight" to "暮樱晚霞",
+                    "midnight" to "深夜星海",
+                    "minimal" to "极简暗幕",
+                )
+                val panelMaxHeight = (maxHeight - 84.dp).coerceAtLeast(180.dp)
                 Surface(
-                    shape = RoundedCornerShape(18.dp),
-                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.96f),
-                    border = glassCardBorder(),
+                    shape = RoundedCornerShape(20.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    shadowElevation = 12.dp,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                     modifier = Modifier
                         .align(Alignment.TopEnd)
                         .statusBarsPadding()
                         .displayCutoutPadding()
-                        .padding(top = 62.dp, end = 16.dp)
-                        .width(304.dp),
+                        .padding(top = 60.dp, end = 16.dp, bottom = 12.dp)
+                        .width(if (isWideLandscape) 432.dp else 312.dp)
+                        .heightIn(max = panelMaxHeight),
                 ) {
                     Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier
+                            .verticalScroll(rememberScrollState())
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Text("自定义沉浸背景", style = MaterialTheme.typography.titleSmall)
-                            TextButton(onClick = { imagePicker.launch("image/*") }) {
-                                Text("选本地图")
+                            Text(
+                                "自定义沉浸背景",
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            TextButton(
+                                onClick = { imagePicker.launch("image/*") },
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 2.dp),
+                            ) {
+                                Text("选本地图", fontWeight = FontWeight.Medium)
                             }
                         }
-                        listOf(
-                            listOf("follow" to "跟随主背景", "twilight" to "暮樱晚霞"),
-                            listOf("midnight" to "深夜星海", "minimal" to "极简暗幕"),
-                        ).forEach { row ->
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                row.forEach { (id, lbl) ->
-                                    FilterChip(
-                                        selected = bgMode == id,
-                                        onClick = {
-                                            bgMode = id
-                                            settings.immersiveBgMode = id
-                                        },
-                                        label = { Text(lbl, fontSize = 12.5.sp) },
-                                        modifier = Modifier.weight(1f),
-                                    )
+
+                        val presetChunkSize = if (isWideLandscape) 4 else 2
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            bgPresets.chunked(presetChunkSize).forEach { row ->
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                ) {
+                                    row.forEach { (id, lbl) ->
+                                        val selected = bgMode == id
+                                        Surface(
+                                            onClick = {
+                                                bgMode = id
+                                                settings.immersiveBgMode = id
+                                            },
+                                            shape = RoundedCornerShape(12.dp),
+                                            color = if (selected) {
+                                                MaterialTheme.colorScheme.primaryContainer
+                                            } else {
+                                                MaterialTheme.colorScheme.surface
+                                            },
+                                            border = BorderStroke(
+                                                width = if (selected) 1.4.dp else 1.dp,
+                                                color = if (selected) {
+                                                    MaterialTheme.colorScheme.primary
+                                                } else {
+                                                    MaterialTheme.colorScheme.outlineVariant
+                                                },
+                                            ),
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .height(38.dp),
+                                        ) {
+                                            Box(contentAlignment = Alignment.Center) {
+                                                Text(
+                                                    lbl,
+                                                    fontSize = 13.sp,
+                                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                                                    color = if (selected) {
+                                                        MaterialTheme.colorScheme.onPrimaryContainer
+                                                    } else {
+                                                        MaterialTheme.colorScheme.onSurface
+                                                    },
+                                                    maxLines = 1,
+                                                    softWrap = false,
+                                                )
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         }
-                        Text("遮罩暗度 $dimPct%", style = MaterialTheme.typography.labelMedium)
-                        CleanSlider(
-                            value = dimPct.toFloat(),
-                            onValueChange = {
-                                val snapped = ((it / 5f).roundToInt() * 5).coerceIn(0, 75)
-                                dimPct = snapped
-                                settings.immersiveDimPercent = snapped
-                            },
-                            valueRange = 0f..75f,
-                        )
-                        Text("背景模糊 ${blurPx}px", style = MaterialTheme.typography.labelMedium)
-                        CleanSlider(
-                            value = blurPx.toFloat(),
-                            onValueChange = {
-                                val snapped = ((it / 2f).roundToInt() * 2).coerceIn(0, 24)
-                                blurPx = snapped
-                                settings.immersiveBlurPx = snapped
-                            },
-                            valueRange = 0f..24f,
-                        )
+
+                        val dimControl: @Composable (Modifier) -> Unit = { mod ->
+                            Column(mod, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                ) {
+                                    Text("遮罩暗度", style = MaterialTheme.typography.labelMedium)
+                                    Text(
+                                        "$dimPct%",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.primary,
+                                    )
+                                }
+                                CleanSlider(
+                                    value = dimPct.toFloat(),
+                                    onValueChange = {
+                                        val snapped = ((it / 5f).roundToInt() * 5).coerceIn(0, 75)
+                                        dimPct = snapped
+                                        settings.immersiveDimPercent = snapped
+                                    },
+                                    valueRange = 0f..75f,
+                                )
+                            }
+                        }
+                        val blurControl: @Composable (Modifier) -> Unit = { mod ->
+                            Column(mod, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                ) {
+                                    Text("背景模糊", style = MaterialTheme.typography.labelMedium)
+                                    Text(
+                                        "${blurPx}px",
+                                        style = MaterialTheme.typography.labelMedium,
+                                        color = MaterialTheme.colorScheme.primary,
+                                    )
+                                }
+                                CleanSlider(
+                                    value = blurPx.toFloat(),
+                                    onValueChange = {
+                                        val snapped = ((it / 2f).roundToInt() * 2).coerceIn(0, 24)
+                                        blurPx = snapped
+                                        settings.immersiveBlurPx = snapped
+                                    },
+                                    valueRange = 0f..24f,
+                                )
+                            }
+                        }
+
+                        if (isWideLandscape) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(16.dp),
+                            ) {
+                                dimControl(Modifier.weight(1f))
+                                blurControl(Modifier.weight(1f))
+                            }
+                        } else {
+                            dimControl(Modifier.fillMaxWidth())
+                            blurControl(Modifier.fillMaxWidth())
+                        }
                     }
                 }
             }

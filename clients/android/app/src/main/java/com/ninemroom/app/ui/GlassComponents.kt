@@ -68,7 +68,7 @@ fun CleanSlider(
                 drawTick = { _, _ -> },
             )
         },
-        modifier = modifier,
+        modifier = modifier.height(32.dp),
     )
 }
 

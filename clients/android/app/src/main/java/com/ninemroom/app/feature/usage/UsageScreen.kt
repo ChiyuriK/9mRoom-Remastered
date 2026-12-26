@@ -885,17 +885,33 @@ fun UsageScreen(
                         }
                     }
                     selectedHeatDay?.let { day ->
-                        Text(
-                            if (day.studySeconds > 0L) {
-                                "${day.date}  专注 ${formatDuration(day.studySeconds)}（屏幕总计 ${formatDuration(day.totalSeconds)}）"
-                            } else if (day.totalSeconds > 0L) {
-                                "${day.date}  专注 0 分钟（屏幕总计 ${formatDuration(day.totalSeconds)}）"
-                            } else {
-                                "${day.date}  无使用记录"
-                            },
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(
+                                day.date,
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.SemiBold,
+                                color = MaterialTheme.colorScheme.primary,
+                                maxLines = 1,
+                                softWrap = false,
+                            )
+                            Text(
+                                when {
+                                    day.studySeconds > 0L ->
+                                        "专注 ${formatDurationCompact(day.studySeconds)}  总计 ${formatDurationCompact(day.totalSeconds)}"
+                                    day.totalSeconds > 0L ->
+                                        "专注 0分  总计 ${formatDurationCompact(day.totalSeconds)}"
+                                    else -> "无使用记录"
+                                },
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                softWrap = false,
+                            )
+                        }
                     }
                     val weeks = remember(heatDays) { heatDays.chunked(7) }
                     Row(
@@ -1243,5 +1259,17 @@ private fun formatDuration(seconds: Long): String {
         hours > 0L && minutes > 0L -> "${hours} 小时 ${minutes} 分"
         hours > 0L -> "${hours} 小时"
         else -> "${minutes} 分钟"
+    }
+}
+
+private fun formatDurationCompact(seconds: Long): String {
+    if (seconds <= 0L) return "0分"
+    if (seconds < 60L) return "${seconds}秒"
+    val hours = seconds / 3600L
+    val minutes = (seconds % 3600L) / 60L
+    return when {
+        hours > 0L && minutes > 0L -> "${hours}h${minutes}m"
+        hours > 0L -> "${hours}h"
+        else -> "${minutes}m"
     }
 }

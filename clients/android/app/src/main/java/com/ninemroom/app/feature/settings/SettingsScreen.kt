@@ -67,9 +67,14 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -186,6 +191,17 @@ fun SettingsScreen(
     var updateStatus by remember { mutableStateOf("") }
     var updateInfo by remember { mutableStateOf<UpdateInfo?>(null) }
     val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var permissionRefreshTick by remember { mutableIntStateOf(0) }
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                permissionRefreshTick++
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
     val clipboard = LocalClipboard.current
     val scope = rememberCoroutineScope()
     val appSettings = remember { AppSettings(context) }
@@ -366,22 +382,22 @@ fun SettingsScreen(
         }
 
         item {
-            val notifGranted = remember {
+            val notifGranted = remember(permissionRefreshTick) {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                     ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
                 } else {
                     NotificationManagerCompat.from(context).areNotificationsEnabled()
                 }
             }
-            val overlayGranted = remember {
+            val overlayGranted = remember(permissionRefreshTick) {
                 Build.VERSION.SDK_INT < Build.VERSION_CODES.M || Settings.canDrawOverlays(context)
             }
-            val usageGranted = remember { ForegroundAppReader(context).hasPermission() }
-            val mediaGranted = remember {
+            val usageGranted = remember(permissionRefreshTick) { ForegroundAppReader(context).hasPermission() }
+            val mediaGranted = remember(permissionRefreshTick) {
                 val flat = Settings.Secure.getString(context.contentResolver, "enabled_notification_listeners").orEmpty()
                 flat.contains(context.packageName)
             }
-            val batteryGranted = remember {
+            val batteryGranted = remember(permissionRefreshTick) {
                 val pm = context.getSystemService(PowerManager::class.java)
                 Build.VERSION.SDK_INT < Build.VERSION_CODES.M || pm?.isIgnoringBatteryOptimizations(context.packageName) == true
             }
@@ -402,12 +418,6 @@ fun SettingsScreen(
 
         item {
             SettingsCard("应用与分类", Icons.Outlined.Apps) {
-                SettingAction(
-                    title = "屏幕统计与同步",
-                    description = "查看应用时长与跨设备数据合并",
-                    onClick = onOpenUsageStats,
-                )
-                HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
                 SettingAction(
                     title = "管理应用分类",
                     description = "设置应用分类或隐藏特定应用",
@@ -441,11 +451,6 @@ fun SettingsScreen(
                     description = "在其他应用上方显示迷你状态条",
                     checked = overlayEnabled,
                     onCheckedChange = onOverlayChange,
-                )
-                SettingAction(
-                    title = "悬浮窗权限",
-                    description = "在系统设置中允许显示在其他应用上方",
-                    onClick = onRequestOverlay,
                 )
             }
         }
