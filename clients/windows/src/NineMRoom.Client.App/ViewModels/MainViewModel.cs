@@ -74,8 +74,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private string _myMediaText = "-";
     private string _myIdleText = "-";
     private string _lastSyncText = "未同步";
-    private string _trayText = "9mRoom";
-    private string _overlayHeader = "9mRoom  未连接";
+    private string _trayText = "9mRoom+";
+    private string _overlayHeader = "9mRoom+  未连接";
     private string _persistentNoticeText = string.Empty;
     private bool _isConnecting;
     private string _manualMode = "auto";
@@ -84,6 +84,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     private int _focusMinutes = 25;
     private int _breakMinutes = 5;
     private bool _timerCycleEnabled;
+    private bool _timerCountUp;
+    private long _timerElapsedMs;
     private string _timerPhase = "focus";
     private bool _timerRunning;
     private long _timerRemainingMs = 25 * 60_000L;
@@ -1323,8 +1325,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             return false;
         }
 
-        // 番茄钟专注阶段或 CTDP 任务链（专注 / 侦查）进行中：即使键鼠空闲或锁屏阅读纸质书也计入专注
-        if ((_timerRunning && _timerPhase == "focus") ||
+        // 番茄钟专注阶段（含正计时）或 CTDP 任务链（专注 / 侦查）进行中：即使键鼠空闲或锁屏阅读纸质书也计入专注
+        if ((_timerRunning && (_timerCountUp || _timerPhase == "focus")) ||
             Discipline.IsActiveFocus ||
             Discipline.IsActiveProbe)
         {
@@ -1489,6 +1491,17 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     {
         get
         {
+            if (_timerCountUp)
+            {
+                if (_timerElapsedMs <= 0)
+                {
+                    return 0.0;
+                }
+
+                var mod = _timerElapsedMs % 3_600_000L;
+                return (mod == 0 ? 3_600_000L : mod) / 3_600_000.0;
+            }
+
             var total = Math.Max(1L, PhaseMinutes * 60_000L);
             if (!_timerRunning && (_timerRemainingMs <= 0 || _timerRemainingMs >= total))
             {
@@ -1500,7 +1513,39 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         }
     }
 
-    public string TimerTargetText => $"{PhaseMinutes:00}:00";
+    public string TimerTargetText => _timerCountUp ? "正计时" : $"{PhaseMinutes:00}:00";
+
+    public bool TimerCountUp
+    {
+        get => _timerCountUp;
+        set
+        {
+            if (_timerCountUp == value)
+            {
+                return;
+            }
+
+            _timerRunning = false;
+            _timerCountUp = value;
+            _timerPhase = "focus";
+            _timerElapsedMs = 0;
+            _timerRemainingMs = _focusMinutes * 60_000L;
+            OnPropertyChanged();
+            OnPropertyChanged(nameof(IsCountdownMode));
+            OnPropertyChanged(nameof(IsTimerRunning));
+            OnPropertyChanged(nameof(TimerPhaseText));
+            OnPropertyChanged(nameof(TimerTargetText));
+            OnPropertyChanged(nameof(TimerButtonText));
+            OnPropertyChanged(nameof(TimerSecondaryButtonText));
+            UpdateTimer(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+            _ = _client?.SendNowAsync();
+        }
+    }
+
+    public bool IsCountdownMode => !_timerCountUp;
+
+    public string TimerSecondaryButtonText =>
+        _timerCountUp && (_timerRunning || _timerElapsedMs > 0) ? "完成" : "重置";
 
     public string RsipTheme
     {
@@ -2195,7 +2240,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     /// <summary>开始 / 暂停 / 继续共用一个按钮。</summary>
     public string TimerButtonText => _timerRunning
         ? "暂停"
-        : _timerRemainingMs > 0 && _timerRemainingMs < PhaseMinutes * 60_000L
+        : (_timerCountUp
+            ? _timerElapsedMs > 0
+            : _timerRemainingMs > 0 && _timerRemainingMs < PhaseMinutes * 60_000L)
             ? "继续"
             : "开始";
 
@@ -2443,9 +2490,11 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         }
     }
 
-    public string TimerPhaseText => _timerCycleEnabled
-        ? (_timerPhase == "break" ? "休息" : "专注")
-        : "专注";
+    public string TimerPhaseText => _timerCountUp
+        ? "正计时专注"
+        : (_timerCycleEnabled
+            ? (_timerPhase == "break" ? "休息" : "专注")
+            : "专注");
 
     public void StartTimer()
     {
@@ -2455,16 +2504,25 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         }
 
         var now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
-        var durationMs = PhaseMinutes * 60_000L;
-        if (_timerRemainingMs <= 0 || _timerRemainingMs > durationMs)
+        if (_timerCountUp)
         {
-            _timerRemainingMs = durationMs;
+            _timerStartedAt = now - _timerElapsedMs;
+        }
+        else
+        {
+            var durationMs = PhaseMinutes * 60_000L;
+            if (_timerRemainingMs <= 0 || _timerRemainingMs > durationMs)
+            {
+                _timerRemainingMs = durationMs;
+            }
+
+            _timerStartedAt = now - (durationMs - _timerRemainingMs);
         }
 
-        _timerStartedAt = now - (durationMs - _timerRemainingMs);
         _timerRunning = true;
         OnPropertyChanged(nameof(IsTimerRunning));
-            OnPropertyChanged(nameof(TimerButtonText));
+        OnPropertyChanged(nameof(TimerButtonText));
+        OnPropertyChanged(nameof(TimerSecondaryButtonText));
         if (_timer is not null)
         {
             _timer.Interval = TimeSpan.FromSeconds(1);
@@ -2482,10 +2540,19 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         }
 
         var now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
-        _timerRemainingMs = Math.Max(0, _timerStartedAt + PhaseMinutes * 60_000L - now);
+        if (_timerCountUp)
+        {
+            _timerElapsedMs = Math.Max(0, now - _timerStartedAt);
+        }
+        else
+        {
+            _timerRemainingMs = Math.Max(0, _timerStartedAt + PhaseMinutes * 60_000L - now);
+        }
+
         _timerRunning = false;
         OnPropertyChanged(nameof(IsTimerRunning));
-            OnPropertyChanged(nameof(TimerButtonText));
+        OnPropertyChanged(nameof(TimerButtonText));
+        OnPropertyChanged(nameof(TimerSecondaryButtonText));
         if (_timer is not null)
         {
             _timer.Interval = TimeSpan.FromSeconds(2);
@@ -2495,11 +2562,43 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         _ = _client?.SendNowAsync();
     }
 
+    public void SecondaryTimerAction()
+    {
+        if (_timerCountUp && (_timerRunning || _timerElapsedMs > 0))
+        {
+            var now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+            var totalMs = _timerRunning ? Math.Max(0, now - _timerStartedAt) : _timerElapsedMs;
+            var totalSec = totalMs / 1000L;
+            _timerRunning = false;
+            _timerElapsedMs = 0;
+            if (_timer is not null)
+            {
+                _timer.Interval = TimeSpan.FromSeconds(2);
+            }
+
+            OnPropertyChanged(nameof(IsTimerRunning));
+            OnPropertyChanged(nameof(TimerButtonText));
+            OnPropertyChanged(nameof(TimerSecondaryButtonText));
+            if (totalSec >= 5)
+            {
+                NotifyToast("正计时已完成", $"本轮累计专注 {FormatDuration(totalSec)}，已计入今日专注。", ToastKind.Success, 5000);
+            }
+
+            UpdateTimer(now);
+            _ = _client?.SendNowAsync();
+            return;
+        }
+
+        ResetTimer();
+    }
+
     public void ResetTimer()
     {
         _timerRunning = false;
+        _timerElapsedMs = 0;
         OnPropertyChanged(nameof(IsTimerRunning));
-            OnPropertyChanged(nameof(TimerButtonText));
+        OnPropertyChanged(nameof(TimerButtonText));
+        OnPropertyChanged(nameof(TimerSecondaryButtonText));
         _timerPhase = "focus";
         OnPropertyChanged(nameof(TimerPhaseText));
         _timerRemainingMs = _focusMinutes * 60_000L;
@@ -3395,6 +3494,26 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
     private void UpdateTimer(long nowMs)
     {
+        if (_timerCountUp)
+        {
+            if (_timerRunning)
+            {
+                _timerElapsedMs = Math.Max(0, nowMs - _timerStartedAt);
+                TimerText = FormatElapsed(_timerElapsedMs);
+            }
+            else if (_timerElapsedMs > 0)
+            {
+                TimerText = FormatElapsed(_timerElapsedMs);
+            }
+            else
+            {
+                TimerText = "00:00";
+            }
+
+            NotifyMiniTimerChanged();
+            return;
+        }
+
         if (_timerRunning)
         {
             var remaining = _timerStartedAt + PhaseMinutes * 60_000L - nowMs;
@@ -3464,6 +3583,15 @@ public sealed class MainViewModel : ObservableObject, IDisposable
     {
         var totalSeconds = Math.Max(0, (int)Math.Ceiling(milliseconds / 1000.0));
         return $"{totalSeconds / 60:00}:{totalSeconds % 60:00}";
+    }
+
+    private static string FormatElapsed(long milliseconds)
+    {
+        var totalSeconds = Math.Max(0, (int)(milliseconds / 1000L));
+        var hours = totalSeconds / 3600;
+        var minutes = (totalSeconds % 3600) / 60;
+        var seconds = totalSeconds % 60;
+        return hours > 0 ? $"{hours}:{minutes:00}:{seconds:00}" : $"{minutes:00}:{seconds:00}";
     }
 
     public void SetManualMode(string mode)
@@ -5005,7 +5133,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         else
         {
             var timer = _timerRunning
-                ? new FocusTimer("countdown", _timerStartedAt, PhaseMinutes)
+                ? (_timerCountUp
+                    ? new FocusTimer("countup", _timerStartedAt, 0)
+                    : new FocusTimer("countdown", _timerStartedAt, PhaseMinutes))
                 : null;
             var todo = ActiveTodoText;
             var sharedWindowTitle = SharedWindowTitle(appRule, match.Id);
@@ -5042,19 +5172,19 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                 : idle >= TimeSpan.FromMinutes(5) ? "离开" : "在线";
 
         TrayText = _paused
-            ? "9mRoom  已暂停上报"
+            ? "9mRoom+  已暂停上报"
             : _client is { IsConnected: true } connected
-                ? $"9mRoom  {RoomDisplayName}  {connected.OnlineCount} 人在线  {modeText}"
+                ? $"9mRoom+  {RoomDisplayName}  {connected.OnlineCount} 人在线  {modeText}"
                 : _isServerConnected
-                    ? "9mRoom  已连接服务器，未进入房间"
-                    : "9mRoom  未连接";
+                    ? "9mRoom+  已连接服务器，未进入房间"
+                    : "9mRoom+  未连接";
 
         var prefix = _paused ? "已暂停  " : string.Empty;
         OverlayHeader = _client is { IsConnected: true } online
             ? $"{prefix}{RoomDisplayName}  {online.OnlineCount} 人在线  {modeText}"
             : _isServerConnected
-                ? $"{prefix}9mRoom  未进入房间"
-                : $"{prefix}9mRoom  未连接";
+                ? $"{prefix}9mRoom+  未进入房间"
+                : $"{prefix}9mRoom+  未连接";
 
         if (_client is not null)
         {
@@ -5219,7 +5349,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         if (mode != "invisible")
         {
             var timer = _timerRunning
-                ? new FocusTimer("countdown", _timerStartedAt, PhaseMinutes)
+                ? (_timerCountUp
+                    ? new FocusTimer("countup", _timerStartedAt, 0)
+                    : new FocusTimer("countdown", _timerStartedAt, PhaseMinutes))
                 : null;
             var todo = ActiveTodoText;
 

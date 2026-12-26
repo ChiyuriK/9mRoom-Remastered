@@ -386,7 +386,10 @@ private fun ImmersiveFocusDialog(
     }
 
     DisposableEffect(Unit) {
+        val controller = (context.applicationContext as? NineRoomApplication)?.roomController
+        controller?.setImmersiveOverlayHidden(true)
         onDispose {
+            controller?.setImmersiveOverlayHidden(false)
             activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
         }
     }

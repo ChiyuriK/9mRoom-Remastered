@@ -33,6 +33,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
 private class MaxHeightScrollView(
@@ -114,7 +115,9 @@ class PresenceService : Service() {
         if (collectJob != null) return
         val controller = (application as NineRoomApplication).roomController
         collectJob = scope.launch {
-            controller.state.collectLatest { state ->
+            combine(controller.state, controller.immersiveOverlayHidden) { state, hidden ->
+                state to hidden
+            }.collectLatest { (state, hidden) ->
                 if (state.status == ConnectionStatus.Connected) {
                     waitForConnection = false
                 }
@@ -128,7 +131,7 @@ class PresenceService : Service() {
 
                 NotificationCenter.updatePresence(this@PresenceService, state)
                 setWakeLock(state.keepOnline)
-                updateOverlay(state)
+                updateOverlay(state, hidden)
             }
         }
     }
@@ -162,10 +165,11 @@ class PresenceService : Service() {
         }
     }
 
-    private fun updateOverlay(state: RoomUiState) {
+    private fun updateOverlay(state: RoomUiState, hiddenByImmersive: Boolean = false) {
         lastState = state
         val canOverlay = Settings.canDrawOverlays(this)
-        if (!state.overlayEnabled ||
+        if (hiddenByImmersive ||
+            !state.overlayEnabled ||
             !canOverlay ||
             state.status != ConnectionStatus.Connected
         ) {
@@ -243,7 +247,7 @@ class PresenceService : Service() {
     private fun renderChip(state: RoomUiState) {
         val view = overlayView ?: return
         val params = overlayParams ?: return
-        view.text = "${state.roomName.ifBlank { "9mRoom" }}  ${state.onlineCount} 人"
+        view.text = "${state.roomName.ifBlank { "9mRoom+" }}  ${state.onlineCount} 人"
         view.alpha = state.overlayOpacity
         if (appliedSize != state.overlaySize) {
             appliedSize = state.overlaySize

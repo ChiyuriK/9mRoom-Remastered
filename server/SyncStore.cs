@@ -57,7 +57,10 @@ public sealed record HeatmapDayEntry(
     long FocusSeconds,
     long StudySeconds,
     long TotalScreenSeconds,
-    int Level);
+    int Level)
+{
+    public long TotalSeconds => TotalScreenSeconds;
+}
 
 public sealed class SyncStore
 {
@@ -78,8 +81,10 @@ public sealed class SyncStore
     {
         "study",
         "coding",
-        "dev",
+        "writing",
         "reading",
+        "meeting",
+        "dev",
         "work",
         "productivity"
     };

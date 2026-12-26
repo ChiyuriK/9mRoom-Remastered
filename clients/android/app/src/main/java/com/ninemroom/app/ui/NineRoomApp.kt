@@ -391,7 +391,7 @@ fun NineRoomApp(
                                                 R.drawable.icon_preview_standard
                                             },
                                         ),
-                                        contentDescription = "9mRoom",
+                                        contentDescription = "9mRoom+",
                                         modifier = Modifier
                                             .size(26.dp)
                                             .clip(RoundedCornerShape(7.dp)),
@@ -399,7 +399,7 @@ fun NineRoomApp(
                                     Spacer(Modifier.width(8.dp))
                                     Column {
                                         Text(
-                                            "9mRoom",
+                                            "9mRoom+",
                                             fontWeight = FontWeight.SemiBold,
                                             fontSize = 16.sp,
                                             lineHeight = 18.sp,

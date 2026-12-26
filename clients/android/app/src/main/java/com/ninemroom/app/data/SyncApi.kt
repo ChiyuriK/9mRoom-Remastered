@@ -265,11 +265,18 @@ class SyncApi(
             buildList {
                 for (i in 0 until arr.length()) {
                     val obj = arr.optJSONObject(i) ?: continue
+                    val totalSec = obj.optLong("totalSeconds", 0L).let {
+                        if (it > 0L) it else obj.optLong("totalScreenSeconds", 0L)
+                    }
+                    val studySec = maxOf(
+                        obj.optLong("focusSeconds", 0L),
+                        obj.optLong("studySeconds", 0L),
+                    )
                     add(
                         HeatmapDayEntry(
                             date = obj.optString("date"),
-                            totalSeconds = obj.optLong("totalSeconds", 0L),
-                            studySeconds = obj.optLong("studySeconds", 0L),
+                            totalSeconds = totalSec,
+                            studySeconds = studySec,
                             level = obj.optInt("level", 0),
                         ),
                     )

@@ -83,7 +83,7 @@ fun ConnectScreen(
                         R.drawable.icon_preview_standard
                     },
                 ),
-                contentDescription = "9mRoom",
+                contentDescription = "9mRoom+",
                 modifier = Modifier
                     .size(72.dp)
                     .clip(RoundedCornerShape(18.dp)),
@@ -91,7 +91,7 @@ fun ConnectScreen(
             Spacer(Modifier.height(14.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    "9mRoom",
+                    "9mRoom+",
                     style = MaterialTheme.typography.displaySmall,
                     color = MaterialTheme.colorScheme.primary,
                 )

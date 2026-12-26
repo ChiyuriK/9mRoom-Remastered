@@ -90,7 +90,7 @@ object NotificationCenter {
 
     fun presence(context: Context, state: RoomUiState): Notification {
         val mode = state.self?.modeLabel ?: modeLabel(state.selfMode)
-        val title = state.roomName.ifBlank { "9mRoom" }
+        val title = state.roomName.ifBlank { "9mRoom+" }
         val text = "${state.onlineCount} 人在线 · $mode"
         val openIntent = PendingIntent.getActivity(
             context,
@@ -135,7 +135,7 @@ object NotificationCenter {
         )
         val notification = NotificationCompat.Builder(context, CHANNEL_ROOM_EVENTS)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle("9mRoom")
+            .setContentTitle("9mRoom+")
             .setContentText(text)
             .setContentIntent(openIntent)
             .setAutoCancel(true)
@@ -199,7 +199,7 @@ object NotificationCenter {
         val text = "${fromName.ifBlank { "有人" }} 戳了你一下！"
         val notification = NotificationCompat.Builder(context, CHANNEL_POKES)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle("9mRoom")
+            .setContentTitle("9mRoom+")
             .setContentText(text)
             .setStyle(NotificationCompat.BigTextStyle().bigText(text))
             .setContentIntent(openIntent)

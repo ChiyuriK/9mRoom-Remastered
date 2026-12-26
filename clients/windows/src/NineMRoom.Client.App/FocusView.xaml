@@ -21,8 +21,19 @@
         <ColumnDefinition Width="0.95*" MinWidth="340" />
       </Grid.ColumnDefinitions>
 
-      <!-- 左栏：320×320 60 精细刻度大表盘（点击进全屏沉浸） + 胶囊控制条 -->
+      <!-- 左栏：模式切换 + 320×320 60 精细刻度大表盘（点击进全屏沉浸） + 胶囊控制条 -->
       <StackPanel Grid.Column="0" HorizontalAlignment="Center" VerticalAlignment="Center">
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,14">
+          <controls:M3SegmentedButton Content="倒计时" GroupName="FocusTimerMode" Position="First"
+                                      IsEnabled="{Binding IsTimerRunning, Converter={StaticResource Not}}"
+                                      IsChecked="{Binding IsCountdownMode, Mode=OneWay}"
+                                      Checked="TimerModeCountdown_Checked" />
+          <controls:M3SegmentedButton Content="正计时" GroupName="FocusTimerMode" Position="Last"
+                                      IsEnabled="{Binding IsTimerRunning, Converter={StaticResource Not}}"
+                                      IsChecked="{Binding TimerCountUp, Mode=OneWay}"
+                                      Checked="TimerModeCountUp_Checked" />
+        </StackPanel>
+
         <!-- Style="{x:Null}" 防止 MaterialDesign 默认 Button 高度裁扁表盘；刻度与进度弧直接挂在可视树上确保始终渲染 -->
         <Button x:Name="DialButton" Style="{x:Null}" Width="320" Height="320"
                 Click="EnterImmersive_Click" Cursor="Hand"
@@ -103,10 +114,10 @@
               </Style>
             </controls:M3Button.Style>
           </controls:M3Button>
-          <controls:M3Button Style="{StaticResource M3OutlinedButton}" Content="重置"
+          <controls:M3Button Style="{StaticResource M3OutlinedButton}" Content="{Binding TimerSecondaryButtonText}"
                              MinWidth="84" Height="44" FontSize="15"
                              controls:M3Button.CornerRadius="22"
-                             AutomationProperties.Name="重置计时"
+                             AutomationProperties.Name="{Binding TimerSecondaryButtonText}"
                              Margin="12,0,0,0"
                              Click="TimerReset_Click" />
           <controls:M3Button Style="{StaticResource M3OutlinedButton}"
@@ -120,10 +131,11 @@
           </controls:M3Button>
         </StackPanel>
 
-        <!-- 紧凑时长与自动循环条（不裁切） -->
+        <!-- 紧凑时长与自动循环条（仅倒计时模式显示） -->
         <Border Margin="0,22,0,0" Padding="16,8" CornerRadius="16"
                 Background="{DynamicResource BrushCanvasGlass}"
-                BorderBrush="{DynamicResource BrushOutlineVariant}" BorderThickness="1">
+                BorderBrush="{DynamicResource BrushOutlineVariant}" BorderThickness="1"
+                Visibility="{Binding IsCountdownMode, Converter={StaticResource BoolToVisibility}}">
           <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
             <TextBlock Text="专注" FontSize="14" Foreground="{DynamicResource BrushOnSurfaceVariant}" VerticalAlignment="Center" />
             <TextBox Text="{Binding FocusMinutes, UpdateSourceTrigger=LostFocus}"

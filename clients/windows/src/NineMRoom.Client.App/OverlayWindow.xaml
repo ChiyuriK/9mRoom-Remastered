@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:local="clr-namespace:NineMRoom.Client.App"
         xmlns:sys="clr-namespace:System;assembly=System.Runtime"
-        Title="9mRoom HUD"
+        Title="9mRoom+ HUD"
         WindowStyle="None"
         AllowsTransparency="True"
         Background="Transparent"

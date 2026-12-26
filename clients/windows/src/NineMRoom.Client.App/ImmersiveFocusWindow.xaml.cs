@@ -255,5 +255,5 @@ public partial class ImmersiveFocusWindow : Window
 
     private void ToggleTimer_Click(object sender, RoutedEventArgs e) => _viewModel.ToggleTimer();
 
-    private void ResetTimer_Click(object sender, RoutedEventArgs e) => _viewModel.ResetTimer();
+    private void ResetTimer_Click(object sender, RoutedEventArgs e) => _viewModel.SecondaryTimerAction();
 }

@@ -191,6 +191,12 @@ class RoomController(
     private var disciplineLoopJob: Job? = null
     private val _todayFocusSeconds = MutableStateFlow(0L)
     val todayFocusSeconds: StateFlow<Long> = _todayFocusSeconds.asStateFlow()
+    private val _immersiveOverlayHidden = MutableStateFlow(false)
+    val immersiveOverlayHidden: StateFlow<Boolean> = _immersiveOverlayHidden.asStateFlow()
+
+    fun setImmersiveOverlayHidden(hidden: Boolean) {
+        _immersiveOverlayHidden.value = hidden
+    }
     private val focusCacheLock = Any()
     private var cachedStudyIntervals: List<Pair<Long, Long>> = emptyList()
     private var cachedStudyIntervalsAtMs: Long = 0L

@@ -145,7 +145,17 @@ public partial class FocusView : UserControl
 
     private void TimerToggle_Click(object sender, RoutedEventArgs e) => ViewModel?.ToggleTimer();
 
-    private void TimerReset_Click(object sender, RoutedEventArgs e) => ViewModel?.ResetTimer();
+    private void TimerReset_Click(object sender, RoutedEventArgs e) => ViewModel?.SecondaryTimerAction();
+
+    private void TimerModeCountdown_Checked(object sender, RoutedEventArgs e)
+    {
+        if (ViewModel is not null) ViewModel.TimerCountUp = false;
+    }
+
+    private void TimerModeCountUp_Checked(object sender, RoutedEventArgs e)
+    {
+        if (ViewModel is not null) ViewModel.TimerCountUp = true;
+    }
 
     private void EnterImmersive_Click(object sender, RoutedEventArgs e)
     {

@@ -5,7 +5,7 @@
         xmlns:controls="clr-namespace:NineMRoom.Client.App.Controls"
         xmlns:materialDesign="http://materialdesigninxaml.net/winfx/xaml/themes"
         xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
-        Title="9mRoom"
+        Title="9mRoom+"
         Width="{StaticResource SizeWindowWidth}"
         Height="{StaticResource SizeWindowHeight}"
         MinWidth="{StaticResource SizeWindowMinWidth}"
@@ -90,7 +90,7 @@
           <Image Source="{Binding AppIconImage}" Height="26" Width="26"
                  Stretch="Uniform" RenderOptions.BitmapScalingMode="HighQuality"
                  Margin="0,0,10,0" />
-          <TextBlock Text="9mRoom" FontSize="15" FontWeight="SemiBold"
+          <TextBlock Text="9mRoom+" FontSize="15" FontWeight="SemiBold"
                      Foreground="{DynamicResource BrushOnSurface}" VerticalAlignment="Center" />
           <Border CornerRadius="999" Padding="7,2" Margin="8,0,0,0" VerticalAlignment="Center"
                   Background="{DynamicResource BrushPrimaryContainer}">

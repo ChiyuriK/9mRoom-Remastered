@@ -248,10 +248,17 @@ public sealed class SyncClient
             var lvl = item.TryGetProperty("level", out var lvlEl) && lvlEl.ValueKind == JsonValueKind.Number && lvlEl.TryGetInt32(out var l)
                 ? l
                 : 0;
+            var totalSec = Long(item, "totalSeconds");
+            if (totalSec <= 0)
+            {
+                totalSec = Long(item, "totalScreenSeconds");
+            }
+
+            var focusSec = Math.Max(Long(item, "focusSeconds"), Long(item, "studySeconds"));
             result.Add(new HeatmapDayEntry(
                 Str(item, "date"),
-                Long(item, "totalSeconds"),
-                Long(item, "studySeconds"),
+                totalSec,
+                focusSec,
                 lvl));
         }
 
