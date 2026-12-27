@@ -82,7 +82,7 @@ app.MapGet("/debug", () => Results.File(debugIndex, "text/html; charset=utf-8"))
 
 app.MapRoomEndpoints(database, registry, friendRoomLimiter, serverVersion, friendRoomInactiveDays);
 app.MapSyncEndpoints(syncStore, registry);
-app.MapAdminEndpoints(database, registry);
+app.MapAdminEndpoints(database, syncStore, registry, friendRoomInactiveDays, friendRoomIpLimit, friendRoomMaxTotal);
 
 app.Map("/v1/ws", async context =>
 {

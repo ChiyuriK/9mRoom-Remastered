@@ -23,6 +23,10 @@ public static class AdminPage
         th{color:#9b9ba4;font-weight:400;font-size:12px}
         .tag{display:inline-block;background:#292934;border-radius:6px;padding:2px 7px;font-size:12px;color:#c9c9d2}
         .error{color:#ff8b8b;margin:0 0 12px}
+        .notice{color:#7ee2a8;margin:0 0 12px}
+        .card-head{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+        .card-head h2{margin:0}
+        .meta-bar{display:flex;gap:16px;flex-wrap:wrap;color:#9b9ba4;font-size:12.5px;margin:-4px 0 18px}
         .actions{display:flex;gap:8px;align-items:center}
         .admin-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
         .admin-actions input{margin:0;width:150px}
@@ -63,12 +67,17 @@ public static class AdminPage
         IReadOnlyList<AdminRecord> admins,
         int totalOnlineMembers,
         long dbSizeBytes,
-        string? error = null) => $"""
+        int syncSpaceCount,
+        int friendRoomInactiveDays,
+        int friendRoomIpLimit,
+        int friendRoomMaxTotal,
+        string? error = null,
+        string? notice = null) => $"""
         <!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
         <meta name="viewport" content="width=device-width,initial-scale=1">
-        <title>9mRoom 房间管理</title><style>{Style}</style></head><body>
+        <title>9mRoom+ 房间管理</title><style>{Style}</style></head><body>
         <main>
-        <div class="actions" style="justify-content:space-between;margin-bottom:24px">
+        <div class="actions" style="justify-content:space-between;margin-bottom:20px">
           <div><h1>房间管理</h1><p class="muted" style="margin:0">管理员：{WebUtility.HtmlEncode(admin.Username)}（{(admin.IsSuper ? "超级管理员" : "普通管理员")}）</p></div>
           <form method="post" action="/admin/logout"><button class="ghost" type="submit">退出登录</button></form>
         </div>
@@ -76,9 +85,16 @@ public static class AdminPage
           <div class="stat"><div class="k">总房间数</div><div class="v">{rooms.Count}</div></div>
           <div class="stat"><div class="k">好友自建房</div><div class="v">{rooms.Count(r => r.Kind == "user")}</div></div>
           <div class="stat"><div class="k">当前在线成员</div><div class="v">{totalOnlineMembers}</div></div>
+          <div class="stat"><div class="k">同步空间</div><div class="v">{syncSpaceCount}</div></div>
           <div class="stat"><div class="k">数据库占用</div><div class="v">{FormatBytes(dbSizeBytes)}</div></div>
         </div>
+        <div class="meta-bar">
+          <span>好友房回收策略：闲置 {friendRoomInactiveDays} 天</span>
+          <span>单 IP 每日建房上限：{friendRoomIpLimit} 个</span>
+          <span>全服好友房上限：{friendRoomMaxTotal} 个</span>
+        </div>
         {(string.IsNullOrEmpty(error) ? string.Empty : $"<p class=\"error\">{WebUtility.HtmlEncode(error)}</p>")}
+        {(string.IsNullOrEmpty(notice) ? string.Empty : $"<p class=\"notice\">{WebUtility.HtmlEncode(notice)}</p>")}
         <div class="card"><h2>新建房间</h2>
           <form method="post" action="/admin/rooms/create">
             <div class="row">
@@ -88,7 +104,13 @@ public static class AdminPage
             </div>
           </form>
         </div>
-        <div class="card"><h2>房间列表</h2>
+        <div class="card">
+        <div class="card-head">
+          <h2>房间列表</h2>
+          <form method="post" action="/admin/rooms/prune-inactive" onsubmit="return confirm('确认立即清理超过 {friendRoomInactiveDays} 天无活跃的好友自建房？');">
+            <button class="ghost" type="submit">一键清理闲置好友房</button>
+          </form>
+        </div>
         <table><thead><tr><th>房间码</th><th>名称</th><th>类型</th><th>在线</th><th>最近活跃</th><th>操作</th></tr></thead><tbody>
         {string.Join(Environment.NewLine, rooms.Select(room => $"""
           <tr>

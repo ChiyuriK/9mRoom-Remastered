@@ -760,6 +760,14 @@ fun NineRoomApp(
                                 openBackgroundSettings(context)
                             },
                             onDisconnect = roomViewModel::disconnect,
+                            onSwitchRoom = { targetRoom ->
+                                roomViewModel.connect(
+                                    state.serverUrl,
+                                    targetRoom,
+                                    state.displayName.ifBlank { "学习者" },
+                                )
+                            },
+                            onParseInvite = roomViewModel::parseInviteOrJoinText,
                             hasFriendRooms = state.hasFriendRooms,
                             studyAppReminderEnabled = state.studyAppReminderEnabled,
                             onStudyAppReminderChange = roomViewModel::setStudyAppReminderEnabled,

@@ -222,7 +222,9 @@ public partial class SettingsView : UserControl
         if (!string.IsNullOrWhiteSpace(code))
         {
             FriendRoomNameBox.Text = string.Empty;
-            try { System.Windows.Clipboard.SetText(code); } catch { }
+            var invite = ViewModel.BuildInviteText();
+            try { System.Windows.Clipboard.SetText(string.IsNullOrWhiteSpace(invite) ? code : invite); } catch { }
+            ViewModel.ShowNoticeText($"已创建好友房间 {code}，邀请文案已复制到剪贴板");
         }
     }
 

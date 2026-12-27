@@ -649,5 +649,13 @@ public sealed class SyncStore
         return text.Length <= maxLength ? text : text[..maxLength];
     }
 
+    public int CountSpaces()
+    {
+        using var connection = Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "SELECT COUNT(*) FROM sync_spaces";
+        return Convert.ToInt32(command.ExecuteScalar() ?? 0);
+    }
+
     private static string Now() => DateTimeOffset.UtcNow.ToString("O");
 }

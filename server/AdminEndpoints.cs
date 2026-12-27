@@ -7,7 +7,11 @@ public static class AdminEndpoints
     public static void MapAdminEndpoints(
         this WebApplication app,
         ServerDatabase database,
-        RoomRegistry registry)
+        SyncStore syncStore,
+        RoomRegistry registry,
+        int friendRoomInactiveDays,
+        int friendRoomIpLimit,
+        int friendRoomMaxTotal)
     {
         AdminRecord? CurrentAdmin(HttpContext context) =>
             database.SessionAdmin(context.Request.Cookies[AdminCookie]);
@@ -30,7 +34,12 @@ public static class AdminEndpoints
                     database.ListAdmins(),
                     registry.OnlineMemberCount,
                     database.GetDatabaseSizeBytes(),
-                    context.Request.Query["error"]),
+                    syncStore.CountSpaces(),
+                    friendRoomInactiveDays,
+                    friendRoomIpLimit,
+                    friendRoomMaxTotal,
+                    context.Request.Query["error"],
+                    context.Request.Query["notice"]),
                 "text/html; charset=utf-8");
         });
 
@@ -132,6 +141,25 @@ public static class AdminEndpoints
             }
 
             return Results.Redirect("/admin");
+        });
+
+        app.MapPost("/admin/rooms/prune-inactive", async (HttpContext context) =>
+        {
+            if (CurrentAdmin(context) is null)
+            {
+                return Results.Redirect("/admin");
+            }
+
+            var pruned = database.PruneInactiveUserRooms(friendRoomInactiveDays);
+            foreach (var code in pruned)
+            {
+                await registry.DropRoomAsync(code);
+            }
+
+            var msg = pruned.Count > 0
+                ? $"已清理 {pruned.Count} 个超过 {friendRoomInactiveDays} 天无活跃的好友自建房"
+                : $"当前没有超过 {friendRoomInactiveDays} 天无活跃的好友自建房";
+            return Results.Redirect("/admin?notice=" + Uri.EscapeDataString(msg));
         });
 
         app.MapPost("/admin/admins/create", async (HttpContext context) =>

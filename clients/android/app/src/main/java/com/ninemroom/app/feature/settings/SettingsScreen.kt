@@ -178,6 +178,8 @@ fun SettingsScreen(
     onRequestBatteryOptimization: () -> Unit,
     onOpenBackgroundSettings: () -> Unit,
     onDisconnect: () -> Unit,
+    onSwitchRoom: (String) -> Unit = {},
+    onParseInvite: (String) -> Pair<String?, String?> = { null to null },
     hasFriendRooms: Boolean = false,
     studyAppReminderEnabled: Boolean = true,
     onStudyAppReminderChange: (Boolean) -> Unit = {},
@@ -190,7 +192,11 @@ fun SettingsScreen(
     var showMediaPicker by remember { mutableStateOf(false) }
     var showThemeDialog by remember { mutableStateOf(false) }
     var showLicenses by remember { mutableStateOf(false) }
+    var showSwitchRoomDialog by remember { mutableStateOf(false) }
+    var showPairingDialog by remember { mutableStateOf(false) }
+    var switchRoomInput by rememberSaveable { mutableStateOf("") }
     var friendRoomName by rememberSaveable { mutableStateOf("") }
+    var creatingFriendRoom by remember { mutableStateOf(false) }
     var pairingInput by rememberSaveable { mutableStateOf("") }
     var quickStatusMessage by remember { mutableStateOf("") }
     var pairingQrCode by remember { mutableStateOf<String?>(null) }
@@ -249,16 +255,31 @@ fun SettingsScreen(
         item {
             SettingsCard("当前连接", Icons.Outlined.Wifi) {
                 SettingAction(title = "服务器", description = serverUrl.ifBlank { "未设置" })
-                SettingAction(title = "房间", description = roomName.ifBlank { "未进入房间" })
-                SettingAction(title = "昵称", description = displayName.ifBlank { "未设置" })
+                SettingAction(
+                    title = "房间",
+                    description = if (roomName.isBlank()) "未进入房间" else "$roomName（$displayName）",
+                )
                 if (connection != ConnectionStatus.Idle) {
                     Row(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.padding(top = 6.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 6.dp),
                     ) {
+                        FilledTonalButton(
+                            onClick = {
+                                switchRoomInput = ""
+                                friendRoomName = ""
+                                showSwitchRoomDialog = true
+                            },
+                            modifier = Modifier.weight(1f),
+                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                        ) {
+                            Text("切换房间", maxLines = 1)
+                        }
                         val inviteText = onBuildInviteText()
                         if (inviteText.isNotBlank()) {
-                            FilledTonalButton(
+                            OutlinedButton(
                                 onClick = {
                                     scope.launch {
                                         clipboard.setClipEntry(
@@ -267,94 +288,32 @@ fun SettingsScreen(
                                         quickStatusMessage = "邀请文案已复制，可直接发给好友"
                                     }
                                 },
+                                modifier = Modifier.weight(1f),
+                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
                             ) {
-                                Text("复制邀请")
+                                Text("复制邀请", maxLines = 1)
                             }
                         }
-                        OutlinedButton(onClick = onDisconnect) {
-                            Text("断开连接")
+                        OutlinedButton(
+                            onClick = onDisconnect,
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                        ) {
+                            Text("断开", maxLines = 1)
                         }
                     }
                 }
-                if (hasFriendRooms) {
-                    HorizontalDivider(modifier = Modifier.padding(vertical = 10.dp))
-                    Text("一键创建好友自习室", style = MaterialTheme.typography.bodyLarge)
-                    Text(
-                        "生成 6 位私密房间码",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    OutlinedTextField(
-                        value = friendRoomName,
-                        onValueChange = { friendRoomName = it },
-                        label = { Text("房间名（选填）") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
-                    )
-                    FilledTonalButton(
-                        onClick = {
-                            scope.launch {
-                                val res = onCreateFriendRoom(friendRoomName)
-                                res.onSuccess { code ->
-                                    friendRoomName = ""
-                                    clipboard.setClipEntry(
-                                        ClipEntry(ClipData.newPlainText("friend_room_code", code)),
-                                    )
-                                    quickStatusMessage = "已创建好友房间 $code（已复制）"
-                                }.onFailure { err ->
-                                    quickStatusMessage = err.message ?: "创建失败"
-                                }
-                            }
-                        },
-                        modifier = Modifier.padding(top = 6.dp),
-                    ) { Text("创建并加入") }
-                }
-                HorizontalDivider(modifier = Modifier.padding(vertical = 10.dp))
-                Text("60 秒跨端配对（支持二维码）", style = MaterialTheme.typography.bodyLarge)
-                OutlinedTextField(
-                    value = pairingInput,
-                    onValueChange = { pairingInput = it },
-                    label = { Text("粘贴配对码或好友邀请文案") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
+                HorizontalDivider(modifier = Modifier.padding(top = 10.dp, bottom = 2.dp))
+                SettingAction(
+                    title = "跨端配对与导入",
+                    description = "生成 60 秒配对二维码，或粘贴配对码 / 邀请文案",
+                    onClick = { showPairingDialog = true },
                 )
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.padding(top = 6.dp),
-                ) {
-                    OutlinedButton(
-                        onClick = {
-                            val code = onGeneratePairingCode()
-                            if (code.isNotBlank()) {
-                                pairingInput = code
-                                pairingQrCode = code
-                                scope.launch {
-                                    clipboard.setClipEntry(
-                                        ClipEntry(ClipData.newPlainText("pairing_code", code)),
-                                    )
-                                    quickStatusMessage = "60 秒配对码已复制，可用另一台设备扫码"
-                                }
-                            }
-                        },
-                    ) { Text("生成二维码") }
-                    Button(
-                        enabled = pairingInput.isNotBlank(),
-                        onClick = {
-                            onImportPairingCode(pairingInput).onSuccess { msg ->
-                                pairingInput = ""
-                                quickStatusMessage = msg
-                            }.onFailure { err ->
-                                quickStatusMessage = err.message ?: "导入失败"
-                            }
-                        },
-                    ) { Text("导入") }
-                }
                 if (quickStatusMessage.isNotBlank()) {
                     Text(
                         quickStatusMessage,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(top = 6.dp),
+                        modifier = Modifier.padding(top = 4.dp),
                     )
                 }
             }
@@ -692,6 +651,141 @@ fun SettingsScreen(
                 showThemeDialog = false
             },
             onDismiss = { showThemeDialog = false },
+        )
+    }
+
+    if (showSwitchRoomDialog) {
+        AlertDialog(
+            onDismissRequest = { if (!creatingFriendRoom) showSwitchRoomDialog = false },
+            title = { Text("切换或新建房间") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    OutlinedTextField(
+                        value = switchRoomInput,
+                        onValueChange = { switchRoomInput = it.lowercase() },
+                        label = { Text("房间码") },
+                        placeholder = { Text("输入目标房间码") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(
+                            onClick = {
+                                scope.launch {
+                                    val clip = clipboard.getClipEntry()?.clipData
+                                        ?.takeIf { it.itemCount > 0 }
+                                        ?.getItemAt(0)?.text?.toString().orEmpty().trim()
+                                    val (_, parsedRoom) = onParseInvite(clip)
+                                    switchRoomInput = (parsedRoom ?: clip.takeIf { it.length <= 32 }.orEmpty()).lowercase()
+                                }
+                            },
+                        ) { Text("粘贴邀请") }
+                        Button(
+                            enabled = switchRoomInput.isNotBlank() && !creatingFriendRoom,
+                            onClick = {
+                                val target = switchRoomInput.trim().lowercase()
+                                showSwitchRoomDialog = false
+                                onSwitchRoom(target)
+                                quickStatusMessage = "正在切换到房间 $target"
+                            },
+                        ) { Text("进入房间") }
+                    }
+                    if (hasFriendRooms) {
+                        HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+                        Text("新建好友自习室", style = MaterialTheme.typography.titleSmall)
+                        OutlinedTextField(
+                            value = friendRoomName,
+                            onValueChange = { if (it.length <= 40) friendRoomName = it },
+                            label = { Text("房间名（选填）") },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        FilledTonalButton(
+                            enabled = !creatingFriendRoom,
+                            onClick = {
+                                scope.launch {
+                                    creatingFriendRoom = true
+                                    val res = onCreateFriendRoom(friendRoomName)
+                                    creatingFriendRoom = false
+                                    res.onSuccess { code ->
+                                        friendRoomName = ""
+                                        showSwitchRoomDialog = false
+                                        val invite = onBuildInviteText().ifBlank { code }
+                                        clipboard.setClipEntry(
+                                            ClipEntry(ClipData.newPlainText("room_invite", invite)),
+                                        )
+                                        quickStatusMessage = "已创建好友房间 $code，邀请文案已复制"
+                                    }.onFailure { err ->
+                                        quickStatusMessage = err.message ?: "创建失败"
+                                    }
+                                }
+                            },
+                        ) { Text(if (creatingFriendRoom) "创建中…" else "新建并加入") }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = !creatingFriendRoom,
+                    onClick = { showSwitchRoomDialog = false },
+                ) { Text("关闭") }
+            },
+        )
+    }
+
+    if (showPairingDialog) {
+        AlertDialog(
+            onDismissRequest = { showPairingDialog = false },
+            title = { Text("跨端配对与导入") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        "生成 60 秒配对二维码同步服务器、同步码与当前房间，或粘贴邀请 / 配对码直接导入。",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    OutlinedTextField(
+                        value = pairingInput,
+                        onValueChange = { pairingInput = it },
+                        label = { Text("配对码或邀请文案") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(
+                            onClick = {
+                                val code = onGeneratePairingCode()
+                                if (code.isNotBlank()) {
+                                    pairingInput = code
+                                    showPairingDialog = false
+                                    pairingQrCode = code
+                                    scope.launch {
+                                        clipboard.setClipEntry(
+                                            ClipEntry(ClipData.newPlainText("pairing_code", code)),
+                                        )
+                                        quickStatusMessage = "60 秒配对码已复制"
+                                    }
+                                }
+                            },
+                        ) { Text("生成二维码") }
+                        Button(
+                            enabled = pairingInput.isNotBlank(),
+                            onClick = {
+                                onImportPairingCode(pairingInput).onSuccess { msg ->
+                                    pairingInput = ""
+                                    showPairingDialog = false
+                                    quickStatusMessage = msg
+                                }.onFailure { err ->
+                                    quickStatusMessage = err.message ?: "导入失败"
+                                }
+                            },
+                        ) { Text("导入") }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showPairingDialog = false }) { Text("关闭") }
+            },
         )
     }
 
