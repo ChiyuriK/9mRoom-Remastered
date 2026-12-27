@@ -206,12 +206,10 @@ class UsageTimelineReader(
             val type = event.eventType
             val isWakeSignal = type == UsageEvents.Event.KEYGUARD_HIDDEN ||
                 type == UsageEvents.Event.SCREEN_INTERACTIVE ||
-                type == UsageEvents.Event.MOVE_TO_FOREGROUND ||
-                (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && type == UsageEvents.Event.ACTIVITY_RESUMED)
+                ForegroundAppReader.isForegroundEventType(type)
             val isSleepSignal = type == UsageEvents.Event.SCREEN_NON_INTERACTIVE ||
                 type == UsageEvents.Event.KEYGUARD_SHOWN ||
-                type == UsageEvents.Event.MOVE_TO_BACKGROUND ||
-                (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && type == UsageEvents.Event.ACTIVITY_PAUSED)
+                ForegroundAppReader.isBackgroundEventType(type)
 
             if (isWakeSignal) {
                 if (ts >= wakeBoundaryMs && firstAfterBoundaryMs == null) {
@@ -295,10 +293,8 @@ class UsageTimelineReader(
             if (ts < startMs || ts > endMs) continue
 
             val type = event.eventType
-            val isResumed = type == UsageEvents.Event.MOVE_TO_FOREGROUND ||
-                (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && type == UsageEvents.Event.ACTIVITY_RESUMED)
-            val isPaused = type == UsageEvents.Event.MOVE_TO_BACKGROUND ||
-                (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && type == UsageEvents.Event.ACTIVITY_PAUSED)
+            val isResumed = ForegroundAppReader.isForegroundEventType(type)
+            val isPaused = ForegroundAppReader.isBackgroundEventType(type)
             val isScreenOff = type == UsageEvents.Event.SCREEN_NON_INTERACTIVE ||
                 type == UsageEvents.Event.KEYGUARD_SHOWN ||
                 (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && type == UsageEvents.Event.DEVICE_SHUTDOWN)

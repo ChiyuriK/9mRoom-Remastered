@@ -45,11 +45,20 @@ class ForegroundAppReader(private val context: Context) {
 
     fun hasPermission(): Boolean {
         val appOps = context.getSystemService(AppOpsManager::class.java)
-        val mode = appOps.checkOpNoThrow(
-            AppOpsManager.OPSTR_GET_USAGE_STATS,
-            Process.myUid(),
-            context.packageName,
-        )
+        val mode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            appOps.unsafeCheckOpNoThrow(
+                AppOpsManager.OPSTR_GET_USAGE_STATS,
+                Process.myUid(),
+                context.packageName,
+            )
+        } else {
+            @Suppress("DEPRECATION")
+            appOps.checkOpNoThrow(
+                AppOpsManager.OPSTR_GET_USAGE_STATS,
+                Process.myUid(),
+                context.packageName,
+            )
+        }
         return mode == AppOpsManager.MODE_ALLOWED
     }
 
@@ -62,10 +71,7 @@ class ForegroundAppReader(private val context: Context) {
         var packageName: String? = null
         while (events.hasNextEvent()) {
             events.getNextEvent(event)
-            val isForeground = event.eventType == UsageEvents.Event.MOVE_TO_FOREGROUND ||
-                (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
-                    event.eventType == UsageEvents.Event.ACTIVITY_RESUMED)
-            if (isForeground) {
+            if (isForegroundEventType(event.eventType)) {
                 packageName = event.packageName
             }
         }
@@ -255,6 +261,22 @@ class ForegroundAppReader(private val context: Context) {
     companion object {
         @Volatile
         private var cachedCatalog: Map<String, ForegroundApp>? = null
+
+        fun isForegroundEventType(eventType: Int): Boolean =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                eventType == UsageEvents.Event.ACTIVITY_RESUMED
+            } else {
+                @Suppress("DEPRECATION")
+                eventType == UsageEvents.Event.MOVE_TO_FOREGROUND
+            }
+
+        fun isBackgroundEventType(eventType: Int): Boolean =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                eventType == UsageEvents.Event.ACTIVITY_PAUSED
+            } else {
+                @Suppress("DEPRECATION")
+                eventType == UsageEvents.Event.MOVE_TO_BACKGROUND
+            }
 
         private val coreFallback = mapOf(
             "com.tencent.mm" to ForegroundApp("com.tencent.mm", "wechat", "微信", "social"),
