@@ -8,12 +8,14 @@ namespace NineMRoom.Client.App;
 public sealed class ScriptRunner
 {
     private const int CacheMs = 15_000;
-    private const int TimeoutMs = 2_500;
+    private const int TimeoutMs = 8_000;
     private const int MaxLength = 120;
 
     private static readonly Regex Expression = new(@"\$\{([^}]+)\}", RegexOptions.Compiled);
     private static readonly Regex Whitespace = new(@"\s+", RegexOptions.Compiled);
     private readonly ConcurrentDictionary<string, Entry> _cache = new(StringComparer.Ordinal);
+
+    public event Action? Updated;
 
     public string Expand(string text)
     {
@@ -32,7 +34,7 @@ public sealed class ScriptRunner
 
         lock (entry)
         {
-            if (now - entry.UpdatedAt < CacheMs)
+            if (entry.UpdatedAt > 0 && now - entry.UpdatedAt < CacheMs)
             {
                 return entry.Value;
             }
@@ -47,18 +49,31 @@ public sealed class ScriptRunner
         }
     }
 
-    private static void Execute(string expression, Entry entry)
+    private void Execute(string expression, Entry entry)
     {
-        var output = RunPowerShell(expression);
+        var (ok, output) = RunPowerShell(expression);
+        var changed = false;
         lock (entry)
         {
-            entry.Value = output;
+            if (ok || string.IsNullOrEmpty(entry.Value))
+            {
+                if (!string.Equals(entry.Value, output, StringComparison.Ordinal))
+                {
+                    entry.Value = output;
+                    changed = true;
+                }
+            }
             entry.UpdatedAt = Environment.TickCount64;
             entry.Running = false;
         }
+
+        if (changed)
+        {
+            Updated?.Invoke();
+        }
     }
 
-    private static string RunPowerShell(string expression)
+    private static (bool Ok, string Output) RunPowerShell(string expression)
     {
         try
         {
@@ -82,7 +97,7 @@ public sealed class ScriptRunner
             using var process = Process.Start(start);
             if (process is null)
             {
-                return string.Empty;
+                return (false, string.Empty);
             }
 
             var outputTask = process.StandardOutput.ReadToEndAsync();
@@ -98,7 +113,7 @@ public sealed class ScriptRunner
                     // 忽略终止失败
                 }
 
-                return string.Empty;
+                return (false, string.Empty);
             }
 
             var output = outputTask.GetAwaiter().GetResult();
@@ -108,11 +123,12 @@ public sealed class ScriptRunner
             }
 
             output = Whitespace.Replace(output, " ").Trim();
-            return output.Length > MaxLength ? output[..(MaxLength - 1)] + "…" : output;
+            var finalOutput = output.Length > MaxLength ? output[..(MaxLength - 1)] + "…" : output;
+            return (finalOutput.Length > 0, finalOutput);
         }
         catch
         {
-            return string.Empty;
+            return (false, string.Empty);
         }
     }
 

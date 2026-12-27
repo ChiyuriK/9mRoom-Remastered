@@ -1342,15 +1342,25 @@ class RoomController(
         val room = st.roomCode.trim()
         if (server.isBlank() || room.isBlank()) return ""
         val roomTitle = st.roomName.ifBlank { room }
-        val link = "9mroom://join?s=${Uri.encode(server)}&r=${Uri.encode(room)}"
+        val link = "$server/join?r=${Uri.encode(room)}"
         return "来 9mRoom+ 一起自习（$roomTitle）！\n服务器：$server\n房间码：$room\n快速加入：$link"
     }
 
     fun parseInviteOrJoinText(raw: String): Pair<String?, String?> {
-        val text = raw.trim()
+        val text = raw.replace(Regex("[\\r\\n]+"), " ").trim()
         if (text.isBlank()) return null to null
 
-        val linkMatch = Regex("9mroom://(join|pair)\\?[^\\s\\r\\n]+", RegexOption.IGNORE_CASE).find(text)
+        val urlChars = "[A-Za-z0-9._~:/?#\\[\\]@!\$&'()*+,;=%-]+"
+        val httpLink = Regex("https?://[A-Za-z0-9._:-]+(?:/[A-Za-z0-9._~/-]*)?/(join|pair)\\?$urlChars", RegexOption.IGNORE_CASE).find(text)
+        if (httpLink != null) {
+            val uri = Uri.parse(httpLink.value)
+            val origin = if (uri.scheme != null && uri.encodedAuthority != null) "${uri.scheme}://${uri.encodedAuthority}" else null
+            val s = uri.getQueryParameter("s")?.trim()?.takeIf { it.isNotBlank() } ?: origin
+            val r = uri.getQueryParameter("r")?.trim()?.takeIf { it.isNotBlank() }
+            if (s != null || r != null) return s to r
+        }
+
+        val linkMatch = Regex("9mroom://(join|pair)\\?$urlChars", RegexOption.IGNORE_CASE).find(text)
         if (linkMatch != null) {
             val uri = Uri.parse(linkMatch.value)
             val s = uri.getQueryParameter("s")?.trim()?.takeIf { it.isNotBlank() }
@@ -1358,7 +1368,7 @@ class RoomController(
             if (s != null || r != null) return s to r
         }
 
-        val serverMatch = Regex("服务器[：:]\\s*([^\\s\\r\\n]+)").find(text)
+        val serverMatch = Regex("服务器[：:]\\s*($urlChars)").find(text)
         val roomMatch = Regex("房间码[：:]\\s*([A-Za-z0-9_-]{2,32})").find(text)
         val srv = serverMatch?.groupValues?.getOrNull(1)?.trim()?.takeIf { it.isNotBlank() }
         val rm = roomMatch?.groupValues?.getOrNull(1)?.trim()?.takeIf { it.isNotBlank() }
@@ -1366,11 +1376,15 @@ class RoomController(
     }
 
     fun generatePairingCode(): String {
-        val server = Uri.encode(settings.effectiveSyncServerUrl(_state.value.serverUrl))
+        val baseUrl = ServerAddress.normalize(settings.effectiveSyncServerUrl(_state.value.serverUrl))
         val key = Uri.encode(settings.syncKey.trim())
         val room = Uri.encode(_state.value.roomCode.trim())
         val exp = System.currentTimeMillis() / 1000L + 60L
-        return "9mroom://pair?s=$server&k=$key&r=$room&exp=$exp"
+        return if (baseUrl.isNotBlank()) {
+            "$baseUrl/pair?k=$key&r=$room&exp=$exp"
+        } else {
+            "9mroom://pair?s=${Uri.encode(baseUrl)}&k=$key&r=$room&exp=$exp"
+        }
     }
 
     fun handleDeepLink(uri: Uri): Result<String> {
@@ -1393,25 +1407,38 @@ class RoomController(
     }
 
     fun importPairingCode(raw: String): Result<String> = runCatching {
-        val trimmed = raw.trim()
-        val pairMatch = Regex("9mroom://pair\\?[^\\s\\r\\n]+", RegexOption.IGNORE_CASE).find(trimmed)
-        if (pairMatch == null) {
+        val trimmed = raw.replace(Regex("[\\r\\n]+"), " ").trim()
+        val urlChars = "[A-Za-z0-9._~:/?#\\[\\]@!\$&'()*+,;=%-]+"
+        val httpPair = Regex("https?://[A-Za-z0-9._:-]+(?:/[A-Za-z0-9._~/-]*)?/pair\\?$urlChars", RegexOption.IGNORE_CASE).find(trimmed)
+        val schemePair = Regex("9mroom://pair\\?$urlChars", RegexOption.IGNORE_CASE).find(trimmed)
+        val pairUri = when {
+            httpPair != null -> Uri.parse(httpPair.value)
+            schemePair != null -> Uri.parse(schemePair.value)
+            else -> null
+        }
+
+        if (pairUri == null) {
             val (invServer, invRoom) = parseInviteOrJoinText(trimmed)
             if (!invServer.isNullOrBlank() && !invRoom.isNullOrBlank()) {
                 val nick = _state.value.displayName.ifBlank { settings.displayName.ifBlank { "学习者" } }
                 connect(invServer, invRoom, nick)
                 return@runCatching "已解析邀请，正在加入房间 $invRoom"
             }
-            error("请粘贴 9mroom://pair?... 配对码或好友邀请文案")
+            error("请粘贴配对链接或好友邀请文案")
         }
-        val uri = Uri.parse(pairMatch.value)
-        val exp = uri.getQueryParameter("exp")?.toLongOrNull()
+
+        val exp = pairUri.getQueryParameter("exp")?.toLongOrNull()
         if (exp != null && System.currentTimeMillis() / 1000L > exp) {
             error("配对码已过期（有效期 60 秒）")
         }
-        val server = uri.getQueryParameter("s").orEmpty().trim()
-        val key = uri.getQueryParameter("k").orEmpty().trim()
-        val room = uri.getQueryParameter("r").orEmpty().trim()
+        val fallbackOrigin = if (httpPair != null && pairUri.scheme != null && pairUri.encodedAuthority != null) {
+            "${pairUri.scheme}://${pairUri.encodedAuthority}"
+        } else {
+            ""
+        }
+        val server = pairUri.getQueryParameter("s").orEmpty().trim().ifBlank { fallbackOrigin }
+        val key = pairUri.getQueryParameter("k").orEmpty().trim()
+        val room = pairUri.getQueryParameter("r").orEmpty().trim()
         if (server.isNotBlank()) settings.serverUrl = server
         if (key.isNotBlank()) {
             settings.syncKey = key

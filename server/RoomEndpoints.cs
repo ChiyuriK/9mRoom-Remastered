@@ -142,6 +142,132 @@ public static class RoomEndpoints
                 createdAt = DateTimeOffset.UtcNow.ToString("O")
             });
         });
+
+        app.MapGet("/pair", (HttpContext context) =>
+        {
+            var origin = ResolvePublicOrigin(context);
+            var k = context.Request.Query["k"].ToString().Trim();
+            var r = context.Request.Query["r"].ToString().Trim();
+            var exp = context.Request.Query["exp"].ToString().Trim();
+            var deepLink = $"9mroom://pair?s={Uri.EscapeDataString(origin)}&k={Uri.EscapeDataString(k)}&r={Uri.EscapeDataString(r)}&exp={Uri.EscapeDataString(exp)}";
+            return Results.Content(
+                BuildAppJumpHtml(
+                    title: "9mRoom+ 跨端配对",
+                    heading: "跨端一键配对",
+                    subtitle: "正在尝试唤起 9mRoom+ 导入服务器、同步码与当前房间…",
+                    buttonText: "打开 9mRoom+ 完成配对",
+                    deepLink: deepLink,
+                    copyText: deepLink,
+                    copyButtonText: "复制配对码（若未自动跳转）"),
+                "text/html; charset=utf-8");
+        });
+
+        app.MapGet("/join", (HttpContext context) =>
+        {
+            var origin = ResolvePublicOrigin(context);
+            var r = context.Request.Query["r"].ToString().Trim().ToLowerInvariant();
+            var room = string.IsNullOrWhiteSpace(r) ? null : database.GetRoom(r);
+            var roomTitle = room is null ? r : $"{room.Name}（{room.Code}）";
+            var deepLink = $"9mroom://join?s={Uri.EscapeDataString(origin)}&r={Uri.EscapeDataString(r)}";
+            var copyInvite = $"来 9mRoom+ 一起自习！\n服务器：{origin}\n房间码：{r}";
+            return Results.Content(
+                BuildAppJumpHtml(
+                    title: "加入 9mRoom+ 自习室",
+                    heading: string.IsNullOrWhiteSpace(roomTitle) ? "加入 9mRoom+ 自习室" : $"加入 {roomTitle}",
+                    subtitle: $"服务器：{origin}",
+                    buttonText: "打开 9mRoom+ 加入房间",
+                    deepLink: deepLink,
+                    copyText: copyInvite,
+                    copyButtonText: "复制邀请信息"),
+                "text/html; charset=utf-8");
+        });
+    }
+
+    private static string ResolvePublicOrigin(HttpContext context)
+    {
+        var proto = context.Request.Headers["X-Forwarded-Proto"].ToString().Split(',').FirstOrDefault()?.Trim();
+        if (string.IsNullOrWhiteSpace(proto))
+        {
+            proto = context.Request.Scheme;
+        }
+
+        var host = context.Request.Headers["X-Forwarded-Host"].ToString().Split(',').FirstOrDefault()?.Trim();
+        if (string.IsNullOrWhiteSpace(host))
+        {
+            host = context.Request.Host.Value;
+        }
+
+        return $"{proto}://{host}".TrimEnd('/');
+    }
+
+    private static string BuildAppJumpHtml(
+        string title,
+        string heading,
+        string subtitle,
+        string buttonText,
+        string deepLink,
+        string copyText,
+        string copyButtonText)
+    {
+        var eTitle = System.Net.WebUtility.HtmlEncode(title);
+        var eHeading = System.Net.WebUtility.HtmlEncode(heading);
+        var eSubtitle = System.Net.WebUtility.HtmlEncode(subtitle);
+        var eBtn = System.Net.WebUtility.HtmlEncode(buttonText);
+        var eCopyBtn = System.Net.WebUtility.HtmlEncode(copyButtonText);
+        var eLink = System.Net.WebUtility.HtmlEncode(deepLink);
+        var jsLink = JsonSerializer.Serialize(deepLink);
+        var jsCopy = JsonSerializer.Serialize(copyText);
+
+        return $$"""
+        <!doctype html>
+        <html lang="zh-CN">
+        <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width,initial-scale=1">
+        <title>{{eTitle}}</title>
+        <style>
+          *{box-sizing:border-box}
+          body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:#121218;color:#f2f2f6;font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei UI",sans-serif}
+          .card{width:100%;max-width:380px;background:#1d1d26;border:1px solid #303040;border-radius:20px;padding:28px 22px;text-align:center}
+          h1{margin:0 0 8px;font-size:21px}
+          p{margin:0 0 20px;color:#a8a8b8;font-size:14px;word-break:break-all}
+          .btn{display:block;width:100%;padding:13px 16px;border-radius:12px;border:0;font-size:15px;font-weight:600;text-decoration:none;cursor:pointer;margin-bottom:10px}
+          .primary{background:#d96295;color:#fff}
+          .secondary{background:#2a2a36;color:#ececf2}
+          .hint{margin:8px 0 0;font-size:12.5px;color:#8e8ea0}
+        </style>
+        </head>
+        <body>
+          <div class="card">
+            <h1>{{eHeading}}</h1>
+            <p>{{eSubtitle}}</p>
+            <a class="btn primary" href="{{eLink}}">{{eBtn}}</a>
+            <button class="btn secondary" id="copyBtn" type="button">{{eCopyBtn}}</button>
+            <div class="hint" id="tip">如果在微信 / QQ 内打开，可点右上角「在浏览器中打开」或直接复制后回到 9mRoom+ 粘贴导入。</div>
+          </div>
+          <script>
+            var deepLink = {{jsLink}};
+            var copyVal = {{jsCopy}};
+            setTimeout(function(){ window.location.href = deepLink; }, 120);
+            document.getElementById('copyBtn').addEventListener('click', function(){
+              if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(copyVal).then(function(){
+                  document.getElementById('tip').textContent = '已复制，请切回 9mRoom+ 粘贴导入';
+                });
+              } else {
+                var ta = document.createElement('textarea');
+                ta.value = copyVal;
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                document.body.removeChild(ta);
+                document.getElementById('tip').textContent = '已复制，请切回 9mRoom+ 粘贴导入';
+              }
+            });
+          </script>
+        </body>
+        </html>
+        """;
     }
 
     private static string GenerateFriendCode(int length)

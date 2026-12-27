@@ -244,7 +244,9 @@ fun ConnectScreen(
                                         quickTip = "剪贴板为空"
                                         return@launch
                                     }
-                                    if (clipText.contains("9mroom://pair?", ignoreCase = true)) {
+                                    if (clipText.contains("9mroom://pair?", ignoreCase = true) ||
+                                        clipText.contains("/pair?", ignoreCase = true)
+                                    ) {
                                         onImportPairingCode(clipText)
                                             .onSuccess { quickTip = it }
                                             .onFailure { quickTip = it.message ?: "配对码无效" }

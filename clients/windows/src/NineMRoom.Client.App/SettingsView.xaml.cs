@@ -43,6 +43,7 @@ public partial class SettingsView : UserControl
     public SettingsView()
     {
         InitializeComponent();
+        System.Windows.DataObject.AddPastingHandler(PairingCodeBox, PairingCodeBox_Pasting);
 
         Loaded += (_, _) =>
         {
@@ -274,6 +275,21 @@ public partial class SettingsView : UserControl
         else
         {
             PairingQrCountdownText.Text = $"剩余 {_pairingQrSecondsLeft} 秒有效";
+        }
+    }
+
+    private void PairingCodeBox_Pasting(object sender, DataObjectPastingEventArgs e)
+    {
+        if (e.DataObject.GetDataPresent(System.Windows.DataFormats.UnicodeText))
+        {
+            var raw = e.DataObject.GetData(System.Windows.DataFormats.UnicodeText) as string;
+            if (!string.IsNullOrEmpty(raw) && (raw.Contains('\n') || raw.Contains('\r')))
+            {
+                e.CancelCommand();
+                var flattened = System.Text.RegularExpressions.Regex.Replace(raw, @"[\r\n]+", " ").Trim();
+                PairingCodeBox.Text = flattened;
+                PairingCodeBox.CaretIndex = flattened.Length;
+            }
         }
     }
 

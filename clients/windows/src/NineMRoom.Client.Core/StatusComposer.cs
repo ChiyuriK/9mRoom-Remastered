@@ -209,7 +209,7 @@ public static class StatusComposer
                 {
                     id = "text",
                     type = "text",
-                    template = rule.Template,
+                    template = "{text}",
                     data = new { text = rule.Template }
                 };
 

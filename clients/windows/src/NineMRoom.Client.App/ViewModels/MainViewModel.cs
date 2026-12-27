@@ -162,6 +162,14 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         }
 
         _dispatcher = WpfApplication.Current.Dispatcher;
+        _scriptRunner.Updated += () =>
+        {
+            _dispatcher.BeginInvoke(() =>
+            {
+                Refresh();
+                _ = _client?.SendNowAsync();
+            });
+        };
         _avatar = AvatarStore.LoadCached();
         _myAvatarImage = AvatarStore.ToImage(_avatar, 128);
         _catalog = AppCatalog.Load(Path.Combine(AppContext.BaseDirectory, "catalog.json"));
@@ -1853,21 +1861,36 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         }
 
         var roomTitle = string.IsNullOrWhiteSpace(_settings.RoomName) ? room : _settings.RoomName;
-        var link = $"9mroom://join?s={Uri.EscapeDataString(server)}&r={Uri.EscapeDataString(room)}";
+        var link = $"{server}/join?r={Uri.EscapeDataString(room)}";
         return $"来 9mRoom+ 一起自习（{roomTitle}）！\n服务器：{server}\n房间码：{room}\n快速加入：{link}";
     }
 
     public static (string? Server, string? Room) ParseInviteOrJoinText(string? raw)
     {
-        var text = (raw ?? string.Empty).Trim();
+        var text = System.Text.RegularExpressions.Regex.Replace(raw ?? string.Empty, @"[\r\n]+", " ").Trim();
         if (text.Length == 0)
         {
             return (null, null);
         }
 
+        const string urlChars = @"[A-Za-z0-9._~:/?#\[\]@!$&'()*+,;=%-]+";
+
+        var httpLink = System.Text.RegularExpressions.Regex.Match(
+            text,
+            $@"https?://[A-Za-z0-9._:-]+(?:/[A-Za-z0-9._~/-]*)?/(join|pair)\?{urlChars}",
+            System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        if (httpLink.Success && Uri.TryCreate(httpLink.Value, UriKind.Absolute, out var hUri))
+        {
+            var origin = $"{hUri.Scheme}://{hUri.Authority}";
+            var q = ParseQueryMap(hUri.Query);
+            var s = q.TryGetValue("s", out var sv) && !string.IsNullOrWhiteSpace(sv) ? sv : origin;
+            var r = q.TryGetValue("r", out var rv) && !string.IsNullOrWhiteSpace(rv) ? rv : null;
+            return (s, r);
+        }
+
         var linkMatch = System.Text.RegularExpressions.Regex.Match(
             text,
-            @"9mroom://(join|pair)\?[^\s\r\n]+",
+            $@"9mroom://(join|pair)\?{urlChars}",
             System.Text.RegularExpressions.RegexOptions.IgnoreCase);
         if (linkMatch.Success)
         {
@@ -1875,18 +1898,9 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             var qIdx = link.IndexOf('?');
             if (qIdx >= 0 && qIdx + 1 < link.Length)
             {
-                var query = link[(qIdx + 1)..];
-                string? s = null;
-                string? r = null;
-                foreach (var part in query.Split('&', StringSplitOptions.RemoveEmptyEntries))
-                {
-                    var eq = part.IndexOf('=');
-                    if (eq <= 0) continue;
-                    var k = part[..eq];
-                    var v = Uri.UnescapeDataString(part[(eq + 1)..]).Trim();
-                    if (string.Equals(k, "s", StringComparison.OrdinalIgnoreCase)) s = v;
-                    else if (string.Equals(k, "r", StringComparison.OrdinalIgnoreCase)) r = v;
-                }
+                var q = ParseQueryMap(link[qIdx..]);
+                q.TryGetValue("s", out var s);
+                q.TryGetValue("r", out var r);
                 if (!string.IsNullOrWhiteSpace(s) || !string.IsNullOrWhiteSpace(r))
                 {
                     return (s, r);
@@ -1896,7 +1910,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
         var serverMatch = System.Text.RegularExpressions.Regex.Match(
             text,
-            @"服务器[：:]\s*([^\s\r\n]+)");
+            $@"服务器[：:]\s*({urlChars})");
         var roomMatch = System.Text.RegularExpressions.Regex.Match(
             text,
             @"房间码[：:]\s*([A-Za-z0-9_-]{2,32})");
@@ -1910,23 +1924,67 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         return (null, null);
     }
 
+    private static Dictionary<string, string> ParseQueryMap(string query)
+    {
+        var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        var trimmed = query.TrimStart('?');
+        foreach (var part in trimmed.Split('&', StringSplitOptions.RemoveEmptyEntries))
+        {
+            var eq = part.IndexOf('=');
+            if (eq <= 0) continue;
+            map[part[..eq]] = Uri.UnescapeDataString(part[(eq + 1)..]).Trim();
+        }
+        return map;
+    }
+
     public string GeneratePairingCode()
     {
-        var server = Uri.EscapeDataString(_settings.GetEffectiveSyncServerBase());
+        var baseUrl = SyncClient.NormalizeBase(_settings.GetEffectiveSyncServerBase());
         var syncKey = Uri.EscapeDataString(_settings.SyncKey.Trim());
         var room = Uri.EscapeDataString(_settings.Room.Trim());
         var exp = DateTimeOffset.UtcNow.AddSeconds(60).ToUnixTimeSeconds();
-        return $"9mroom://pair?s={server}&k={syncKey}&r={room}&exp=$exp".Replace("$exp", exp.ToString());
+        if (!string.IsNullOrWhiteSpace(baseUrl))
+        {
+            return $"{baseUrl}/pair?k={syncKey}&r={room}&exp={exp}";
+        }
+        return $"9mroom://pair?s={Uri.EscapeDataString(baseUrl)}&k={syncKey}&r={room}&exp={exp}";
     }
 
     public async Task<bool> ImportPairingCodeAsync(string raw)
     {
-        var text = (raw ?? string.Empty).Trim();
-        var pairMatch = System.Text.RegularExpressions.Regex.Match(
+        var text = System.Text.RegularExpressions.Regex.Replace(raw ?? string.Empty, @"[\r\n]+", " ").Trim();
+        const string urlChars = @"[A-Za-z0-9._~:/?#\[\]@!$&'()*+,;=%-]+";
+
+        Dictionary<string, string>? map = null;
+        var httpPair = System.Text.RegularExpressions.Regex.Match(
             text,
-            @"9mroom://pair\?[^\s\r\n]+",
+            $@"https?://[A-Za-z0-9._:-]+(?:/[A-Za-z0-9._~/-]*)?/pair\?{urlChars}",
             System.Text.RegularExpressions.RegexOptions.IgnoreCase);
-        if (!pairMatch.Success)
+        if (httpPair.Success && Uri.TryCreate(httpPair.Value, UriKind.Absolute, out var hpUri))
+        {
+            map = ParseQueryMap(hpUri.Query);
+            if (!map.ContainsKey("s") || string.IsNullOrWhiteSpace(map["s"]))
+            {
+                map["s"] = $"{hpUri.Scheme}://{hpUri.Authority}";
+            }
+        }
+        else
+        {
+            var pairMatch = System.Text.RegularExpressions.Regex.Match(
+                text,
+                $@"9mroom://pair\?{urlChars}",
+                System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+            if (pairMatch.Success)
+            {
+                var qIdx = pairMatch.Value.IndexOf('?');
+                if (qIdx >= 0)
+                {
+                    map = ParseQueryMap(pairMatch.Value[qIdx..]);
+                }
+            }
+        }
+
+        if (map is null)
         {
             var (invServer, invRoom) = ParseInviteOrJoinText(text);
             if (!string.IsNullOrWhiteSpace(invServer) || !string.IsNullOrWhiteSpace(invRoom))
@@ -1951,22 +2009,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                 return true;
             }
 
-            NotifyToast("配对码或邀请无效", "请粘贴 9mroom://pair?... 配对码或好友邀请文案。", ToastKind.Warning, 4000);
+            NotifyToast("配对码或邀请无效", "请粘贴配对码链接或好友邀请文案。", ToastKind.Warning, 4000);
             return false;
-        }
-
-        text = pairMatch.Value;
-
-        var query = text["9mroom://pair?".Length..];
-        var parts = query.Split('&', StringSplitOptions.RemoveEmptyEntries);
-        var map = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var part in parts)
-        {
-            var idx = part.IndexOf('=');
-            if (idx > 0)
-            {
-                map[part[..idx]] = Uri.UnescapeDataString(part[(idx + 1)..]);
-            }
         }
 
         if (map.TryGetValue("exp", out var expStr) && long.TryParse(expStr, out var expUnix))
@@ -3553,11 +3597,10 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             {
                 Type = block.Type,
                 Enabled = block.Enabled && !(block.Type == "app" && ignored),
-                Template = block.Type == "app" && !string.IsNullOrWhiteSpace(overrideTemplate)
-                    ? overrideTemplate
-                    : block.Type == "text"
-                        ? _scriptRunner.Expand(block.Template)
-                        : block.Template
+                Template = _scriptRunner.Expand(
+                    block.Type == "app" && !string.IsNullOrWhiteSpace(overrideTemplate)
+                        ? overrideTemplate
+                        : block.Template)
             })
             .ToList();
     }

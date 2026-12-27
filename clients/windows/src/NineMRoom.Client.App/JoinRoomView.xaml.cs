@@ -8,6 +8,29 @@ public partial class JoinRoomView : UserControl
     public JoinRoomView()
     {
         InitializeComponent();
+        System.Windows.DataObject.AddPastingHandler(JoinRoomCodeBox, JoinRoomCodeBox_Pasting);
+    }
+
+    private void JoinRoomCodeBox_Pasting(object sender, System.Windows.DataObjectPastingEventArgs e)
+    {
+        if (ViewModel is null || !e.DataObject.GetDataPresent(System.Windows.DataFormats.UnicodeText))
+        {
+            return;
+        }
+
+        var raw = e.DataObject.GetData(System.Windows.DataFormats.UnicodeText) as string;
+        if (string.IsNullOrWhiteSpace(raw))
+        {
+            return;
+        }
+
+        var (_, room) = MainViewModel.ParseInviteOrJoinText(raw);
+        if (!string.IsNullOrWhiteSpace(room))
+        {
+            e.CancelCommand();
+            ViewModel.JoinRoomCode = room;
+            ViewModel.ShowNoticeText($"已识别房间码：{room}");
+        }
     }
 
     private MainViewModel? ViewModel => DataContext as MainViewModel;

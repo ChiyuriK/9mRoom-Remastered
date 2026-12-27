@@ -748,7 +748,7 @@ fun SettingsScreen(
                         value = pairingInput,
                         onValueChange = { pairingInput = it },
                         label = { Text("配对码或邀请文案") },
-                        singleLine = true,
+                        maxLines = 3,
                         modifier = Modifier.fillMaxWidth(),
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -818,7 +818,8 @@ fun SettingsScreen(
                     }
                     Text(
                         if (pairingQrSecondsLeft > 0) "剩余 $pairingQrSecondsLeft 秒有效" else "二维码已过期，请刷新",
-                        style = MaterialTheme.typography.labelLarge,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
                         color = if (pairingQrSecondsLeft > 0) {
                             MaterialTheme.colorScheme.primary
                         } else {
