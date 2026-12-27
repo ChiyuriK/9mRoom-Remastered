@@ -33,14 +33,14 @@ android {
                 localKeystore.exists() -> localKeystore
                 else -> file("debug.keystore")
             }
-            storePassword = System.getenv("SIGNING_STORE_PASS")
-                ?: localProps.getProperty("storePassword")
+            storePassword = System.getenv("SIGNING_STORE_PASS")?.takeIf { it.isNotBlank() }
+                ?: localProps.getProperty("storePassword")?.takeIf { it.isNotBlank() }
                 ?: "android"
-            keyAlias = System.getenv("SIGNING_KEY_ALIAS")
-                ?: localProps.getProperty("keyAlias")
+            keyAlias = System.getenv("SIGNING_KEY_ALIAS")?.takeIf { it.isNotBlank() }
+                ?: localProps.getProperty("keyAlias")?.takeIf { it.isNotBlank() }
                 ?: "androiddebugkey"
-            keyPassword = System.getenv("SIGNING_KEY_PASS")
-                ?: localProps.getProperty("keyPassword")
+            keyPassword = System.getenv("SIGNING_KEY_PASS")?.takeIf { it.isNotBlank() }
+                ?: localProps.getProperty("keyPassword")?.takeIf { it.isNotBlank() }
                 ?: "android"
         }
     }
