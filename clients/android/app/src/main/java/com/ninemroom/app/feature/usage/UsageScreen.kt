@@ -845,37 +845,36 @@ fun UsageScreen(
             }
         }
 
-        // 近 90 天专注热力图
+        // 近 90 天专注热力图（始终补齐 91 天 13×7 网格，并合并本地与云端记录）
         item {
             val heatDays = remember(remoteHeatmap, localDayTotals, localHistoryMap) {
-                if (remoteHeatmap.isNotEmpty()) {
-                    remoteHeatmap.takeLast(91)
-                } else {
-                    val cal = Calendar.getInstance()
-                    val fmt = SimpleDateFormat("yyyy-MM-dd", Locale.US)
-                    val mergedLocal = localHistoryMap.toMutableMap()
-                    localDayTotals.forEach { live ->
-                        val prev = mergedLocal[live.date]
-                        mergedLocal[live.date] = LocalUsageDayTotal(
-                            date = live.date,
-                            totalSeconds = maxOf(prev?.totalSeconds ?: 0L, live.totalSeconds),
-                            studySeconds = maxOf(prev?.studySeconds ?: 0L, live.studySeconds),
-                        )
+                val cal = Calendar.getInstance()
+                val fmt = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+                val mergedLocal = localHistoryMap.toMutableMap()
+                localDayTotals.forEach { live ->
+                    val prev = mergedLocal[live.date]
+                    mergedLocal[live.date] = LocalUsageDayTotal(
+                        date = live.date,
+                        totalSeconds = maxOf(prev?.totalSeconds ?: 0L, live.totalSeconds),
+                        studySeconds = maxOf(prev?.studySeconds ?: 0L, live.studySeconds),
+                    )
+                }
+                val remoteMap = remoteHeatmap.associateBy { it.date }
+                (90 downTo 0).map { offset ->
+                    val c = (cal.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, -offset) }
+                    val d = fmt.format(c.time)
+                    val localDay = mergedLocal[d]
+                    val remoteDay = remoteMap[d]
+                    val totSec = maxOf(localDay?.totalSeconds ?: 0L, remoteDay?.totalSeconds ?: 0L)
+                    val studySec = maxOf(localDay?.studySeconds ?: 0L, remoteDay?.studySeconds ?: 0L)
+                    val lvl = when {
+                        studySec <= 0L -> 0
+                        studySec < 1800L -> 1
+                        studySec < 5400L -> 2
+                        studySec < 10800L -> 3
+                        else -> 4
                     }
-                    (90 downTo 0).map { offset ->
-                        val c = (cal.clone() as Calendar).apply { add(Calendar.DAY_OF_YEAR, -offset) }
-                        val d = fmt.format(c.time)
-                        val totSec = mergedLocal[d]?.totalSeconds ?: 0L
-                        val studySec = mergedLocal[d]?.studySeconds ?: 0L
-                        val lvl = when {
-                            studySec <= 0L -> 0
-                            studySec < 1800L -> 1
-                            studySec < 5400L -> 2
-                            studySec < 10800L -> 3
-                            else -> 4
-                        }
-                        HeatmapDayEntry(d, totSec, studySec, lvl)
-                    }
+                    HeatmapDayEntry(d, totSec, studySec, lvl)
                 }
             }
             val atmosphere = LocalPresetAtmosphere.current
