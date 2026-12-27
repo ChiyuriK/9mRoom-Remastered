@@ -276,8 +276,8 @@ fun ConnectScreen(
                     text = {
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             Text(
-                                "将在 $server 创建一个私密 6 位房间码自习室，闲置 7 天自动回收。",
-                                style = MaterialTheme.typography.bodySmall,
+                                "将在 $server 创建一个私密 6 位房间码自习室。",
+                                style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                             OutlinedTextField(

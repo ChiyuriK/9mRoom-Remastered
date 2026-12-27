@@ -202,8 +202,8 @@
             <Border Style="{StaticResource SettingsSheet}">
               <StackPanel>
                 <StackPanel Visibility="{Binding ServerHasFriendRooms, Converter={StaticResource BoolToVisibility}}" Margin="0,0,0,16">
-                  <TextBlock Text="创建好友自习室，凭 6 位房间码加入，闲置 7 天自动回收。"
-                             FontSize="13.5" Foreground="{DynamicResource BrushOnSurfaceVariant}" Margin="0,0,0,10" />
+                  <TextBlock Text="创建好友自习室，凭 6 位房间码加入。"
+                             FontSize="14.5" Foreground="{DynamicResource BrushOnSurfaceVariant}" Margin="0,0,0,10" />
                   <Grid>
                     <Grid.ColumnDefinitions>
                       <ColumnDefinition Width="*" />

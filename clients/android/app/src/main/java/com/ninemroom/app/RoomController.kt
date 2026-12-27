@@ -356,9 +356,27 @@ class RoomController(
                         baseRevision = focusHistoryBlobRevision,
                         deviceId = settings.clientId,
                         payload = localUsageHistory.toFocusHistoryPayload(),
-                        force = true,
+                        force = false,
                     )
-                    if (res.revision > 0L) focusHistoryBlobRevision = res.revision
+                    if (res.conflict) {
+                        val remotePayload = res.serverPayload
+                            ?: syncApi.getBlob(server, key, "focus_history")?.payload
+                        if (remotePayload != null) {
+                            localUsageHistory.mergeRemoteFocusHistory(remotePayload)
+                        }
+                        val forced = syncApi.putBlob(
+                            serverUrl = server,
+                            syncKey = key,
+                            namespace = "focus_history",
+                            baseRevision = res.revision,
+                            deviceId = settings.clientId,
+                            payload = localUsageHistory.toFocusHistoryPayload(),
+                            force = true,
+                        )
+                        if (forced.revision > 0L) focusHistoryBlobRevision = forced.revision
+                    } else if (res.revision > 0L) {
+                        focusHistoryBlobRevision = res.revision
+                    }
                 }
             }
         }
@@ -393,9 +411,13 @@ class RoomController(
                     if (focusHistoryBlobRevision == 0L && days.length() == 0 && localUsageHistory.loadMap().isNotEmpty()) {
                         return@runCatching false
                     }
+                    var needsPush = false
                     if (env.revision > focusHistoryBlobRevision) {
                         focusHistoryBlobRevision = env.revision
-                        localUsageHistory.mergeRemoteFocusHistory(payload)
+                        needsPush = localUsageHistory.mergeRemoteFocusHistory(payload)
+                    }
+                    if (needsPush) {
+                        pushV2Blob("focus_history")
                     }
                     true
                 }

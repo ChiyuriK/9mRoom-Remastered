@@ -2192,8 +2192,36 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                 case "focus_history":
                 {
                     var payload = new { days = _focusHistory };
-                    var resp = await SyncClient.PutBlobAsync(server, key, "focus_history", _focusHistoryBlobRevision, _settings.ClientId, payload, force: true);
-                    _focusHistoryBlobRevision = resp.Revision;
+                    var resp = await SyncClient.PutBlobAsync<object>(server, key, "focus_history", _focusHistoryBlobRevision, _settings.ClientId, payload, force: false);
+                    if (resp.Conflict)
+                    {
+                        var remoteEnv = await SyncClient.GetBlobAsync<JsonElement>(server, key, "focus_history");
+                        if (remoteEnv is not null &&
+                            remoteEnv.Payload.ValueKind == JsonValueKind.Object &&
+                            remoteEnv.Payload.TryGetProperty("days", out var conflictDays) &&
+                            conflictDays.ValueKind == JsonValueKind.Object)
+                        {
+                            await _dispatcher.InvokeAsync(() =>
+                            {
+                                _applyingRemoteBlob = true;
+                                try
+                                {
+                                    MergeRemoteFocusHistory(conflictDays);
+                                }
+                                finally
+                                {
+                                    _applyingRemoteBlob = false;
+                                }
+                            });
+                            var mergedPayload = new { days = _focusHistory };
+                            var forced = await SyncClient.PutBlobAsync<object>(server, key, "focus_history", remoteEnv.Revision, _settings.ClientId, mergedPayload, force: true);
+                            _focusHistoryBlobRevision = forced.Revision;
+                        }
+                    }
+                    else
+                    {
+                        _focusHistoryBlobRevision = resp.Revision;
+                    }
                     break;
                 }
                 case "app_rules":
@@ -2288,17 +2316,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                                 if (env.Revision > _focusHistoryBlobRevision)
                                 {
                                     _focusHistoryBlobRevision = env.Revision;
-                                    foreach (var prop in daysEl.EnumerateObject())
-                                    {
-                                        if (prop.Value.TryGetInt64(out var sec))
-                                        {
-                                            _focusHistory[prop.Name] = Math.Max(_focusHistory.GetValueOrDefault(prop.Name), sec);
-                                        }
-                                    }
-
-                                    RebuildHistory();
-                                    _settings.StatsHistoryJson = JsonSerializer.Serialize(_focusHistory);
-                                    SettingsStore.Save(_settings, notify: false);
+                                    localNeedsPush = MergeRemoteFocusHistory(daysEl);
                                 }
                             }
                             break;
@@ -2345,12 +2363,44 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             {
                 await PushV2BlobAsync("todos");
             }
+            else if (localNeedsPush && ns == "focus_history")
+            {
+                await PushV2BlobAsync("focus_history");
+            }
             return appliedOrHasRemote;
         }
         catch
         {
             return false;
         }
+    }
+
+    private bool MergeRemoteFocusHistory(JsonElement daysEl)
+    {
+        var remoteDays = new Dictionary<string, long>(StringComparer.Ordinal);
+        foreach (var prop in daysEl.EnumerateObject())
+        {
+            if (prop.Value.TryGetInt64(out var sec) && sec > 0)
+            {
+                remoteDays[prop.Name] = sec;
+                _focusHistory[prop.Name] = Math.Max(_focusHistory.GetValueOrDefault(prop.Name), sec);
+            }
+        }
+
+        var localHasNewer = false;
+        foreach (var (date, sec) in _focusHistory)
+        {
+            if (sec > 0 && sec > remoteDays.GetValueOrDefault(date))
+            {
+                localHasNewer = true;
+                break;
+            }
+        }
+
+        RebuildHistory();
+        _settings.StatsHistoryJson = JsonSerializer.Serialize(_focusHistory);
+        SettingsStore.Save(_settings, notify: false);
+        return localHasNewer;
     }
 
     private object BuildTodosSyncPayload()

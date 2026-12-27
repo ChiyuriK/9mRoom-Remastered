@@ -280,8 +280,8 @@ fun SettingsScreen(
                     HorizontalDivider(modifier = Modifier.padding(vertical = 10.dp))
                     Text("一键创建好友自习室", style = MaterialTheme.typography.bodyLarge)
                     Text(
-                        "生成 6 位私密房间码，闲置 7 天自动回收",
-                        style = MaterialTheme.typography.bodySmall,
+                        "生成 6 位私密房间码",
+                        style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     OutlinedTextField(

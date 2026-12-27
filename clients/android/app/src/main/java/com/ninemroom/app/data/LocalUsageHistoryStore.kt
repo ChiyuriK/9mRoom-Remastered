@@ -65,9 +65,13 @@ class LocalUsageHistoryStore(context: Context) {
         JSONObject().put("days", daysObj)
     }
 
-    fun mergeRemoteFocusHistory(payload: JSONObject) = synchronized(lock) {
+    /**
+     * 按天取最大值合并远端专注历史；若本机存在远端缺失或时长更高的日期，返回 true 提示回推。
+     */
+    fun mergeRemoteFocusHistory(payload: JSONObject): Boolean = synchronized(lock) {
         val daysObj = payload.optJSONObject("days") ?: payload
         val map = ensureLoadedLocked()
+        val remoteDays = hashMapOf<String, Long>()
         var changed = false
         val keys = daysObj.keys()
         while (keys.hasNext()) {
@@ -75,6 +79,7 @@ class LocalUsageHistoryStore(context: Context) {
             if (date.length != 10) continue
             val sec = daysObj.optLong(date, 0L).coerceAtLeast(0L)
             if (sec <= 0L) continue
+            remoteDays[date] = sec
             val prev = map[date]
             val nextStudy = maxOf(prev?.studySeconds ?: 0L, sec)
             val nextTotal = maxOf(prev?.totalSeconds ?: 0L, nextStudy)
@@ -86,6 +91,7 @@ class LocalUsageHistoryStore(context: Context) {
         if (changed) {
             pruneAndPersistLocked(map)
         }
+        map.any { (date, entry) -> entry.studySeconds > 0L && entry.studySeconds > (remoteDays[date] ?: 0L) }
     }
 
     private fun ensureLoadedLocked(): MutableMap<String, LocalUsageDayTotal> {
