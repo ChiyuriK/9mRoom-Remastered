@@ -176,6 +176,7 @@ fun SettingsScreen(
     onOpenBackgroundSettings: () -> Unit,
     onDisconnect: () -> Unit,
     onSwitchRoom: (String) -> Unit = {},
+    recentRooms: List<com.ninemroom.app.data.RecentRoomItem> = emptyList(),
     onParseInvite: (String) -> Pair<String?, String?> = { null to null },
     hasFriendRooms: Boolean = false,
     studyAppReminderEnabled: Boolean = true,
@@ -665,6 +666,20 @@ fun SettingsScreen(
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                     )
+                    if (recentRooms.isNotEmpty()) {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(0.dp),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            recentRooms.forEach { item ->
+                                androidx.compose.material3.AssistChip(
+                                    onClick = { switchRoomInput = item.code },
+                                    label = { Text(item.label, maxLines = 1) },
+                                )
+                            }
+                        }
+                    }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(
                             onClick = {

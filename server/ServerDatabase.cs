@@ -106,6 +106,29 @@ public sealed class ServerDatabase
             alter.ExecuteNonQuery();
         }
 
+        // 旧数据库 rooms 表没有 owner_token_hash：补列支持房主改名鉴权。
+        using var roomColCmd = connection.CreateCommand();
+        roomColCmd.CommandText = "PRAGMA table_info(rooms)";
+        var hasOwnerTokenHash = false;
+        using (var reader = roomColCmd.ExecuteReader())
+        {
+            while (reader.Read())
+            {
+                if (string.Equals(reader.GetString(1), "owner_token_hash", StringComparison.OrdinalIgnoreCase))
+                {
+                    hasOwnerTokenHash = true;
+                    break;
+                }
+            }
+        }
+
+        if (!hasOwnerTokenHash)
+        {
+            using var alterRoom = connection.CreateCommand();
+            alterRoom.CommandText = "ALTER TABLE rooms ADD COLUMN owner_token_hash TEXT NULL";
+            alterRoom.ExecuteNonQuery();
+        }
+
         using var promote = connection.CreateCommand();
         promote.CommandText = """
             UPDATE admins
@@ -351,18 +374,19 @@ public sealed class ServerDatabase
         return rooms;
     }
 
-    public bool CreateRoom(string code, string name, string kind, long? ownerAdminId)
+    public bool CreateRoom(string code, string name, string kind, long? ownerAdminId, string? ownerTokenHash = null)
     {
         using var connection = Open();
         using var command = connection.CreateCommand();
         command.CommandText = """
-            INSERT INTO rooms(code, name, kind, owner_admin_id, created_at, last_active_at)
-            VALUES ($code, $name, $kind, $owner, $created, $active)
+            INSERT INTO rooms(code, name, kind, owner_admin_id, owner_token_hash, created_at, last_active_at)
+            VALUES ($code, $name, $kind, $owner, $ownerTokenHash, $created, $active)
             """;
         command.Parameters.AddWithValue("$code", code.Trim().ToLowerInvariant());
         command.Parameters.AddWithValue("$name", name.Trim());
         command.Parameters.AddWithValue("$kind", kind);
         command.Parameters.AddWithValue("$owner", (object?)ownerAdminId ?? DBNull.Value);
+        command.Parameters.AddWithValue("$ownerTokenHash", (object?)ownerTokenHash ?? DBNull.Value);
         command.Parameters.AddWithValue("$created", Now());
         command.Parameters.AddWithValue("$active", Now());
         try
@@ -374,6 +398,35 @@ public sealed class ServerDatabase
         {
             return false;
         }
+    }
+
+    public bool VerifyRoomOwner(string code, string? ownerToken)
+    {
+        if (string.IsNullOrWhiteSpace(code) || string.IsNullOrWhiteSpace(ownerToken))
+        {
+            return false;
+        }
+
+        using var connection = Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = "SELECT owner_token_hash FROM rooms WHERE code = $code COLLATE NOCASE";
+        command.Parameters.AddWithValue("$code", code.Trim());
+        var stored = command.ExecuteScalar() as string;
+        if (string.IsNullOrWhiteSpace(stored))
+        {
+            return false;
+        }
+
+        var actualHash = HashOwnerToken(ownerToken);
+        return CryptographicOperations.FixedTimeEquals(
+            Encoding.UTF8.GetBytes(stored),
+            Encoding.UTF8.GetBytes(actualHash));
+    }
+
+    public static string HashOwnerToken(string token)
+    {
+        var bytes = SHA256.HashData(Encoding.UTF8.GetBytes(token.Trim()));
+        return Convert.ToHexString(bytes).ToLowerInvariant();
     }
 
     public bool DeleteRoom(string code)

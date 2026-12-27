@@ -19,12 +19,13 @@ public partial class OverlayWindow : Window
 
     private readonly AppSettings _settings;
     private bool _clickThrough;
-    private bool _userMoved;
     private bool _docked;
     private bool _dockLeft;
     private bool _dockBottomAnchored;
     private double _dockedTop;
     private double _dockedBottom;
+    private double _anchorBottom;
+    private bool _anchorReady;
     private double _themeWidth = 420;
     private Thickness _themePadding = new(14, 10, 14, 10);
     private DateTimeOffset _ignoreDockUntil = DateTimeOffset.MinValue;
@@ -53,12 +54,53 @@ public partial class OverlayWindow : Window
 
         SourceInitialized += (_, _) => ApplyExtendedStyles();
         PreviewMouseLeftButtonDown += OnMouseLeftButtonDown;
-        Loaded += (_, _) => ClampToWorkArea();
-        SizeChanged += (_, _) => ClampToWorkArea();
+        Loaded += OnOverlayLoaded;
+        SizeChanged += OnOverlaySizeChanged;
 
         ApplyTheme(
             viewModel.GetEffectiveTheme(),
-            reposition: settings.OverlayLeft is null || settings.OverlayTop is null);
+            reposition: settings.OverlayLeft is null || (settings.OverlayTop is null && settings.OverlayBottom is null));
+    }
+
+    private void OnOverlayLoaded(object sender, RoutedEventArgs e)
+    {
+        var area = MonitorWorkArea.Get(this);
+        if (_settings.OverlayBottom is double savedBottom && ActualHeight > 0)
+        {
+            _anchorBottom = Math.Clamp(savedBottom, area.Top + EdgeMargin + ActualHeight, area.Bottom - EdgeMargin);
+            Top = _anchorBottom - ActualHeight;
+        }
+        else if (ActualHeight > 0)
+        {
+            _anchorBottom = Math.Min(Top + ActualHeight, area.Bottom - EdgeMargin);
+            Top = _anchorBottom - ActualHeight;
+        }
+
+        _anchorReady = true;
+        ClampToWorkArea();
+    }
+
+    private void OnOverlaySizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (_docked || !_anchorReady || ActualWidth <= 0 || ActualHeight <= 0)
+        {
+            return;
+        }
+
+        if (e.HeightChanged && e.NewSize.Height > 0)
+        {
+            // 固定下界向上延展，防止新成员加入或状态换行时被任务栏遮挡
+            var area = MonitorWorkArea.Get(this);
+            var targetBottom = _anchorBottom > 0
+                ? Math.Min(_anchorBottom, area.Bottom - EdgeMargin)
+                : Math.Min(Top + e.PreviousSize.Height, area.Bottom - EdgeMargin);
+            Top = Math.Clamp(
+                targetBottom - e.NewSize.Height,
+                area.Top + EdgeMargin,
+                Math.Max(area.Top + EdgeMargin, area.Bottom - e.NewSize.Height - EdgeMargin));
+        }
+
+        ClampToWorkArea();
     }
 
     public void ApplyTheme(OverlayTheme theme, bool reposition = true)
@@ -98,7 +140,6 @@ public partial class OverlayWindow : Window
             return;
         }
 
-        _userMoved = false;
         Dispatcher.BeginInvoke(new Action(() =>
         {
             PositionByTheme();
@@ -116,24 +157,31 @@ public partial class OverlayWindow : Window
         {
             Left = area.Left + (area.Width - width) / 2;
             Top = area.Bottom - height - 24;
+            _anchorBottom = area.Bottom - 24;
         }
         else
         {
             Left = area.Right - width - 12;
             Top = area.Bottom - height - 12;
+            _anchorBottom = area.Bottom - 12;
         }
+        _anchorReady = true;
     }
 
     private void SavePosition()
     {
         _settings.OverlayLeft = Left;
         _settings.OverlayTop = Top;
+        if (ActualHeight > 0)
+        {
+            _anchorBottom = Top + ActualHeight;
+            _settings.OverlayBottom = _anchorBottom;
+        }
         SettingsStore.Save(_settings, notify: false);
     }
 
     public void ResetPosition()
     {
-        _userMoved = false;
         if (_docked)
         {
             ExpandFromDock(save: false);
@@ -161,7 +209,6 @@ public partial class OverlayWindow : Window
         DockedPanel.Visibility = Visibility.Visible;
         RootBorder.Padding = new Thickness(6);
         Width = DockedWidth;
-        _userMoved = true;
 
         Dispatcher.BeginInvoke(new Action(() =>
         {
@@ -200,7 +247,8 @@ public partial class OverlayWindow : Window
             : _dockedTop;
         Top = Math.Clamp(targetTop, area.Top + EdgeMargin,
             Math.Max(area.Top + EdgeMargin, area.Bottom - ActualHeight - EdgeMargin));
-        _userMoved = true;
+        _anchorBottom = Top + ActualHeight;
+        _anchorReady = true;
 
         if (save)
         {
@@ -210,7 +258,7 @@ public partial class OverlayWindow : Window
 
     private void ClampToWorkArea()
     {
-        if (_userMoved || ActualWidth <= 0 || ActualHeight <= 0)
+        if (_docked || ActualWidth <= 0 || ActualHeight <= 0)
         {
             return;
         }
@@ -329,7 +377,6 @@ public partial class OverlayWindow : Window
 
                 _dockLeft = Left + ActualWidth / 2 < area.Left + area.Width / 2;
                 _dockedTop = Top;
-                _userMoved = true;
             }
 
             e.Handled = true;
@@ -369,10 +416,8 @@ public partial class OverlayWindow : Window
         }
         else
         {
-            _settings.OverlayLeft = Left;
-            _settings.OverlayTop = Top;
-            _userMoved = true;
-            SettingsStore.Save(_settings, notify: false);
+            ClampToWorkArea();
+            SavePosition();
         }
 
         e.Handled = true;

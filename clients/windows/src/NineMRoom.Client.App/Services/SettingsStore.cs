@@ -70,6 +70,10 @@ public sealed class AppSettings
     public string OverlayThemeJson { get; set; } = string.Empty;
     public double? OverlayLeft { get; set; }
     public double? OverlayTop { get; set; }
+    public double? OverlayBottom { get; set; }
+    public string RecentServersJson { get; set; } = string.Empty;
+    public string RecentRoomsJson { get; set; } = string.Empty;
+    public string FriendRoomOwnerTokensJson { get; set; } = string.Empty;
     public bool HotkeyTimerEnabled { get; set; } = true;
     public string HotkeyTimerGesture { get; set; } = "Ctrl+Alt+Shift+T";
     public bool HotkeyOverlayEnabled { get; set; } = true;

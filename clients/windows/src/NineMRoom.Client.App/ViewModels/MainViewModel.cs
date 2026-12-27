@@ -172,6 +172,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         };
         _avatar = AvatarStore.LoadCached();
         _myAvatarImage = AvatarStore.ToImage(_avatar, 128);
+        LoadRecentAndOwnerData();
         _catalog = AppCatalog.Load(Path.Combine(AppContext.BaseDirectory, "catalog.json"));
         _customTheme = LoadCustomTheme(settings.OverlayThemeJson);
         _foreground = new ForegroundWatcher();
@@ -1828,6 +1829,217 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         NotifyToast("分类已更新", $"{rule.DisplayName} → {CategoryName(categoryId)}", ToastKind.Success, 2400);
     }
 
+    public sealed record RecentRoomEntry(string Code, string Name, string Server)
+    {
+        public string DisplayLabel =>
+            string.IsNullOrWhiteSpace(Name) || string.Equals(Name, Code, StringComparison.OrdinalIgnoreCase)
+                ? Code
+                : $"{Name} ({Code})";
+    }
+
+    private readonly Dictionary<string, string> _friendRoomOwnerTokens = new(StringComparer.OrdinalIgnoreCase);
+
+    public ObservableCollection<string> RecentServers { get; } = [];
+    public ObservableCollection<RecentRoomEntry> RecentRooms { get; } = [];
+
+    public bool HasRecentServers => RecentServers.Count > 0;
+    public bool HasRecentRooms => RecentRooms.Count > 0;
+
+    public bool CanRenameCurrentRoom => IsInRoom && !string.IsNullOrWhiteSpace(GetCurrentRoomOwnerToken());
+
+    private static string OwnerTokenKey(string serverBase, string code) =>
+        $"{SyncClient.NormalizeBase(serverBase)}|{code.Trim().ToLowerInvariant()}";
+
+    private string? GetCurrentRoomOwnerToken()
+    {
+        var room = (_joinedRoom ?? _settings.Room ?? string.Empty).Trim();
+        if (string.IsNullOrWhiteSpace(room) || string.IsNullOrWhiteSpace(ServerBase))
+        {
+            return null;
+        }
+
+        return _friendRoomOwnerTokens.TryGetValue(OwnerTokenKey(ServerBase, room), out var token)
+            ? token
+            : null;
+    }
+
+    private void SaveFriendRoomOwnerToken(string serverBase, string code, string ownerToken)
+    {
+        if (string.IsNullOrWhiteSpace(code) || string.IsNullOrWhiteSpace(ownerToken))
+        {
+            return;
+        }
+
+        _friendRoomOwnerTokens[OwnerTokenKey(serverBase, code)] = ownerToken.Trim();
+        try
+        {
+            _settings.FriendRoomOwnerTokensJson = JsonSerializer.Serialize(_friendRoomOwnerTokens);
+            SettingsStore.Save(_settings, notify: false);
+        }
+        catch { }
+        OnPropertyChanged(nameof(CanRenameCurrentRoom));
+    }
+
+    private void LoadRecentAndOwnerData()
+    {
+        try
+        {
+            if (!string.IsNullOrWhiteSpace(_settings.RecentServersJson))
+            {
+                var list = JsonSerializer.Deserialize<List<string>>(_settings.RecentServersJson);
+                if (list is not null)
+                {
+                    foreach (var s in list.Where(x => !string.IsNullOrWhiteSpace(x)).Take(5))
+                    {
+                        if (!RecentServers.Any(e => string.Equals(e, s, StringComparison.OrdinalIgnoreCase)))
+                        {
+                            RecentServers.Add(s);
+                        }
+                    }
+                }
+            }
+        }
+        catch { }
+
+        if (!RecentServers.Any(e => string.Equals(e, AppSettings.DefaultServerBase, StringComparison.OrdinalIgnoreCase)))
+        {
+            RecentServers.Add(AppSettings.DefaultServerBase);
+        }
+
+        try
+        {
+            if (!string.IsNullOrWhiteSpace(_settings.RecentRoomsJson))
+            {
+                var list = JsonSerializer.Deserialize<List<RecentRoomEntry>>(_settings.RecentRoomsJson);
+                if (list is not null)
+                {
+                    foreach (var r in list.Where(x => !string.IsNullOrWhiteSpace(x.Code)).Take(6))
+                    {
+                        RecentRooms.Add(r);
+                    }
+                }
+            }
+        }
+        catch { }
+
+        try
+        {
+            if (!string.IsNullOrWhiteSpace(_settings.FriendRoomOwnerTokensJson))
+            {
+                var map = JsonSerializer.Deserialize<Dictionary<string, string>>(_settings.FriendRoomOwnerTokensJson);
+                if (map is not null)
+                {
+                    foreach (var (k, v) in map)
+                    {
+                        if (!string.IsNullOrWhiteSpace(k) && !string.IsNullOrWhiteSpace(v))
+                        {
+                            _friendRoomOwnerTokens[k] = v;
+                        }
+                    }
+                }
+            }
+        }
+        catch { }
+    }
+
+    private void RecordRecentServer(string serverBase)
+    {
+        var normalized = SyncClient.NormalizeBase(serverBase);
+        if (string.IsNullOrWhiteSpace(normalized))
+        {
+            return;
+        }
+
+        for (var i = RecentServers.Count - 1; i >= 0; i--)
+        {
+            if (string.Equals(RecentServers[i], normalized, StringComparison.OrdinalIgnoreCase))
+            {
+                RecentServers.RemoveAt(i);
+            }
+        }
+
+        RecentServers.Insert(0, normalized);
+        while (RecentServers.Count > 5)
+        {
+            RecentServers.RemoveAt(RecentServers.Count - 1);
+        }
+
+        try
+        {
+            _settings.RecentServersJson = JsonSerializer.Serialize(RecentServers.ToList());
+            SettingsStore.Save(_settings, notify: false);
+        }
+        catch { }
+
+        OnPropertyChanged(nameof(HasRecentServers));
+    }
+
+    private void RecordRecentRoom(string code, string name, string serverBase)
+    {
+        var normalizedCode = code.Trim().ToLowerInvariant();
+        var normalizedServer = SyncClient.NormalizeBase(serverBase);
+        if (string.IsNullOrWhiteSpace(normalizedCode))
+        {
+            return;
+        }
+
+        for (var i = RecentRooms.Count - 1; i >= 0; i--)
+        {
+            if (string.Equals(RecentRooms[i].Code, normalizedCode, StringComparison.OrdinalIgnoreCase) &&
+                string.Equals(RecentRooms[i].Server, normalizedServer, StringComparison.OrdinalIgnoreCase))
+            {
+                RecentRooms.RemoveAt(i);
+            }
+        }
+
+        RecentRooms.Insert(0, new RecentRoomEntry(normalizedCode, (name ?? string.Empty).Trim(), normalizedServer));
+        while (RecentRooms.Count > 6)
+        {
+            RecentRooms.RemoveAt(RecentRooms.Count - 1);
+        }
+
+        try
+        {
+            _settings.RecentRoomsJson = JsonSerializer.Serialize(RecentRooms.ToList());
+            SettingsStore.Save(_settings, notify: false);
+        }
+        catch { }
+
+        OnPropertyChanged(nameof(HasRecentRooms));
+    }
+
+    public async Task<bool> RenameCurrentRoomAsync(string newName)
+    {
+        var trimmed = (newName ?? string.Empty).Trim();
+        if (trimmed.Length is 0 or > 40)
+        {
+            NotifyToast("房间名不合法", "房间名需要 1–40 个字符。", ToastKind.Warning, 3500);
+            return false;
+        }
+
+        var room = (_joinedRoom ?? _settings.Room ?? string.Empty).Trim();
+        var token = GetCurrentRoomOwnerToken();
+        if (string.IsNullOrWhiteSpace(room) || string.IsNullOrWhiteSpace(token))
+        {
+            NotifyToast("无法修改房间名", "仅房间创建者可以修改房间名。", ToastKind.Warning, 3500);
+            return false;
+        }
+
+        try
+        {
+            var updatedName = await SyncClient.RenameFriendRoomAsync(ServerBase, room, token, trimmed);
+            SetRoomName(string.IsNullOrWhiteSpace(updatedName) ? trimmed : updatedName);
+            RecordRecentRoom(room, _settings.RoomName, ServerBase);
+            NotifyToast("房间名已更新", $"当前房间已更名为「{_settings.RoomName}」。", ToastKind.Success, 3500);
+            return true;
+        }
+        catch (Exception ex)
+        {
+            NotifyToast("修改房间名失败", ex.Message, ToastKind.Error, 4500);
+            return false;
+        }
+    }
+
     public async Task<string?> CreateAndJoinFriendRoomAsync(string roomName)
     {
         if (!_isServerConnected)
@@ -1839,6 +2051,10 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         try
         {
             var created = await SyncClient.CreateFriendRoomAsync(ServerBase, roomName);
+            if (!string.IsNullOrWhiteSpace(created.OwnerToken))
+            {
+                SaveFriendRoomOwnerToken(ServerBase, created.Code, created.OwnerToken);
+            }
             var displayName = string.IsNullOrWhiteSpace(_settings.Name) ? Environment.UserName : _settings.Name;
             await JoinRoomAsync(created.Code, displayName, rememberName: false, setHome: false);
             NotifyToast("好友自习室已创建", $"房间码：{created.Code}（已自动加入）", ToastKind.Success, 5000);
@@ -5307,6 +5523,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             }
 
             _isServerConnected = true;
+            RecordRecentServer(baseUrl);
             _serverCapabilities = await SyncClient.ProbeCapabilitiesAsync(baseUrl);
             Usage.SetServerHeatmapCapability(_serverCapabilities.Contains("heatmap_90d"));
             OnPropertyChanged(nameof(ServerHasFriendRooms));
@@ -5327,7 +5544,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                     ? Environment.UserName
                     : _settings.Name;
                 var info = await GetRoomInfoAsync(_settings.HomeRoom);
-                if (info is { Exists: true, Kind: "server" })
+                if (info is { Exists: true })
                 {
                     await JoinRoomAsync(_settings.HomeRoom, name, rememberName: false, setHome: false);
                 }
@@ -5434,18 +5651,17 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             return;
         }
 
-        if (info.Value.Exists && info.Value.Kind == "server")
+        if (info.Value.Exists)
         {
             JoinCanSetHome = true;
-            JoinRoomInfoText = $"服务端房间  {info.Value.Online} 人在线  可设为家";
+            var kindLabel = info.Value.Kind == "server" ? "服务端房间" : "好友自习室";
+            JoinRoomInfoText = $"{kindLabel}  {info.Value.Online} 人在线  可设为家";
             return;
         }
 
         JoinCanSetHome = false;
         JoinSetHome = false;
-        JoinRoomInfoText = info.Value.Exists
-            ? "用户创建的房间（不能设为家）"
-            : "房间不存在，请向管理员确认房间号";
+        JoinRoomInfoText = "房间不存在，请检查房间号";
     }
 
     private async Task<(bool Exists, string Kind, int Online, string Name)?> GetRoomInfoAsync(string room)
@@ -5545,12 +5761,6 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             return false;
         }
 
-        var serverRoom = info.Value.Kind == "server";
-        if (setHome && !serverRoom)
-        {
-            setHome = false;
-        }
-
         if (rememberName)
         {
             _settings.Name = name;
@@ -5577,6 +5787,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
             return false;
         }
 
+        RecordRecentRoom(room, _settings.RoomName, ServerBase);
         NotifyConnectionState();
         if (setHome)
         {
@@ -5605,6 +5816,14 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         _roomLogInitialized = false;
         client.StateChanged += () => _dispatcher.Invoke(OnClientStateChanged);
         client.MembersChanged += () => _dispatcher.Invoke(OnRoomMembersChanged);
+        client.RoomRenamed += (roomId, newName) => _dispatcher.Invoke(() =>
+        {
+            if (string.Equals(roomId, _joinedRoom, StringComparison.OrdinalIgnoreCase) || string.IsNullOrWhiteSpace(roomId))
+            {
+                SetRoomName(newName);
+                RecordRecentRoom(_joinedRoom ?? _settings.Room, newName, ServerBase);
+            }
+        });
         client.ChatReceived += message => _dispatcher.Invoke(() =>
         {
             var isSelf = string.Equals(message.MemberId, client.SelfId, StringComparison.Ordinal);
@@ -5773,6 +5992,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
         OnPropertyChanged(nameof(ConnectButtonText));
         OnPropertyChanged(nameof(MemberCountText));
+        OnPropertyChanged(nameof(CanRenameCurrentRoom));
     }
 
     private void OnClientStateChanged()
@@ -5978,6 +6198,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         OnPropertyChanged(nameof(ConnectionText));
         OnPropertyChanged(nameof(ConnectButtonText));
         OnPropertyChanged(nameof(MemberCountText));
+        OnPropertyChanged(nameof(CanRenameCurrentRoom));
     }
 
     private void SyncMembers()

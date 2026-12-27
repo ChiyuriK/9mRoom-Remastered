@@ -366,6 +366,26 @@ public sealed class RoomRegistry
         }
     }
 
+    public async Task BroadcastRoomRenamedAsync(string roomId, string newName)
+    {
+        var normalized = roomId.Trim().ToLowerInvariant();
+        if (!_rooms.TryGetValue(normalized, out var room))
+        {
+            return;
+        }
+
+        var json = Envelope("room.renamed", new
+        {
+            roomId = normalized,
+            name = newName
+        });
+
+        foreach (var member in room.Members.Values.ToArray())
+        {
+            await SendJsonAsync(member, json);
+        }
+    }
+
     public object? DebugRoom(string roomId)
     {
         if (!_rooms.TryGetValue(roomId, out var room))

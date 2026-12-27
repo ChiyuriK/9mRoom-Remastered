@@ -21,7 +21,17 @@ data class RoomInfo(
     val exists: Boolean,
     val online: Int,
     val kind: String = "",
+    val ownerToken: String = "",
 )
+
+data class RecentRoomItem(
+    val code: String,
+    val name: String,
+    val server: String,
+) {
+    val label: String
+        get() = if (name.isBlank() || name.equals(code, ignoreCase = true)) code else "$name ($code)"
+}
 
 data class AvatarData(
     val mime: String,

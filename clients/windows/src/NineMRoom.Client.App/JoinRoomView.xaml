@@ -36,6 +36,27 @@
              controls:M3Field.HelperText="{Binding JoinRoomInfoText}"
              VerticalAlignment="Top" />
 
+    <StackPanel Visibility="{Binding HasRecentRooms, Converter={StaticResource BoolToVisibility}}" Margin="0,6,0,2">
+      <TextBlock Text="最近房间" FontSize="12" Foreground="{DynamicResource BrushOnSurfaceVariant}" Margin="2,0,0,4" />
+      <ItemsControl ItemsSource="{Binding RecentRooms}">
+        <ItemsControl.ItemsPanel>
+          <ItemsPanelTemplate>
+            <WrapPanel />
+          </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+          <DataTemplate>
+            <controls:M3Button Style="{StaticResource M3OutlinedButton}"
+                               Content="{Binding DisplayLabel}"
+                               Tag="{Binding Code}"
+                               Height="28" MinWidth="60" Padding="10,0" FontSize="12"
+                               Margin="0,0,6,6"
+                               Click="RecentRoom_Click" />
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </StackPanel>
+
     <TextBlock Text="昵称" FontSize="13.5" Foreground="{DynamicResource BrushOnSurfaceVariant}" Margin="2,10,0,4" />
     <TextBox Text="{Binding JoinRoomName, UpdateSourceTrigger=PropertyChanged}"
              Style="{StaticResource M3TextBox}"
@@ -48,7 +69,7 @@
               IsChecked="{Binding JoinRememberName}"
               Margin="0,12,0,0" />
     <CheckBox Style="{StaticResource M3CheckBox}"
-              Content="设为家房间（仅服务端创建的房间可用）"
+              Content="设为家房间（启动自动加入）"
               IsChecked="{Binding JoinSetHome}"
               IsEnabled="{Binding JoinCanSetHome}"
               Margin="0,0,0,0" />

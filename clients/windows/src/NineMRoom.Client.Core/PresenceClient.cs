@@ -96,6 +96,8 @@ public sealed class PresenceClient : IAsyncDisposable
 
     public event Action<string, long, string>? SyncUpdated;
 
+    public event Action<string, string>? RoomRenamed;
+
     public async Task ConnectAsync(CancellationToken cancellationToken)
     {
         _cts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
@@ -413,6 +415,23 @@ public sealed class PresenceClient : IAsyncDisposable
                         _members.TryRemove(leftId.GetString() ?? string.Empty, out _))
                     {
                         MembersChanged?.Invoke();
+                    }
+
+                    break;
+
+                case "room.renamed":
+                    if (root.TryGetProperty("payload", out var renamed) &&
+                        renamed.TryGetProperty("name", out var newNameEl) &&
+                        newNameEl.ValueKind == JsonValueKind.String)
+                    {
+                        var roomId = renamed.TryGetProperty("roomId", out var ridEl) && ridEl.ValueKind == JsonValueKind.String
+                            ? ridEl.GetString() ?? string.Empty
+                            : string.Empty;
+                        var newName = newNameEl.GetString() ?? string.Empty;
+                        if (!string.IsNullOrWhiteSpace(newName))
+                        {
+                            RoomRenamed?.Invoke(roomId, newName);
+                        }
                     }
 
                     break;

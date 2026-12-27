@@ -891,6 +891,77 @@ public partial class MainWindow : Window
         }
     }
 
+    private async void RenameRoom_Click(object sender, RoutedEventArgs e)
+    {
+        if (!_viewModel.CanRenameCurrentRoom)
+        {
+            return;
+        }
+
+        var current = _viewModel.RoomDisplayName;
+        var dlg = new Window
+        {
+            Title = "修改房间名",
+            Width = 380,
+            Height = 195,
+            WindowStartupLocation = WindowStartupLocation.CenterOwner,
+            ResizeMode = ResizeMode.NoResize,
+            Owner = this,
+            Background = (System.Windows.Media.Brush)FindResource("BrushSurface"),
+            Foreground = (System.Windows.Media.Brush)FindResource("BrushOnSurface"),
+        };
+
+        var panel = new System.Windows.Controls.StackPanel { Margin = new Thickness(20) };
+        panel.Children.Add(new System.Windows.Controls.TextBlock
+        {
+            Text = "输入新的自习室名称（1–40 字）",
+            FontSize = 14,
+            Margin = new Thickness(0, 0, 0, 10),
+            Foreground = (System.Windows.Media.Brush)FindResource("BrushOnSurfaceVariant"),
+        });
+
+        var box = new System.Windows.Controls.TextBox
+        {
+            Text = current,
+            MaxLength = 40,
+            FontSize = 14.5,
+            Padding = new Thickness(10, 7, 10, 7),
+        };
+        box.SelectAll();
+        panel.Children.Add(box);
+
+        var btnRow = new System.Windows.Controls.StackPanel
+        {
+            Orientation = System.Windows.Controls.Orientation.Horizontal,
+            HorizontalAlignment = System.Windows.HorizontalAlignment.Right,
+            Margin = new Thickness(0, 16, 0, 0),
+        };
+        var cancelBtn = new System.Windows.Controls.Button
+        {
+            Content = "取消",
+            Padding = new Thickness(14, 6, 14, 6),
+            Margin = new Thickness(0, 0, 8, 0),
+            IsCancel = true,
+        };
+        var okBtn = new System.Windows.Controls.Button
+        {
+            Content = "保存",
+            Padding = new Thickness(16, 6, 16, 6),
+            IsDefault = true,
+        };
+        okBtn.Click += (_, _) => { dlg.DialogResult = true; dlg.Close(); };
+        btnRow.Children.Add(cancelBtn);
+        btnRow.Children.Add(okBtn);
+        panel.Children.Add(btnRow);
+
+        dlg.Content = panel;
+        dlg.Loaded += (_, _) => { box.Focus(); box.SelectAll(); };
+        if (dlg.ShowDialog() == true)
+        {
+            await _viewModel.RenameCurrentRoomAsync(box.Text);
+        }
+    }
+
     private void CopyInvite_Click(object sender, RoutedEventArgs e)
     {
         var invite = _viewModel.BuildInviteText();

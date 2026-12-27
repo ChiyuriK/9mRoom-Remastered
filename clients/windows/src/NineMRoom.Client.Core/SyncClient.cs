@@ -48,7 +48,8 @@ public sealed record HeatmapDayEntry(
 
 public sealed record FriendRoomCreated(
     string Code,
-    string Name);
+    string Name,
+    string OwnerToken = "");
 
 public sealed class SyncClient
 {
@@ -212,7 +213,49 @@ public sealed class SyncClient
 
         using var doc = JsonDocument.Parse(text);
         var root = doc.RootElement;
-        return new FriendRoomCreated(Str(root, "code"), Str(root, "name"));
+        return new FriendRoomCreated(Str(root, "code"), Str(root, "name"), Str(root, "ownerToken"));
+    }
+
+    public static async Task<string> RenameFriendRoomAsync(
+        string serverBase,
+        string code,
+        string ownerToken,
+        string newName,
+        CancellationToken cancellationToken = default)
+    {
+        var url = $"{NormalizeBase(serverBase)}/api/rooms/{Uri.EscapeDataString(code.Trim().ToLowerInvariant())}/rename";
+        var body = JsonSerializer.Serialize(new
+        {
+            name = (newName ?? string.Empty).Trim(),
+            ownerToken = (ownerToken ?? string.Empty).Trim()
+        }, Json);
+        using var request = new HttpRequestMessage(HttpMethod.Post, url)
+        {
+            Content = new StringContent(body, Encoding.UTF8, "application/json")
+        };
+        using var response = await Http.SendAsync(request, cancellationToken);
+        var text = await response.Content.ReadAsStringAsync(cancellationToken);
+        if (!response.IsSuccessStatusCode)
+        {
+            var errMsg = $"修改失败 ({(int)response.StatusCode})";
+            try
+            {
+                using var errDoc = JsonDocument.Parse(text);
+                if (errDoc.RootElement.TryGetProperty("message", out var m) && m.ValueKind == JsonValueKind.String)
+                {
+                    errMsg = m.GetString() ?? errMsg;
+                }
+            }
+            catch
+            {
+                // ignore
+            }
+
+            throw new InvalidOperationException(errMsg);
+        }
+
+        using var doc = JsonDocument.Parse(text);
+        return Str(doc.RootElement, "name");
     }
 
     public static async Task<IReadOnlyList<HeatmapDayEntry>> GetHeatmapAsync(

@@ -155,7 +155,36 @@ class RoomApi(
                 exists = true,
                 online = 0,
                 kind = "user",
+                ownerToken = json.optString("ownerToken"),
             )
+        }
+    }
+
+    suspend fun renameFriendRoom(
+        base: String,
+        code: String,
+        ownerToken: String,
+        newName: String,
+    ): String = withContext(Dispatchers.IO) {
+        val jsonType = "application/json; charset=utf-8".toMediaType()
+        val body = JSONObject()
+            .put("name", newName.trim())
+            .put("ownerToken", ownerToken.trim())
+            .toString()
+            .toRequestBody(jsonType)
+        val request = Request.Builder()
+            .url("$base/api/rooms/${Uri.encode(code.trim().lowercase())}/rename")
+            .post(body)
+            .build()
+        client.newCall(request).execute().use { response ->
+            val raw = response.body?.string().orEmpty()
+            if (!response.isSuccessful) {
+                val msg = runCatching { JSONObject(raw).optString("message") }.getOrNull()
+                    ?.takeIf { it.isNotBlank() }
+                    ?: "修改房间名失败（${response.code}）"
+                throw IllegalStateException(msg)
+            }
+            JSONObject(raw).optString("name", newName.trim())
         }
     }
 

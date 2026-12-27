@@ -4,6 +4,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,6 +22,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -57,6 +60,7 @@ import com.ninemroom.app.data.AppIconVariant
 import com.ninemroom.app.data.ConnectionStatus
 import kotlinx.coroutines.launch
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ConnectScreen(
     state: RoomUiState,
@@ -149,6 +153,22 @@ fun ConnectScreen(
                         ),
                         modifier = Modifier.fillMaxWidth(),
                     )
+                    if (state.recentServers.size > 1) {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(0.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 4.dp),
+                        ) {
+                            state.recentServers.forEach { item ->
+                                AssistChip(
+                                    onClick = { server = item },
+                                    label = { Text(item.removePrefix("https://").removePrefix("http://"), maxLines = 1) },
+                                )
+                            }
+                        }
+                    }
 
                     Spacer(Modifier.height(12.dp))
                     OutlinedTextField(
@@ -161,6 +181,27 @@ fun ConnectScreen(
                         keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                         modifier = Modifier.fillMaxWidth(),
                     )
+                    if (state.recentRooms.isNotEmpty()) {
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(0.dp),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 4.dp),
+                        ) {
+                            state.recentRooms.forEach { item ->
+                                AssistChip(
+                                    onClick = {
+                                        room = item.code
+                                        if (item.server.isNotBlank()) {
+                                            server = item.server
+                                        }
+                                    },
+                                    label = { Text(item.label, maxLines = 1) },
+                                )
+                            }
+                        }
+                    }
 
                     Spacer(Modifier.height(12.dp))
                     OutlinedTextField(

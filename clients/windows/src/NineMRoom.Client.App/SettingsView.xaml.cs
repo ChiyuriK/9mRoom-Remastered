@@ -143,6 +143,14 @@ public partial class SettingsView : UserControl
         ViewModel?.OpenJoinDialog();
     }
 
+    private void RecentServer_Click(object sender, RoutedEventArgs e)
+    {
+        if (ViewModel is not null && !ViewModel.IsConnected && sender is FrameworkElement { Tag: string server })
+        {
+            ViewModel.ServerBase = server;
+        }
+    }
+
     private void CopyRoomCode_Click(object sender, RoutedEventArgs e)
     {
         if (ViewModel is null || !ViewModel.IsInRoom || string.IsNullOrWhiteSpace(ViewModel.Room))

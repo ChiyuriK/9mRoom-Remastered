@@ -52,6 +52,9 @@ class RoomViewModel(application: Application) : AndroidViewModel(application) {
     suspend fun createFriendRoomFromConnect(serverInput: String, roomName: String, displayName: String) =
         controller.createFriendRoomFromConnect(serverInput, roomName, displayName)
 
+    suspend fun renameCurrentRoom(newName: String) =
+        controller.renameCurrentRoom(newName)
+
     fun buildInviteText(): String = controller.buildInviteText()
 
     fun parseInviteOrJoinText(raw: String): Pair<String?, String?> = controller.parseInviteOrJoinText(raw)

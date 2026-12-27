@@ -117,11 +117,14 @@ public static class RoomEndpoints
                 }
             }
 
+            var ownerToken = "own_" + Convert.ToHexString(RandomNumberGenerator.GetBytes(20)).ToLowerInvariant();
+            var ownerTokenHash = ServerDatabase.HashOwnerToken(ownerToken);
+
             string? createdCode = null;
             for (var attempt = 0; attempt < 8; attempt++)
             {
                 var candidateCode = GenerateFriendCode(6);
-                if (database.CreateRoom(candidateCode, roomName, "user", ownerAdminId: null))
+                if (database.CreateRoom(candidateCode, roomName, "user", ownerAdminId: null, ownerTokenHash: ownerTokenHash))
                 {
                     createdCode = candidateCode;
                     break;
@@ -138,9 +141,55 @@ public static class RoomEndpoints
                 code = createdCode,
                 name = roomName,
                 kind = "user",
+                ownerToken,
                 inactiveExpireDays = friendRoomInactiveDays,
                 createdAt = DateTimeOffset.UtcNow.ToString("O")
             });
+        });
+
+        app.MapPost("/api/rooms/{code}/rename", async (string code, HttpContext context) =>
+        {
+            var normalized = code.Trim().ToLowerInvariant();
+            if (normalized.Length is 0 or > 64)
+            {
+                return Results.BadRequest(new { error = "invalid_room_code", message = "房间码不合法" });
+            }
+
+            string newName;
+            string ownerToken;
+            try
+            {
+                using var doc = await JsonDocument.ParseAsync(context.Request.Body, cancellationToken: context.RequestAborted);
+                var root = doc.RootElement;
+                newName = root.TryGetProperty("name", out var nEl) && nEl.ValueKind == JsonValueKind.String
+                    ? (nEl.GetString() ?? string.Empty).Trim()
+                    : string.Empty;
+                ownerToken = root.TryGetProperty("ownerToken", out var tEl) && tEl.ValueKind == JsonValueKind.String
+                    ? (tEl.GetString() ?? string.Empty).Trim()
+                    : context.Request.Headers["X-Room-Owner-Token"].ToString().Trim();
+            }
+            catch (JsonException)
+            {
+                return Results.BadRequest(new { error = "bad_json", message = "请求格式错误" });
+            }
+
+            if (newName.Length is 0 or > 40)
+            {
+                return Results.BadRequest(new { error = "invalid_name", message = "房间名需要 1–40 个字符" });
+            }
+
+            if (!database.VerifyRoomOwner(normalized, ownerToken))
+            {
+                return Results.Json(new { error = "forbidden", message = "仅房主可修改房间名" }, statusCode: StatusCodes.Status403Forbidden);
+            }
+
+            if (!database.RenameRoom(normalized, newName))
+            {
+                return Results.NotFound(new { error = "not_found", message = "房间不存在" });
+            }
+
+            await registry.BroadcastRoomRenamedAsync(normalized, newName);
+            return Results.Ok(new { ok = true, code = normalized, name = newName });
         });
 
         app.MapGet("/pair", (HttpContext context) =>

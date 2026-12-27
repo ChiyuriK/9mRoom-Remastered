@@ -35,6 +35,14 @@ public partial class JoinRoomView : UserControl
 
     private MainViewModel? ViewModel => DataContext as MainViewModel;
 
+    private void RecentRoom_Click(object sender, RoutedEventArgs e)
+    {
+        if (ViewModel is not null && sender is FrameworkElement { Tag: string code } && !string.IsNullOrWhiteSpace(code))
+        {
+            ViewModel.JoinRoomCode = code;
+        }
+    }
+
     private void Cancel_Click(object sender, RoutedEventArgs e) => ViewModel?.CloseJoinDialog();
 
     private async void Join_Click(object sender, RoutedEventArgs e)

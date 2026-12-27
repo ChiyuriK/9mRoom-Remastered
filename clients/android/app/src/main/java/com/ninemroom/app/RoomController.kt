@@ -85,6 +85,9 @@ data class RoomUiState(
     val selfAvatar: AvatarData? = null,
     val serverCapabilities: Set<String> = emptySet(),
     val studyAppReminderEnabled: Boolean = true,
+    val recentServers: List<String> = emptyList(),
+    val recentRooms: List<com.ninemroom.app.data.RecentRoomItem> = emptyList(),
+    val canRenameRoom: Boolean = false,
 ) {
     val isServerRoom: Boolean
         get() = roomKind == "server"
@@ -156,6 +159,9 @@ class RoomController(
             overlayMargin = settings.overlayMargin,
             selfAvatar = AvatarStore.load(appContext),
             studyAppReminderEnabled = settings.studyAppReminderEnabled,
+            recentServers = settings.getRecentServers(),
+            recentRooms = settings.getRecentRooms(),
+            canRenameRoom = settings.getRoomOwnerToken(settings.serverUrl, initialRoom).isNotBlank(),
         ),
     )
     val state: StateFlow<RoomUiState> = _state.asStateFlow()
@@ -697,12 +703,19 @@ class RoomController(
                     throw IllegalStateException("房间 ${snapshot.roomCode} 不存在")
                 }
                 settings.saveRoomName(info.name)
+                val updatedServers = settings.recordRecentServer(base)
+                val resolvedName = info.name.ifBlank { info.code }
+                val updatedRooms = settings.recordRecentRoom(info.code, resolvedName, base)
+                val canRename = settings.getRoomOwnerToken(base, info.code).isNotBlank()
                 _state.update {
                     it.copy(
                         serverUrl = base,
-                        roomName = info.name.ifBlank { info.code },
+                        roomName = resolvedName,
                         roomKind = info.kind,
                         serverCapabilities = caps,
+                        recentServers = updatedServers,
+                        recentRooms = updatedRooms,
+                        canRenameRoom = canRename,
                     )
                 }
                 openSocket(base, info)
@@ -1224,7 +1237,7 @@ class RoomController(
 
     fun setHomeToCurrentRoom() {
         val current = _state.value
-        if (current.roomCode.isBlank() || !current.isServerRoom) return
+        if (current.roomCode.isBlank()) return
         settings.homeRoomCode = current.roomCode
         settings.homeRoomName = current.roomName
         _state.update {
@@ -1316,6 +1329,9 @@ class RoomController(
     suspend fun createAndJoinFriendRoom(roomName: String): Result<RoomInfo> = runCatching {
         val base = api.resolveServerBase(_state.value.serverUrl)
         val created = api.createFriendRoom(base, roomName)
+        if (created.ownerToken.isNotBlank()) {
+            settings.saveRoomOwnerToken(base, created.code, created.ownerToken)
+        }
         connect(base, created.code, _state.value.displayName.ifBlank { "学习者" })
         created
     }
@@ -1331,9 +1347,39 @@ class RoomController(
             error("当前服务器未开启自建好友自习室功能")
         }
         val created = api.createFriendRoom(base, roomName)
+        if (created.ownerToken.isNotBlank()) {
+            settings.saveRoomOwnerToken(base, created.code, created.ownerToken)
+        }
         val nick = displayName.trim().ifBlank { settings.displayName.ifBlank { "学习者" } }
         connect(base, created.code, nick)
         created
+    }
+
+    suspend fun renameCurrentRoom(newName: String): Result<String> = runCatching {
+        val st = _state.value
+        val trimmed = newName.trim()
+        if (trimmed.isEmpty() || trimmed.length > 40) {
+            error("房间名需要 1–40 个字符")
+        }
+        val token = settings.getRoomOwnerToken(st.serverUrl, st.roomCode)
+        if (token.isBlank()) {
+            error("仅房间创建者可以修改房间名")
+        }
+        val base = api.resolveServerBase(st.serverUrl)
+        val updated = api.renameFriendRoom(base, st.roomCode, token, trimmed).ifBlank { trimmed }
+        settings.saveRoomName(updated)
+        val updatedRooms = settings.recordRecentRoom(st.roomCode, updated, base)
+        if (settings.homeRoomCode.equals(st.roomCode, ignoreCase = true)) {
+            settings.homeRoomName = updated
+        }
+        _state.update {
+            it.copy(
+                roomName = updated,
+                homeRoomName = if (it.homeRoomCode.equals(st.roomCode, ignoreCase = true)) updated else it.homeRoomName,
+                recentRooms = updatedRooms,
+            )
+        }
+        updated
     }
 
     fun buildInviteText(): String {
@@ -1577,6 +1623,26 @@ class RoomController(
                 val payload = message.optJSONObject("payload") ?: return
                 val members = parseMembers(payload.optJSONArray("members"))
                 _state.update { it.copy(members = members) }
+            }
+
+            "room.renamed" -> {
+                val payload = message.optJSONObject("payload") ?: return
+                val newName = payload.optString("name").trim()
+                if (newName.isBlank()) return
+                val st = _state.value
+                settings.saveRoomName(newName)
+                val updatedRooms = settings.recordRecentRoom(st.roomCode, newName, st.serverUrl)
+                if (settings.homeRoomCode.equals(st.roomCode, ignoreCase = true)) {
+                    settings.homeRoomName = newName
+                }
+                _state.update {
+                    it.copy(
+                        roomName = newName,
+                        homeRoomName = if (it.homeRoomCode.equals(st.roomCode, ignoreCase = true)) newName else it.homeRoomName,
+                        recentRooms = updatedRooms,
+                    )
+                }
+                addLog("房间已更名为「$newName」")
             }
 
             "presence.changed" -> {

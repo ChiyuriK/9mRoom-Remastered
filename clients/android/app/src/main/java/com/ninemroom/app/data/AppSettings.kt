@@ -186,6 +186,103 @@ class AppSettings(context: Context) {
         get() = preferences.getString("home_room_name", "").orEmpty()
         set(value) = preferences.edit().putString("home_room_name", value.trim()).apply()
 
+    fun getRecentServers(): List<String> {
+        val raw = preferences.getString("recent_servers_json", "").orEmpty()
+        val list = mutableListOf<String>()
+        if (raw.isNotBlank()) {
+            runCatching {
+                val arr = org.json.JSONArray(raw)
+                for (i in 0 until arr.length()) {
+                    val s = arr.optString(i).trim()
+                    if (s.isNotBlank() && list.none { it.equals(s, ignoreCase = true) }) {
+                        list += s
+                    }
+                }
+            }
+        }
+        if (list.none { it.equals(DEFAULT_SERVER_URL, ignoreCase = true) }) {
+            list += DEFAULT_SERVER_URL
+        }
+        return list.take(5)
+    }
+
+    fun recordRecentServer(server: String): List<String> {
+        val norm = ServerAddress.normalize(server)
+        if (norm.isBlank()) return getRecentServers()
+        val list = getRecentServers().filterNot { it.equals(norm, ignoreCase = true) }.toMutableList()
+        list.add(0, norm)
+        val trimmed = list.take(5)
+        val arr = org.json.JSONArray()
+        trimmed.forEach { arr.put(it) }
+        preferences.edit().putString("recent_servers_json", arr.toString()).apply()
+        return trimmed
+    }
+
+    fun getRecentRooms(): List<RecentRoomItem> {
+        val raw = preferences.getString("recent_rooms_json", "").orEmpty()
+        val list = mutableListOf<RecentRoomItem>()
+        if (raw.isNotBlank()) {
+            runCatching {
+                val arr = org.json.JSONArray(raw)
+                for (i in 0 until arr.length()) {
+                    val obj = arr.optJSONObject(i) ?: continue
+                    val code = obj.optString("code").trim().lowercase()
+                    if (code.isNotBlank()) {
+                        list += RecentRoomItem(
+                            code = code,
+                            name = obj.optString("name").trim(),
+                            server = obj.optString("server").trim(),
+                        )
+                    }
+                }
+            }
+        }
+        return list.take(6)
+    }
+
+    fun recordRecentRoom(code: String, name: String, server: String): List<RecentRoomItem> {
+        val c = code.trim().lowercase()
+        val s = ServerAddress.normalize(server)
+        if (c.isBlank()) return getRecentRooms()
+        val list = getRecentRooms()
+            .filterNot { it.code.equals(c, ignoreCase = true) && it.server.equals(s, ignoreCase = true) }
+            .toMutableList()
+        list.add(0, RecentRoomItem(c, name.trim(), s))
+        val trimmed = list.take(6)
+        val arr = org.json.JSONArray()
+        trimmed.forEach { item ->
+            arr.put(
+                org.json.JSONObject()
+                    .put("code", item.code)
+                    .put("name", item.name)
+                    .put("server", item.server),
+            )
+        }
+        preferences.edit().putString("recent_rooms_json", arr.toString()).apply()
+        return trimmed
+    }
+
+    private fun ownerTokenKey(server: String, code: String): String =
+        "${ServerAddress.normalize(server).lowercase()}|${code.trim().lowercase()}"
+
+    fun saveRoomOwnerToken(server: String, code: String, token: String) {
+        if (code.isBlank() || token.isBlank()) return
+        val raw = preferences.getString("friend_room_owner_tokens", "").orEmpty()
+        val obj = runCatching { if (raw.isNotBlank()) org.json.JSONObject(raw) else org.json.JSONObject() }
+            .getOrElse { org.json.JSONObject() }
+        obj.put(ownerTokenKey(server, code), token.trim())
+        preferences.edit().putString("friend_room_owner_tokens", obj.toString()).apply()
+    }
+
+    fun getRoomOwnerToken(server: String, code: String): String {
+        if (server.isBlank() || code.isBlank()) return ""
+        val raw = preferences.getString("friend_room_owner_tokens", "").orEmpty()
+        if (raw.isBlank()) return ""
+        return runCatching {
+            org.json.JSONObject(raw).optString(ownerTokenKey(server, code), "")
+        }.getOrDefault("")
+    }
+
     var syncServerUrl: String
         get() = preferences.getString("sync_server_url", "").orEmpty()
         set(value) = preferences.edit().putString("sync_server_url", value.trim()).apply()

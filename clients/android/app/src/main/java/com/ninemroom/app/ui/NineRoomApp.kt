@@ -578,6 +578,12 @@ fun NineRoomApp(
                                     }
                                 }
                             },
+                            canRenameRoom = state.canRenameRoom,
+                            onRenameRoom = { newName ->
+                                roomViewModel.renameCurrentRoom(newName).onSuccess {
+                                    snackbar.showSnackbar("房间名已修改为「$it」")
+                                }
+                            },
                             onModeChange = roomViewModel::setMode,
                             onEditStatus = {
                                 navController.navigate(Destination.SyncList.route)
@@ -767,6 +773,7 @@ fun NineRoomApp(
                                     state.displayName.ifBlank { "学习者" },
                                 )
                             },
+                            recentRooms = state.recentRooms,
                             onParseInvite = roomViewModel::parseInviteOrJoinText,
                             hasFriendRooms = state.hasFriendRooms,
                             studyAppReminderEnabled = state.studyAppReminderEnabled,

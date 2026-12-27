@@ -392,6 +392,14 @@
                              Cursor="Hand" ToolTip="点击复制房间码"
                              MouseLeftButtonUp="CopyRoomCode_Click"
                              Visibility="{Binding IsInRoom, Converter={StaticResource BoolToVisibility}}" />
+                  <controls:M3Button Style="{StaticResource M3IconButton}"
+                                     Width="30" Height="30" Margin="4,2,0,0" VerticalAlignment="Center"
+                                     ToolTip="修改房间名（房主）"
+                                     Visibility="{Binding CanRenameCurrentRoom, Converter={StaticResource BoolToVisibility}}"
+                                     Click="RenameRoom_Click">
+                    <materialDesign:PackIcon Kind="PencilOutline" Width="16" Height="16"
+                                             Foreground="{DynamicResource BrushOnSurfaceVariant}" />
+                  </controls:M3Button>
                   <TextBlock Text="自习室" FontSize="22" FontWeight="Bold"
                              Foreground="{DynamicResource BrushOnSurface}">
                     <TextBlock.Style>

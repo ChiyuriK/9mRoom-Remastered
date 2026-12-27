@@ -21,25 +21,33 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Pause
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -83,6 +91,8 @@ fun HomeScreen(
     logs: List<LogLine>,
     onCopyRoomCode: () -> Unit,
     onCopyInvite: () -> Unit = {},
+    canRenameRoom: Boolean = false,
+    onRenameRoom: suspend (String) -> Result<String> = { Result.failure(IllegalStateException("不支持")) },
     onModeChange: (String) -> Unit,
     onEditStatus: () -> Unit,
     onSendChat: (String) -> Unit,
@@ -95,6 +105,11 @@ fun HomeScreen(
     var activeTab by rememberSaveable { mutableIntStateOf(0) }
     var draft by rememberSaveable { mutableStateOf("") }
     var selectedMember by remember { mutableStateOf<RoomMember?>(null) }
+    var showRenameDialog by remember { mutableStateOf(false) }
+    var renameDraft by remember { mutableStateOf("") }
+    var renameError by remember { mutableStateOf<String?>(null) }
+    var renaming by remember { mutableStateOf(false) }
+    val renameScope = rememberCoroutineScope()
     val memberSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     val chatLabel = if (chat.isEmpty()) "聊天" else "聊天 (${chat.size})"
@@ -109,6 +124,12 @@ fun HomeScreen(
             roomName = roomName.ifBlank { "未命名房间" },
             roomCode = roomCode,
             onlineCount = onlineCount,
+            canRenameRoom = canRenameRoom,
+            onRequestRename = {
+                renameDraft = roomName
+                renameError = null
+                showRenameDialog = true
+            },
             onCopyRoomCode = onCopyRoomCode,
             onCopyInvite = onCopyInvite,
         )
@@ -182,6 +203,53 @@ fun HomeScreen(
             )
         }
     }
+
+    if (showRenameDialog) {
+        AlertDialog(
+            onDismissRequest = { if (!renaming) showRenameDialog = false },
+            title = { Text("修改房间名") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = renameDraft,
+                        onValueChange = { if (it.length <= 40) renameDraft = it },
+                        label = { Text("新房间名（1–40 字）") },
+                        singleLine = true,
+                        enabled = !renaming,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    if (!renameError.isNullOrBlank()) {
+                        Text(
+                            renameError.orEmpty(),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                }
+            },
+            confirmButton = {
+                Button(
+                    enabled = !renaming && renameDraft.trim().isNotEmpty(),
+                    onClick = {
+                        renameScope.launch {
+                            renaming = true
+                            renameError = null
+                            onRenameRoom(renameDraft.trim())
+                                .onSuccess { showRenameDialog = false }
+                                .onFailure { err -> renameError = err.message ?: "修改失败" }
+                            renaming = false
+                        }
+                    },
+                ) { Text(if (renaming) "保存中…" else "保存") }
+            },
+            dismissButton = {
+                TextButton(
+                    enabled = !renaming,
+                    onClick = { showRenameDialog = false },
+                ) { Text("取消") }
+            },
+        )
+    }
 }
 
 @Composable
@@ -189,6 +257,8 @@ private fun CompactRoomHeader(
     roomName: String,
     roomCode: String,
     onlineCount: Int,
+    canRenameRoom: Boolean = false,
+    onRequestRename: () -> Unit = {},
     onCopyRoomCode: () -> Unit,
     onCopyInvite: () -> Unit,
 ) {
@@ -202,7 +272,7 @@ private fun CompactRoomHeader(
         Row(
             modifier = Modifier.weight(1f),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             Text(
                 roomName,
@@ -212,6 +282,19 @@ private fun CompactRoomHeader(
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f, fill = false),
             )
+            if (canRenameRoom) {
+                IconButton(
+                    onClick = onRequestRename,
+                    modifier = Modifier.size(28.dp),
+                ) {
+                    Icon(
+                        Icons.Outlined.Edit,
+                        contentDescription = "修改房间名",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
+            }
             if (roomCode.isNotBlank()) {
                 Surface(
                     onClick = onCopyRoomCode,
