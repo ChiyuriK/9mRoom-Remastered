@@ -31,10 +31,14 @@ enum class ThemePreset(
 }
 
 class AppSettings(context: Context) {
+    companion object {
+        const val DEFAULT_SERVER_URL = "https://9mroom.patchouli.work"
+    }
+
     private val preferences = context.getSharedPreferences("nine_room", Context.MODE_PRIVATE)
 
     var serverUrl: String
-        get() = preferences.getString("server_url", "").orEmpty()
+        get() = preferences.getString("server_url", null)?.takeIf { it.isNotBlank() } ?: DEFAULT_SERVER_URL
         set(value) = preferences.edit().putString("server_url", value.trim()).apply()
 
     var roomCode: String

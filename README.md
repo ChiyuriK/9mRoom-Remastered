@@ -97,6 +97,8 @@ Windows 端首次从旧版升级时，会自动把原目录的配置、统计和
 - **Android**：下载正式签名 APK 安装（Android 8.0 及以上）。
 - **服务端**：拉取仓库用 Docker 启动，或下载 Release 里的服务端压缩包。
 
+> 客户端已默认预填公共体验服务器 `https://9mroom.patchouli.work`，下载后无需自己部署服务器即可直接新建好友自习室体验，也可以随时切换为你自己的 Docker 服务器。
+
 ## 自建服务端（Docker）
 
 服务端基于 ASP.NET Core (.NET 8) + SQLite + WebSocket，平时轻载运行内存占用不高，自带网页管理页 `/admin` 和健康检查 `/healthz`。

@@ -130,7 +130,7 @@ fun ConnectScreen(
                 Column(Modifier.padding(20.dp)) {
                     Text("连接到房间", style = MaterialTheme.typography.titleLarge)
                     Text(
-                        "填写自建服务器地址和房间码。设置只保存在本机。",
+                        "已默认填入公共服务器，可直接新建或加入好友房间，也可随时改为自建地址。",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = 4.dp, bottom = 18.dp),
@@ -140,7 +140,7 @@ fun ConnectScreen(
                         value = server,
                         onValueChange = { server = it },
                         label = { Text("服务器地址") },
-                        placeholder = { Text("例如 room.example.com 或 124.x.x.x:5080") },
+                        placeholder = { Text("例如 9mroom.patchouli.work 或自建地址") },
                         singleLine = true,
                         enabled = !connecting,
                         keyboardOptions = KeyboardOptions(

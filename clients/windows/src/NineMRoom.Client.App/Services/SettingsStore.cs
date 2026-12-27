@@ -5,7 +5,9 @@ namespace NineMRoom.Client.App;
 
 public sealed class AppSettings
 {
-    public string ServerBase { get; set; } = "http://127.0.0.1:5080";
+    public const string DefaultServerBase = "https://9mroom.patchouli.work";
+
+    public string ServerBase { get; set; } = DefaultServerBase;
     public string Room { get; set; } = "demo";
     public string RoomName { get; set; } = string.Empty;
     public string HomeRoom { get; set; } = string.Empty;
@@ -245,6 +247,10 @@ public static class SettingsStore
                 var settings = JsonSerializer.Deserialize<AppSettings>(File.ReadAllText(path));
                 if (settings is not null)
                 {
+                    if (string.IsNullOrWhiteSpace(settings.ServerBase))
+                    {
+                        settings.ServerBase = AppSettings.DefaultServerBase;
+                    }
                     CurrentPath = path;
                     return settings;
                 }
