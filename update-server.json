@@ -1,10 +1,10 @@
 {
   "platform": "server",
-  "version": "1.4.3",
-  "tag": "v1.4.3",
-  "release": "https://github.com/ChiyuriK/9mRoom-Remastered/releases/tag/v1.4.3",
+  "version": "2.0.0",
+  "tag": "v2.0.0",
+  "release": "https://github.com/ChiyuriK/9mRoom-Remastered/releases/tag/v2.0.0",
   "linux": {
-    "asset": "9mRoom-Remastered-Server-1.4.3-linux-x64.tar.gz",
+    "asset": "9mRoom-Remastered-Server-2.0.0-linux-x64.tar.gz",
     "entry": "run-server.sh"
   }
 }

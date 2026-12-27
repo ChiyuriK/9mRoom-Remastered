@@ -1,20 +1,17 @@
 {
-  "version": "1.2.1",
-  "tag": "windows-v1.2.1",
-  "release": "https://github.com/Miyu3710/9mRoom/releases/tag/windows-v1.2.1",
+  "version": "2.0.0",
+  "tag": "v2.0.0",
+  "release": "https://github.com/ChiyuriK/9mRoom-Remastered/releases/tag/v2.0.0",
   "windows": {
-    "asset": "9mRoom-Setup-1.2.1.msi",
-    "sha256": "F5CB44DD3B7CC8109B63CB3EEFA53F9280FAEA643E68F18A1ACC05B503AFD0E6"
+    "asset": "9mRoom-Remastered-2.0.0-win-x64.zip"
   },
   "linux": {
-    "asset": "9mRoom-Server-1.2.0-linux-x64.tar.gz",
-    "sha256": "24226E4D682D8D1C0EBEE1A912DBB203DD5BA0855F3C328172BC699B46D89B87",
+    "asset": "9mRoom-Remastered-Server-2.0.0-linux-x64.tar.gz",
     "entry": "run-server.sh"
   },
   "android": {
-    "version": "1.1.6",
-    "tag": "android-v1.1.6",
-    "asset": "9mRoom-Android-1.1.6.apk",
-    "sha256": "57D2DA62C4621025D6091687818771AE47980C09CA3655E782B2C7B914748316"
+    "version": "2.0.0",
+    "tag": "v2.0.0",
+    "asset": "9mRoom-Remastered-2.0.0-android.apk"
   }
 }
