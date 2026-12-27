@@ -83,10 +83,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
-import com.ninemroom.app.ui.QrCodeEncoder
-import kotlinx.coroutines.delay
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
@@ -199,17 +196,6 @@ fun SettingsScreen(
     var creatingFriendRoom by remember { mutableStateOf(false) }
     var pairingInput by rememberSaveable { mutableStateOf("") }
     var quickStatusMessage by remember { mutableStateOf("") }
-    var pairingQrCode by remember { mutableStateOf<String?>(null) }
-    var pairingQrSecondsLeft by remember { mutableIntStateOf(60) }
-    LaunchedEffect(pairingQrCode) {
-        if (pairingQrCode != null) {
-            pairingQrSecondsLeft = 60
-            while (pairingQrSecondsLeft > 0) {
-                delay(1_000L)
-                pairingQrSecondsLeft--
-            }
-        }
-    }
     var updateStatus by remember { mutableStateOf("") }
     var updateInfo by remember { mutableStateOf<UpdateInfo?>(null) }
     val context = LocalContext.current
@@ -305,7 +291,7 @@ fun SettingsScreen(
                 HorizontalDivider(modifier = Modifier.padding(top = 10.dp, bottom = 2.dp))
                 SettingAction(
                     title = "跨端配对与导入",
-                    description = "生成 60 秒配对二维码，或粘贴配对码 / 邀请文案",
+                    description = "复制 60 秒配对码，或粘贴配对码 / 邀请文案",
                     onClick = { showPairingDialog = true },
                 )
                 if (quickStatusMessage.isNotBlank()) {
@@ -614,6 +600,17 @@ fun SettingsScreen(
                     )
                 }
                 SettingAction(
+                    title = "支持项目（爱发电）",
+                    description = "所有功能永久免费，欢迎自愿请喝一杯奶茶",
+                    onClick = {
+                        runCatching {
+                            context.startActivity(
+                                Intent(Intent.ACTION_VIEW, Uri.parse("https://afdian.com/a/chiyurik")),
+                            )
+                        }
+                    },
+                )
+                SettingAction(
                     title = "开源许可",
                     description = "查看使用的开源组件",
                     onClick = { showLicenses = true },
@@ -740,7 +737,7 @@ fun SettingsScreen(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        "生成 60 秒配对二维码同步服务器、同步码与当前房间，或粘贴邀请 / 配对码直接导入。",
+                        "复制 60 秒配对码同步服务器、同步码与当前房间，或粘贴邀请 / 配对码直接导入。",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -757,17 +754,15 @@ fun SettingsScreen(
                                 val code = onGeneratePairingCode()
                                 if (code.isNotBlank()) {
                                     pairingInput = code
-                                    showPairingDialog = false
-                                    pairingQrCode = code
                                     scope.launch {
                                         clipboard.setClipEntry(
                                             ClipEntry(ClipData.newPlainText("pairing_code", code)),
                                         )
-                                        quickStatusMessage = "60 秒配对码已复制"
+                                        quickStatusMessage = "60 秒配对码已复制到剪贴板"
                                     }
                                 }
                             },
-                        ) { Text("生成二维码") }
+                        ) { Text("复制配对码") }
                         Button(
                             enabled = pairingInput.isNotBlank(),
                             onClick = {
@@ -785,72 +780,6 @@ fun SettingsScreen(
             },
             confirmButton = {
                 TextButton(onClick = { showPairingDialog = false }) { Text("关闭") }
-            },
-        )
-    }
-
-    pairingQrCode?.let { qrPayload ->
-        val qrBitmap = remember(qrPayload) {
-            runCatching { QrCodeEncoder.renderBitmap(qrPayload, 520) }.getOrNull()
-        }
-        AlertDialog(
-            onDismissRequest = { pairingQrCode = null },
-            title = { Text("扫码跨端配对") },
-            text = {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    if (qrBitmap != null) {
-                        Surface(
-                            color = Color.White,
-                            shape = RoundedCornerShape(12.dp),
-                        ) {
-                            Image(
-                                bitmap = qrBitmap.asImageBitmap(),
-                                contentDescription = "配对二维码",
-                                modifier = Modifier
-                                    .size(220.dp)
-                                    .padding(10.dp),
-                            )
-                        }
-                    }
-                    Text(
-                        if (pairingQrSecondsLeft > 0) "剩余 $pairingQrSecondsLeft 秒有效" else "二维码已过期，请刷新",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = if (pairingQrSecondsLeft > 0) {
-                            MaterialTheme.colorScheme.primary
-                        } else {
-                            MaterialTheme.colorScheme.error
-                        },
-                    )
-                    Text(
-                        "使用另一台手机系统相机扫码，或复制配对码粘贴到电脑端导入。",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        val fresh = onGeneratePairingCode()
-                        if (fresh.isNotBlank()) {
-                            pairingInput = fresh
-                            pairingQrCode = fresh
-                            scope.launch {
-                                clipboard.setClipEntry(
-                                    ClipEntry(ClipData.newPlainText("pairing_code", fresh)),
-                                )
-                            }
-                        }
-                    },
-                ) { Text("刷新") }
-            },
-            dismissButton = {
-                TextButton(onClick = { pairingQrCode = null }) { Text("关闭") }
             },
         )
     }

@@ -23,8 +23,6 @@ public partial class SettingsView : UserControl
 {
     private bool _syncingPreset;
     private bool _loadingTheme;
-    private System.Windows.Threading.DispatcherTimer? _pairingQrTimer;
-    private int _pairingQrSecondsLeft;
     private string _fontFamily = "Segoe UI";
     private string _fontWeight = "SemiBold";
     private double _fontSize = 12;
@@ -239,43 +237,7 @@ public partial class SettingsView : UserControl
         var code = ViewModel.GeneratePairingCode();
         PairingCodeBox.Text = code;
         try { System.Windows.Clipboard.SetText(code); } catch { }
-
-        try
-        {
-            PairingQrImage.Source = QrCodeEncoder.RenderBitmap(code, 260);
-            PairingQrCard.Visibility = Visibility.Visible;
-            _pairingQrSecondsLeft = 60;
-            PairingQrCountdownText.Text = "剩余 60 秒有效";
-
-            _pairingQrTimer ??= new System.Windows.Threading.DispatcherTimer
-            {
-                Interval = TimeSpan.FromSeconds(1)
-            };
-            _pairingQrTimer.Tick -= PairingQrTimer_Tick;
-            _pairingQrTimer.Tick += PairingQrTimer_Tick;
-            _pairingQrTimer.Stop();
-            _pairingQrTimer.Start();
-        }
-        catch
-        {
-            PairingQrCard.Visibility = Visibility.Collapsed;
-        }
-
-        ViewModel.ShowNoticeText("60 秒配对码与二维码已生成，配对码已复制到剪贴板。");
-    }
-
-    private void PairingQrTimer_Tick(object? sender, EventArgs e)
-    {
-        _pairingQrSecondsLeft--;
-        if (_pairingQrSecondsLeft <= 0)
-        {
-            _pairingQrTimer?.Stop();
-            PairingQrCountdownText.Text = "二维码已过期，请点击刷新重新生成";
-        }
-        else
-        {
-            PairingQrCountdownText.Text = $"剩余 {_pairingQrSecondsLeft} 秒有效";
-        }
+        ViewModel.ShowNoticeText("60 秒配对码已生成并复制到剪贴板。");
     }
 
     private void PairingCodeBox_Pasting(object sender, DataObjectPastingEventArgs e)
@@ -291,12 +253,6 @@ public partial class SettingsView : UserControl
                 PairingCodeBox.CaretIndex = flattened.Length;
             }
         }
-    }
-
-    private void ClosePairingQr_Click(object sender, RoutedEventArgs e)
-    {
-        _pairingQrTimer?.Stop();
-        PairingQrCard.Visibility = Visibility.Collapsed;
     }
 
     private async void ImportPairingCode_Click(object sender, RoutedEventArgs e)
@@ -766,6 +722,22 @@ public partial class SettingsView : UserControl
         if (ViewModel is not null)
         {
             await ViewModel.DownloadAndInstallUpdateAsync();
+        }
+    }
+
+    private void OpenSponsor_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
+            {
+                FileName = "https://afdian.com/a/chiyurik",
+                UseShellExecute = true,
+            });
+        }
+        catch
+        {
+            ViewModel?.ShowNoticeText("无法打开浏览器，请手动访问 https://afdian.com/a/chiyurik");
         }
     }
 }

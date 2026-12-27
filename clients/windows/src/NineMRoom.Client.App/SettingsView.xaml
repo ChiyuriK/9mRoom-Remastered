@@ -218,7 +218,7 @@
                   <Border Height="1" Background="{DynamicResource BrushOutlineVariant}" Margin="0,16,0,0" />
                 </StackPanel>
 
-                <TextBlock Text="跨端配对码与二维码（同步服务器地址、同步码与当前房间，60 秒有效）"
+                <TextBlock Text="跨端配对码（同步服务器地址、同步码与当前房间，60 秒有效）"
                            FontSize="13.5" Foreground="{DynamicResource BrushOnSurfaceVariant}" Margin="0,0,0,10" />
                 <Grid>
                   <Grid.ColumnDefinitions>
@@ -227,47 +227,14 @@
                     <ColumnDefinition Width="Auto" />
                   </Grid.ColumnDefinitions>
                   <TextBox x:Name="PairingCodeBox" Grid.Column="0" Style="{StaticResource M3TextBoxCompact}"
-                           controls:M3Field.Label="粘贴 9mroom://pair?... 配对码或邀请文案" />
+                           controls:M3Field.Label="粘贴配对码或邀请文案" />
                   <controls:M3Button Grid.Column="1" Style="{StaticResource M3OutlinedButton}"
-                                     Content="生成二维码" Margin="10,0,0,0" VerticalAlignment="Center"
+                                     Content="复制配对码" Margin="10,0,0,0" VerticalAlignment="Center"
                                      Click="GeneratePairingCode_Click" />
                   <controls:M3Button Grid.Column="2" Style="{StaticResource M3FilledButton}"
                                      Content="导入" Margin="8,0,0,0" VerticalAlignment="Center"
                                      Click="ImportPairingCode_Click" />
                 </Grid>
-
-                <!-- 跨端配对二维码预览区 -->
-                <Border x:Name="PairingQrCard" Visibility="Collapsed"
-                        Margin="0,14,0,0" Padding="16" CornerRadius="14"
-                        Background="{DynamicResource BrushSurfaceContainerLow}"
-                        BorderBrush="{DynamicResource BrushOutlineVariant}" BorderThickness="1">
-                  <Grid>
-                    <Grid.ColumnDefinitions>
-                      <ColumnDefinition Width="Auto" />
-                      <ColumnDefinition Width="*" />
-                    </Grid.ColumnDefinitions>
-                    <Border Grid.Column="0" Background="White" CornerRadius="10" Padding="8"
-                            VerticalAlignment="Center">
-                      <Image x:Name="PairingQrImage" Width="196" Height="196"
-                             RenderOptions.BitmapScalingMode="NearestNeighbor" />
-                    </Border>
-                    <StackPanel Grid.Column="1" Margin="20,0,0,0" VerticalAlignment="Center">
-                      <TextBlock Text="手机扫码一键配对" FontSize="17" FontWeight="SemiBold" />
-                      <TextBlock x:Name="PairingQrCountdownText"
-                                 Text="剩余 60 秒有效" FontSize="18" FontWeight="Bold"
-                                 Foreground="{DynamicResource BrushPrimary}" Margin="0,8,0,0" />
-                      <TextBlock Text="打开手机系统相机或扫一扫对准二维码即可跳转 9mRoom+ 导入配置，配对码也已复制到剪贴板。"
-                                 FontSize="13.5" TextWrapping="Wrap"
-                                 Foreground="{DynamicResource BrushOnSurfaceVariant}" Margin="0,8,0,14" />
-                      <StackPanel Orientation="Horizontal">
-                        <controls:M3Button Style="{StaticResource M3FilledTonalButton}" Content="刷新二维码"
-                                           Margin="0,0,10,0" Click="GeneratePairingCode_Click" />
-                        <controls:M3Button Style="{StaticResource M3OutlinedButton}" Content="收起"
-                                           Click="ClosePairingQr_Click" />
-                      </StackPanel>
-                    </StackPanel>
-                  </Grid>
-                </Border>
               </StackPanel>
             </Border>
           </StackPanel>
@@ -847,19 +814,23 @@
               </StackPanel>
             </Border>
 
-            <TextBlock Text="开源协议与致谢" Style="{StaticResource SettingsGroupLabel}" />
+            <TextBlock Text="关于与致谢" Style="{StaticResource SettingsGroupLabel}" />
             <Border Style="{StaticResource SettingsSheet}">
               <StackPanel>
                 <TextBlock Text="9mRoom+" FontSize="16" FontWeight="SemiBold" />
-                <TextBlock Text="开源协议：MIT License" FontSize="14.5"
-                           Foreground="{DynamicResource BrushPrimary}" Margin="0,6,0,0" />
+                <TextBlock Text="基于原版 9mRoom 扩展的跨平台在线自习室与自律工具" FontSize="13.5"
+                           Foreground="{DynamicResource BrushOnSurfaceVariant}" Margin="0,4,0,0" />
                 <Border Height="1" Background="{DynamicResource BrushOutlineVariant}" Margin="0,12,0,12" />
                 <TextBlock FontSize="14" LineHeight="24" Foreground="{DynamicResource BrushOnSurfaceVariant}" TextWrapping="Wrap">
                   <Run Text="致谢：" FontWeight="SemiBold" Foreground="{DynamicResource BrushOnSurface}" /><LineBreak />
                   <Run Text="• 感谢原作者 朔月 及原版 9mRoom 项目，奠定了联机自习室的核心构想与基础架构。" /><LineBreak />
-                  <Run Text="• 感谢 edmond 公开的 CTDP 与 RSIP 自制力工程方法论（MIT License）。" /><LineBreak />
-                  <Run Text="• 感谢 .NET / WPF、MaterialDesignInXaml、Microsoft.Data.Sqlite、Jetpack Compose、Go 等开源项目与社区。" />
+                  <Run Text="• 感谢 edmond 公开的 CTDP 与 RSIP 自制力工程方法论（MIT 协议开放）。" /><LineBreak />
+                  <Run Text="• 感谢 .NET / WPF、MaterialDesignInXaml、Microsoft.Data.Sqlite、Jetpack Compose、ASP.NET Core 等开源项目与社区。" />
                 </TextBlock>
+                <StackPanel Orientation="Horizontal" Margin="0,14,0,0">
+                  <controls:M3Button Style="{StaticResource M3OutlinedButton}" Content="支持项目（爱发电）"
+                                     Click="OpenSponsor_Click" />
+                </StackPanel>
               </StackPanel>
             </Border>
           </StackPanel>
