@@ -37,7 +37,7 @@
              VerticalAlignment="Top" />
 
     <StackPanel Visibility="{Binding HasRecentRooms, Converter={StaticResource BoolToVisibility}}" Margin="0,6,0,2">
-      <TextBlock Text="最近房间" FontSize="12" Foreground="{DynamicResource BrushOnSurfaceVariant}" Margin="2,0,0,4" />
+      <TextBlock Text="最近房间（右键可删除）" FontSize="12" Foreground="{DynamicResource BrushOnSurfaceVariant}" Margin="2,0,0,4" />
       <ItemsControl ItemsSource="{Binding RecentRooms}">
         <ItemsControl.ItemsPanel>
           <ItemsPanelTemplate>
@@ -48,10 +48,12 @@
           <DataTemplate>
             <controls:M3Button Style="{StaticResource M3OutlinedButton}"
                                Content="{Binding DisplayLabel}"
-                               Tag="{Binding Code}"
+                               Tag="{Binding}"
+                               ToolTip="点击填入，右键删除"
                                Height="28" MinWidth="60" Padding="10,0" FontSize="12"
                                Margin="0,0,6,6"
-                               Click="RecentRoom_Click" />
+                               Click="RecentRoom_Click"
+                               MouseRightButtonUp="RecentRoom_RightClick" />
           </DataTemplate>
         </ItemsControl.ItemTemplate>
       </ItemsControl>

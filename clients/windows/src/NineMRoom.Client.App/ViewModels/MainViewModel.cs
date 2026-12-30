@@ -1882,9 +1882,10 @@ public sealed class MainViewModel : ObservableObject, IDisposable
 
     private void LoadRecentAndOwnerData()
     {
+        var hasSavedServers = !string.IsNullOrWhiteSpace(_settings.RecentServersJson);
         try
         {
-            if (!string.IsNullOrWhiteSpace(_settings.RecentServersJson))
+            if (hasSavedServers)
             {
                 var list = JsonSerializer.Deserialize<List<string>>(_settings.RecentServersJson);
                 if (list is not null)
@@ -1901,7 +1902,8 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         }
         catch { }
 
-        if (!RecentServers.Any(e => string.Equals(e, AppSettings.DefaultServerBase, StringComparison.OrdinalIgnoreCase)))
+        if (!hasSavedServers &&
+            !RecentServers.Any(e => string.Equals(e, AppSettings.DefaultServerBase, StringComparison.OrdinalIgnoreCase)))
         {
             RecentServers.Add(AppSettings.DefaultServerBase);
         }
@@ -2006,6 +2008,72 @@ public sealed class MainViewModel : ObservableObject, IDisposable
         catch { }
 
         OnPropertyChanged(nameof(HasRecentRooms));
+    }
+
+    public void RemoveRecentRoom(string code, string server)
+    {
+        var normalizedCode = (code ?? string.Empty).Trim().ToLowerInvariant();
+        var normalizedServer = SyncClient.NormalizeBase(server ?? string.Empty);
+        var removedLabel = string.Empty;
+        for (var i = RecentRooms.Count - 1; i >= 0; i--)
+        {
+            var entry = RecentRooms[i];
+            if (string.Equals(entry.Code, normalizedCode, StringComparison.OrdinalIgnoreCase) &&
+                (string.IsNullOrWhiteSpace(normalizedServer) ||
+                 string.Equals(entry.Server, normalizedServer, StringComparison.OrdinalIgnoreCase) ||
+                 string.Equals(entry.Server, server, StringComparison.OrdinalIgnoreCase)))
+            {
+                if (string.IsNullOrEmpty(removedLabel)) removedLabel = entry.DisplayLabel;
+                RecentRooms.RemoveAt(i);
+            }
+        }
+
+        if (string.IsNullOrEmpty(removedLabel))
+        {
+            return;
+        }
+
+        try
+        {
+            _settings.RecentRoomsJson = JsonSerializer.Serialize(RecentRooms.ToList());
+            SettingsStore.Save(_settings, notify: false);
+        }
+        catch { }
+
+        OnPropertyChanged(nameof(HasRecentRooms));
+        ShowNotice($"已删除最近房间：{removedLabel}");
+    }
+
+    public void RemoveRecentServer(string server)
+    {
+        var trimmed = (server ?? string.Empty).Trim();
+        var normalized = SyncClient.NormalizeBase(trimmed);
+        var removed = false;
+        for (var i = RecentServers.Count - 1; i >= 0; i--)
+        {
+            if (string.Equals(RecentServers[i], trimmed, StringComparison.OrdinalIgnoreCase) ||
+                (!string.IsNullOrWhiteSpace(normalized) &&
+                 string.Equals(RecentServers[i], normalized, StringComparison.OrdinalIgnoreCase)))
+            {
+                RecentServers.RemoveAt(i);
+                removed = true;
+            }
+        }
+
+        if (!removed)
+        {
+            return;
+        }
+
+        try
+        {
+            _settings.RecentServersJson = JsonSerializer.Serialize(RecentServers.ToList());
+            SettingsStore.Save(_settings, notify: false);
+        }
+        catch { }
+
+        OnPropertyChanged(nameof(HasRecentServers));
+        ShowNotice($"已删除最近服务器：{trimmed}");
     }
 
     public async Task<bool> RenameCurrentRoomAsync(string newName)
@@ -4872,7 +4940,7 @@ public sealed class MainViewModel : ObservableObject, IDisposable
                         if (manifestLatest > manifestCurrent)
                         {
                             _isUpdateAvailable = true;
-                            _updateStatusText = $"发现新版本 9mRoom {manifestLatest}";
+                            _updateStatusText = $"发现新版本 9mRoom+ {manifestLatest}";
                         }
                         else
                         {

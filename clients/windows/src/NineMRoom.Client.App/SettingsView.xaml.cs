@@ -151,6 +151,15 @@ public partial class SettingsView : UserControl
         }
     }
 
+    private void RecentServer_RightClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if (ViewModel is not null && !ViewModel.IsConnected && sender is FrameworkElement { Tag: string server })
+        {
+            ViewModel.RemoveRecentServer(server);
+            e.Handled = true;
+        }
+    }
+
     private void CopyRoomCode_Click(object sender, RoutedEventArgs e)
     {
         if (ViewModel is null || !ViewModel.IsInRoom || string.IsNullOrWhiteSpace(ViewModel.Room))

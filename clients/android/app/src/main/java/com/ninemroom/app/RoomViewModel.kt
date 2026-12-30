@@ -83,4 +83,10 @@ class RoomViewModel(application: Application) : AndroidViewModel(application) {
     fun refreshPresence() = controller.refreshPresence()
 
     fun refreshOverlay() = controller.refreshOverlay()
+
+    fun removeRecentRoom(code: String, server: String) =
+        controller.removeRecentRoom(code, server)
+
+    fun removeRecentServer(server: String) =
+        controller.removeRecentServer(server)
 }

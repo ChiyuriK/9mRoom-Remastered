@@ -273,6 +273,8 @@ fun NineRoomApp(
             },
             onParseInvite = roomViewModel::parseInviteOrJoinText,
             onImportPairingCode = roomViewModel::importPairingCode,
+            onRemoveRecentRoom = roomViewModel::removeRecentRoom,
+            onRemoveRecentServer = roomViewModel::removeRecentServer,
         )
         return
     }
@@ -774,6 +776,7 @@ fun NineRoomApp(
                                 )
                             },
                             recentRooms = state.recentRooms,
+                            onRemoveRecentRoom = roomViewModel::removeRecentRoom,
                             onParseInvite = roomViewModel::parseInviteOrJoinText,
                             hasFriendRooms = state.hasFriendRooms,
                             studyAppReminderEnabled = state.studyAppReminderEnabled,

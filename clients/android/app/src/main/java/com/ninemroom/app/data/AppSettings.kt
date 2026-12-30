@@ -187,6 +187,7 @@ class AppSettings(context: Context) {
         set(value) = preferences.edit().putString("home_room_name", value.trim()).apply()
 
     fun getRecentServers(): List<String> {
+        val hasSaved = preferences.contains("recent_servers_json")
         val raw = preferences.getString("recent_servers_json", "").orEmpty()
         val list = mutableListOf<String>()
         if (raw.isNotBlank()) {
@@ -200,7 +201,7 @@ class AppSettings(context: Context) {
                 }
             }
         }
-        if (list.none { it.equals(DEFAULT_SERVER_URL, ignoreCase = true) }) {
+        if (!hasSaved && list.none { it.equals(DEFAULT_SERVER_URL, ignoreCase = true) }) {
             list += DEFAULT_SERVER_URL
         }
         return list.take(5)
@@ -216,6 +217,18 @@ class AppSettings(context: Context) {
         trimmed.forEach { arr.put(it) }
         preferences.edit().putString("recent_servers_json", arr.toString()).apply()
         return trimmed
+    }
+
+    fun removeRecentServer(server: String): List<String> {
+        val target = server.trim()
+        val norm = ServerAddress.normalize(target)
+        val remaining = getRecentServers().filterNot {
+            it.equals(target, ignoreCase = true) || (norm.isNotBlank() && it.equals(norm, ignoreCase = true))
+        }
+        val arr = org.json.JSONArray()
+        remaining.forEach { arr.put(it) }
+        preferences.edit().putString("recent_servers_json", arr.toString()).apply()
+        return remaining
     }
 
     fun getRecentRooms(): List<RecentRoomItem> {
@@ -249,8 +262,28 @@ class AppSettings(context: Context) {
             .toMutableList()
         list.add(0, RecentRoomItem(c, name.trim(), s))
         val trimmed = list.take(6)
+        saveRecentRoomsList(trimmed)
+        return trimmed
+    }
+
+    fun removeRecentRoom(code: String, server: String): List<RecentRoomItem> {
+        val c = code.trim().lowercase()
+        val s = server.trim()
+        val normS = ServerAddress.normalize(s)
+        val remaining = getRecentRooms().filterNot { item ->
+            item.code.equals(c, ignoreCase = true) && (
+                s.isBlank() ||
+                    item.server.equals(s, ignoreCase = true) ||
+                    (normS.isNotBlank() && item.server.equals(normS, ignoreCase = true))
+                )
+        }
+        saveRecentRoomsList(remaining)
+        return remaining
+    }
+
+    private fun saveRecentRoomsList(items: List<RecentRoomItem>) {
         val arr = org.json.JSONArray()
-        trimmed.forEach { item ->
+        items.forEach { item ->
             arr.put(
                 org.json.JSONObject()
                     .put("code", item.code)
@@ -259,7 +292,6 @@ class AppSettings(context: Context) {
             )
         }
         preferences.edit().putString("recent_rooms_json", arr.toString()).apply()
-        return trimmed
     }
 
     private fun ownerTokenKey(server: String, code: String): String =

@@ -1,7 +1,9 @@
 package com.ninemroom.app.feature.connect
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -22,7 +24,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -45,8 +46,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -60,7 +63,7 @@ import com.ninemroom.app.data.AppIconVariant
 import com.ninemroom.app.data.ConnectionStatus
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
 @Composable
 fun ConnectScreen(
     state: RoomUiState,
@@ -70,6 +73,8 @@ fun ConnectScreen(
     },
     onParseInvite: (String) -> Pair<String?, String?> = { null to null },
     onImportPairingCode: (String) -> Result<String> = { Result.failure(IllegalStateException("不支持")) },
+    onRemoveRecentRoom: (code: String, server: String) -> Unit = { _, _ -> },
+    onRemoveRecentServer: (server: String) -> Unit = {},
 ) {
     var server by rememberSaveable(state.serverUrl) { mutableStateOf(state.serverUrl) }
     var room by rememberSaveable(state.roomCode) { mutableStateOf(state.roomCode) }
@@ -80,6 +85,7 @@ fun ConnectScreen(
     var quickTip by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val clipboard = LocalClipboard.current
+    val haptic = LocalHapticFeedback.current
 
     val connecting = state.status == ConnectionStatus.Connecting
     Surface(
@@ -154,18 +160,41 @@ fun ConnectScreen(
                         modifier = Modifier.fillMaxWidth(),
                     )
                     if (state.recentServers.size > 1) {
+                        Text(
+                            "最近服务器（长按可删除）",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 8.dp, bottom = 4.dp),
+                        )
                         FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalArrangement = Arrangement.spacedBy(0.dp),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(top = 4.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                            modifier = Modifier.fillMaxWidth(),
                         ) {
                             state.recentServers.forEach { item ->
-                                AssistChip(
-                                    onClick = { server = item },
-                                    label = { Text(item.removePrefix("https://").removePrefix("http://"), maxLines = 1) },
-                                )
+                                val shortLabel = item.removePrefix("https://").removePrefix("http://")
+                                Surface(
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .combinedClickable(
+                                            onClick = { server = item },
+                                            onLongClick = {
+                                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                                onRemoveRecentServer(item)
+                                                quickTip = "已删除最近服务器：$shortLabel"
+                                            },
+                                        ),
+                                ) {
+                                    Text(
+                                        shortLabel,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        maxLines = 1,
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                    )
+                                }
                             }
                         }
                     }
@@ -182,23 +211,45 @@ fun ConnectScreen(
                         modifier = Modifier.fillMaxWidth(),
                     )
                     if (state.recentRooms.isNotEmpty()) {
+                        Text(
+                            "最近房间（长按可删除）",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 8.dp, bottom = 4.dp),
+                        )
                         FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalArrangement = Arrangement.spacedBy(0.dp),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(top = 4.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                            modifier = Modifier.fillMaxWidth(),
                         ) {
                             state.recentRooms.forEach { item ->
-                                AssistChip(
-                                    onClick = {
-                                        room = item.code
-                                        if (item.server.isNotBlank()) {
-                                            server = item.server
-                                        }
-                                    },
-                                    label = { Text(item.label, maxLines = 1) },
-                                )
+                                Surface(
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .combinedClickable(
+                                            onClick = {
+                                                room = item.code
+                                                if (item.server.isNotBlank()) {
+                                                    server = item.server
+                                                }
+                                            },
+                                            onLongClick = {
+                                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                                onRemoveRecentRoom(item.code, item.server)
+                                                quickTip = "已删除最近房间：${item.label}"
+                                            },
+                                        ),
+                                ) {
+                                    Text(
+                                        item.label,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        maxLines = 1,
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                    )
+                                }
                             }
                         }
                     }

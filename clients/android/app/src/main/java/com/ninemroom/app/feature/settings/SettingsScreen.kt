@@ -14,10 +14,13 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -84,9 +87,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -112,7 +117,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 
-@OptIn(ExperimentalLayoutApi::class)
+@OptIn(ExperimentalLayoutApi::class, ExperimentalFoundationApi::class)
 @Composable
 fun SettingsScreen(
     dynamicColor: Boolean,
@@ -177,6 +182,7 @@ fun SettingsScreen(
     onDisconnect: () -> Unit,
     onSwitchRoom: (String) -> Unit = {},
     recentRooms: List<com.ninemroom.app.data.RecentRoomItem> = emptyList(),
+    onRemoveRecentRoom: (code: String, server: String) -> Unit = { _, _ -> },
     onParseInvite: (String) -> Pair<String?, String?> = { null to null },
     hasFriendRooms: Boolean = false,
     studyAppReminderEnabled: Boolean = true,
@@ -212,6 +218,7 @@ fun SettingsScreen(
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
     val clipboard = LocalClipboard.current
+    val haptic = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
     val appSettings = remember { AppSettings(context) }
     var currentIcon by remember { mutableStateOf(AppIconSwitcher.current(context)) }
@@ -306,36 +313,34 @@ fun SettingsScreen(
             }
         }
 
-        if (isServerRoom) {
-            item {
-                SettingsCard("家房间", Icons.Outlined.Home) {
-                    Text(
-                        if (homeRoomCode.isBlank()) "未设置" else "$homeRoomName（$homeRoomCode）",
-                        style = MaterialTheme.typography.bodyLarge,
-                    )
-                    Text(
-                        "打开应用时自动登录服务器并进入这个房间。",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 2.dp),
-                    )
-                    SettingSwitch(
-                        title = "打开应用自动连接",
-                        description = "启动后自动登录并进入家房间",
-                        checked = autoConnect,
-                        onCheckedChange = onAutoConnectChange,
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(
-                            onClick = onSetHomeRoom,
-                            enabled = roomName.isNotBlank(),
-                        ) {
-                            Text("设为当前房间")
-                        }
-                        if (homeRoomCode.isNotBlank()) {
-                            TextButton(onClick = onClearHomeRoom) {
-                                Text("清除")
-                            }
+        item {
+            SettingsCard("家房间", Icons.Outlined.Home) {
+                Text(
+                    if (homeRoomCode.isBlank()) "未设置" else "$homeRoomName（$homeRoomCode）",
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+                Text(
+                    "打开应用时自动登录服务器并进入这个房间。",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 2.dp),
+                )
+                SettingSwitch(
+                    title = "打开应用自动连接",
+                    description = "启动后自动登录并进入家房间",
+                    checked = autoConnect,
+                    onCheckedChange = onAutoConnectChange,
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(
+                        onClick = onSetHomeRoom,
+                        enabled = roomName.isNotBlank(),
+                    ) {
+                        Text("设为当前房间")
+                    }
+                    if (homeRoomCode.isNotBlank()) {
+                        TextButton(onClick = onClearHomeRoom) {
+                            Text("清除")
                         }
                     }
                 }
@@ -667,16 +672,39 @@ fun SettingsScreen(
                         modifier = Modifier.fillMaxWidth(),
                     )
                     if (recentRooms.isNotEmpty()) {
+                        Text(
+                            "最近房间（长按可删除）",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                         FlowRow(
                             horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalArrangement = Arrangement.spacedBy(0.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             recentRooms.forEach { item ->
-                                androidx.compose.material3.AssistChip(
-                                    onClick = { switchRoomInput = item.code },
-                                    label = { Text(item.label, maxLines = 1) },
-                                )
+                                Surface(
+                                    shape = RoundedCornerShape(10.dp),
+                                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                                    modifier = Modifier
+                                        .clip(RoundedCornerShape(10.dp))
+                                        .combinedClickable(
+                                            onClick = { switchRoomInput = item.code },
+                                            onLongClick = {
+                                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                                onRemoveRecentRoom(item.code, item.server)
+                                                quickStatusMessage = "已删除最近房间：${item.label}"
+                                            },
+                                        ),
+                                ) {
+                                    Text(
+                                        item.label,
+                                        style = MaterialTheme.typography.labelMedium,
+                                        maxLines = 1,
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                    )
+                                }
                             }
                         }
                     }

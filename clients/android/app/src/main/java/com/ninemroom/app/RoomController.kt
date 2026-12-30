@@ -688,6 +688,7 @@ class RoomController(
 
         connecting = true
         intentionalClose = false
+        pausedByLockTimeout = false
         reconnectJob?.cancel()
         _state.update { it.copy(status = ConnectionStatus.Connecting, error = null) }
 
@@ -841,7 +842,7 @@ class RoomController(
         }
     }
 
-    fun onNetworkAvailable() {
+    fun onNetworkAvailable(immediate: Boolean = false) {
         if (intentionalClose) return
         val current = _state.value
         if (current.serverUrl.isBlank() ||
@@ -851,7 +852,7 @@ class RoomController(
             return
         }
         if (current.status == ConnectionStatus.Connected) {
-            probeCurrentNetwork()
+            probeCurrentNetwork(immediate = immediate)
             return
         }
         reconnectAttempts = 0
@@ -859,14 +860,74 @@ class RoomController(
         if (!connecting) beginConnect()
     }
 
-    private fun probeCurrentNetwork() {
+    fun onKeepAliveTick() {
+        if (intentionalClose || pausedByLockTimeout) return
+        val current = _state.value
+        if (current.serverUrl.isBlank() ||
+            current.roomCode.isBlank() ||
+            current.displayName.isBlank()
+        ) {
+            return
+        }
+        val now = SystemClock.elapsedRealtime()
+        when (current.status) {
+            ConnectionStatus.Connected -> {
+                val locked = isScreenLocked()
+                val pongLimit = if (locked) 210_000L else 45_000L
+                if (lastPongAt > 0L && now - lastPongAt > pongLimit) {
+                    handleDisconnected("后台心跳超时")
+                } else {
+                    socket?.sendPing()
+                    sendPresence()
+                }
+            }
+
+            ConnectionStatus.Reconnecting, ConnectionStatus.Error -> {
+                if (!connecting) {
+                    reconnectJob?.cancel()
+                    reconnectJob = null
+                    beginConnect()
+                }
+            }
+
+            else -> Unit
+        }
+    }
+
+    fun resumeAfterServiceRestart() {
+        if (intentionalClose) return
+        val current = _state.value
+        if (current.status == ConnectionStatus.Connected || connecting) return
+        val targetRoom = current.roomCode.ifBlank { settings.homeRoomCode.ifBlank { settings.roomCode } }
+        val targetServer = current.serverUrl.ifBlank { settings.serverUrl }
+        val targetName = current.displayName.ifBlank { settings.displayName }
+        if (settings.keepOnline &&
+            targetServer.isNotBlank() &&
+            targetRoom.isNotBlank() &&
+            targetName.isNotBlank()
+        ) {
+            pausedByLockTimeout = false
+            _state.update {
+                it.copy(
+                    serverUrl = targetServer,
+                    roomCode = targetRoom,
+                    displayName = targetName,
+                    showMain = true,
+                )
+            }
+            beginConnect()
+        }
+    }
+
+    private fun probeCurrentNetwork(immediate: Boolean = false) {
+        if (networkProbeJob?.isActive == true && !immediate) return
         networkProbeJob?.cancel()
         networkProbeJob = scope.launch {
-            delay(1_200)
+            if (!immediate) delay(1_200)
             if (_state.value.status != ConnectionStatus.Connected || intentionalClose) return@launch
             val before = lastPongAt
             socket?.sendPing()
-            delay(1_500)
+            delay(1_800)
             if (_state.value.status != ConnectionStatus.Connected || intentionalClose) return@launch
             if (lastPongAt == before) {
                 _state.update {
@@ -894,8 +955,9 @@ class RoomController(
                 val locked = isScreenLocked()
                 val hasActiveTimer = focusTimer.state.value.running ||
                     disciplineStore.ctdp.value.activeSession != null
-                // 锁屏后默认保留连接 10 分钟（专注计时进行中不受限制），超时自动挂起并在解锁后立即重连
+                // 开启「保持在线」或专注计时期间不主动断连；仅在关闭保持在线时锁屏 10 分钟后挂起
                 if (locked &&
+                    !settings.keepOnline &&
                     !hasActiveTimer &&
                     !settings.keepAliveOnSwipe &&
                     lockedSinceElapsedMs > 0L &&
@@ -914,7 +976,7 @@ class RoomController(
                     _state.update { it.copy(status = ConnectionStatus.Reconnecting, error = null) }
                     return@launch
                 }
-                val pongLimit = if (locked) 180_000L else 35_000L
+                val pongLimit = if (locked) 210_000L else 45_000L
                 if (lastPongAt > 0 && now - lastPongAt > pongLimit) {
                     handleDisconnected("连接超时")
                     return@launch
@@ -972,8 +1034,10 @@ class RoomController(
         if (unlocked && pausedByLockTimeout) {
             resumeFromLockPause()
         } else {
-            onNetworkAvailable()
-            sendPresence()
+            onNetworkAvailable(immediate = true)
+            if (_state.value.status == ConnectionStatus.Connected) {
+                sendPresence()
+            }
         }
     }
 
@@ -983,8 +1047,10 @@ class RoomController(
         if (pausedByLockTimeout) {
             resumeFromLockPause()
         } else {
-            onNetworkAvailable()
-            sendPresence()
+            onNetworkAvailable(immediate = true)
+            if (_state.value.status == ConnectionStatus.Connected) {
+                sendPresence()
+            }
         }
     }
 
@@ -1496,6 +1562,16 @@ class RoomController(
         "配对信息已导入"
     }
 
+    fun removeRecentRoom(code: String, server: String) {
+        val updated = settings.removeRecentRoom(code, server)
+        _state.update { it.copy(recentRooms = updated) }
+    }
+
+    fun removeRecentServer(server: String) {
+        val updated = settings.removeRecentServer(server)
+        _state.update { it.copy(recentServers = updated) }
+    }
+
     fun refreshOverlay() {
         if (_state.value.status == ConnectionStatus.Connected) {
             startPresenceService()
@@ -1504,7 +1580,10 @@ class RoomController(
 
     private fun refreshServiceState() {
         val current = _state.value
-        if (current.status != ConnectionStatus.Connected) {
+        val activeSession = current.status == ConnectionStatus.Connected ||
+            current.status == ConnectionStatus.Connecting ||
+            current.status == ConnectionStatus.Reconnecting
+        if (!activeSession) {
             stopPresenceService()
             return
         }
@@ -1581,6 +1660,8 @@ class RoomController(
 
     fun disconnect() {
         intentionalClose = true
+        pausedByLockTimeout = false
+        lockedSinceElapsedMs = 0L
         connecting = false
         socketGeneration++
         reconnectJob?.cancel()

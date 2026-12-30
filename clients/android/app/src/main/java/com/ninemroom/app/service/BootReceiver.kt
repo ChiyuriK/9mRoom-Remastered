@@ -10,11 +10,12 @@ class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         if (intent.action != Intent.ACTION_BOOT_COMPLETED) return
         val settings = AppSettings(context)
+        val targetRoom = settings.homeRoomCode.ifBlank { settings.roomCode }
         if (!settings.autoStart ||
             !settings.autoConnect ||
             !settings.keepOnline ||
             settings.serverUrl.isBlank() ||
-            settings.roomCode.isBlank() ||
+            targetRoom.isBlank() ||
             settings.displayName.isBlank()
         ) {
             return

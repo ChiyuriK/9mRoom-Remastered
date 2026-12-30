@@ -70,7 +70,7 @@ class RoomApi(
     val httpClient: OkHttpClient = client
     val webSocketClient: OkHttpClient = client.newBuilder()
         .readTimeout(0, TimeUnit.MILLISECONDS)
-        .pingInterval(20, TimeUnit.SECONDS)
+        .pingInterval(45, TimeUnit.SECONDS)
         .build()
 
     suspend fun resolveServerBase(rawInput: String): String = withContext(Dispatchers.IO) {

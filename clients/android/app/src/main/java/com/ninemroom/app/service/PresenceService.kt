@@ -1,5 +1,7 @@
 package com.ninemroom.app.service
 
+import android.app.AlarmManager
+import android.app.PendingIntent
 import android.app.Service
 import android.content.Context
 import android.content.Intent
@@ -7,9 +9,11 @@ import android.content.pm.ServiceInfo
 import android.graphics.Color
 import android.graphics.PixelFormat
 import android.graphics.drawable.GradientDrawable
+import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
+import android.os.SystemClock
 import android.provider.Settings
 import android.text.TextUtils
 import android.util.TypedValue
@@ -60,6 +64,8 @@ class PresenceService : Service() {
     private var lastState: RoomUiState? = null
     private var waitForConnection = false
     private var wakeLock: PowerManager.WakeLock? = null
+    private var wifiLock: WifiManager.WifiLock? = null
+    private var keepAliveScheduled = false
     private var appliedMargin = Int.MIN_VALUE
     private var appliedSize = -1
 
@@ -80,14 +86,48 @@ class PresenceService : Service() {
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        val controller = (application as NineRoomApplication).roomController
         if (intent?.action == ACTION_DISCONNECT_AND_EXIT) {
             disconnectAndStop()
             return START_NOT_STICKY
         }
-        waitForConnection = intent?.getBooleanExtra(EXTRA_WAIT_FOR_CONNECTION, false) == true
+        if (intent?.action == ACTION_KEEP_ALIVE_TICK) {
+            keepAliveScheduled = false
+            startObserving()
+            val state = controller.state.value
+            val shouldKeepAlive = state.keepOnline && state.status != ConnectionStatus.Idle
+            if (shouldKeepAlive) {
+                setKeepAliveLocks(true)
+                controller.onKeepAliveTick()
+                scheduleNextKeepAliveTick()
+            } else {
+                setKeepAliveLocks(false)
+                cancelKeepAliveTick()
+            }
+            return if (state.keepOnline || state.overlayEnabled) START_STICKY else START_NOT_STICKY
+        }
+        if (intent == null) {
+            // 系统回收后通过 START_STICKY 自动拉起服务，尝试恢复房间连接
+            waitForConnection = true
+            controller.resumeAfterServiceRestart()
+        } else {
+            waitForConnection = intent.getBooleanExtra(EXTRA_WAIT_FOR_CONNECTION, false)
+        }
         startObserving()
-        updateOverlay((application as NineRoomApplication).roomController.state.value)
-        return START_NOT_STICKY
+        val state = controller.state.value
+        val shouldHoldLocks = state.keepOnline && (state.status != ConnectionStatus.Idle || waitForConnection)
+        setKeepAliveLocks(shouldHoldLocks)
+        if (shouldHoldLocks) {
+            ensureKeepAliveScheduled()
+        } else {
+            cancelKeepAliveTick()
+        }
+        updateOverlay(state)
+        return if (state.keepOnline || state.overlayEnabled || waitForConnection) {
+            START_STICKY
+        } else {
+            START_NOT_STICKY
+        }
     }
 
     override fun onTaskRemoved(rootIntent: Intent?) {
@@ -104,8 +144,9 @@ class PresenceService : Service() {
         waitForConnection = false
         collectJob?.cancel()
         collectJob = null
+        cancelKeepAliveTick()
         (application as NineRoomApplication).roomController.disconnect()
-        setWakeLock(false)
+        setKeepAliveLocks(false)
         removeOverlay()
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         stopSelf()
@@ -123,14 +164,22 @@ class PresenceService : Service() {
                 }
                 if ((state.status == ConnectionStatus.Idle && !waitForConnection) ||
                     (!state.keepOnline && !state.overlayEnabled) ||
-                    (state.status == ConnectionStatus.Error && waitForConnection)
+                    (state.status == ConnectionStatus.Error && !state.keepOnline && waitForConnection)
                 ) {
+                    cancelKeepAliveTick()
+                    setKeepAliveLocks(false)
                     stopSelf()
                     return@collectLatest
                 }
 
                 NotificationCenter.updatePresence(this@PresenceService, state)
-                setWakeLock(state.keepOnline)
+                val shouldHoldLocks = state.keepOnline && (state.status != ConnectionStatus.Idle || waitForConnection)
+                setKeepAliveLocks(shouldHoldLocks)
+                if (shouldHoldLocks) {
+                    ensureKeepAliveScheduled()
+                } else {
+                    cancelKeepAliveTick()
+                }
                 updateOverlay(state, hidden)
             }
         }
@@ -141,27 +190,82 @@ class PresenceService : Service() {
     override fun onDestroy() {
         collectJob?.cancel()
         scope.cancel()
-        setWakeLock(false)
+        cancelKeepAliveTick()
+        setKeepAliveLocks(false)
         saveOverlayPosition()
         removeOverlay()
         ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
         super.onDestroy()
     }
 
-    private fun setWakeLock(enabled: Boolean) {
-        if (enabled && wakeLock == null) {
-            wakeLock = getSystemService(PowerManager::class.java)
-                .newWakeLock(
-                    PowerManager.PARTIAL_WAKE_LOCK,
-                    "9mRoom:presence",
-                )
-                .apply {
-                    setReferenceCounted(false)
-                    acquire()
+    private fun setKeepAliveLocks(enabled: Boolean) {
+        if (enabled) {
+            runCatching {
+                val lock = wakeLock ?: getSystemService(PowerManager::class.java)
+                    ?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "9mRoom:presence")
+                    ?.apply { setReferenceCounted(false) }
+                    ?.also { wakeLock = it }
+                // 使用有超时的唤醒锁并由 AlarmManager 周期续期，避免被厂商省电策略直接强制回收
+                lock?.acquire(WAKE_LOCK_TIMEOUT_MS)
+            }
+            runCatching {
+                val wLock = wifiLock ?: run {
+                    val wm = applicationContext.getSystemService(WifiManager::class.java)
+                    val mode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                        WifiManager.WIFI_MODE_FULL_LOW_LATENCY
+                    } else {
+                        @Suppress("DEPRECATION")
+                        WifiManager.WIFI_MODE_FULL_HIGH_PERF
+                    }
+                    wm?.createWifiLock(mode, "9mRoom:wifi")?.apply { setReferenceCounted(false) }
+                }?.also { wifiLock = it }
+                if (wLock != null && !wLock.isHeld) {
+                    wLock.acquire()
                 }
-        } else if (!enabled) {
-            wakeLock?.let { if (it.isHeld) it.release() }
+            }
+        } else {
+            runCatching { wakeLock?.let { if (it.isHeld) it.release() } }
             wakeLock = null
+            runCatching { wifiLock?.let { if (it.isHeld) it.release() } }
+            wifiLock = null
+        }
+    }
+
+    private fun keepAlivePendingIntent(): PendingIntent {
+        val intent = Intent(this, PresenceService::class.java).setAction(ACTION_KEEP_ALIVE_TICK)
+        val flags = PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            PendingIntent.getForegroundService(this, KEEP_ALIVE_REQ_CODE, intent, flags)
+        } else {
+            PendingIntent.getService(this, KEEP_ALIVE_REQ_CODE, intent, flags)
+        }
+    }
+
+    private fun ensureKeepAliveScheduled() {
+        if (!keepAliveScheduled) {
+            scheduleNextKeepAliveTick()
+        }
+    }
+
+    private fun scheduleNextKeepAliveTick() {
+        runCatching {
+            val am = getSystemService(AlarmManager::class.java) ?: return
+            val triggerAt = SystemClock.elapsedRealtime() + KEEP_ALIVE_INTERVAL_MS
+            val pi = keepAlivePendingIntent()
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                am.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, triggerAt, pi)
+            } else {
+                am.set(AlarmManager.ELAPSED_REALTIME_WAKEUP, triggerAt, pi)
+            }
+            keepAliveScheduled = true
+        }
+    }
+
+    private fun cancelKeepAliveTick() {
+        keepAliveScheduled = false
+        runCatching {
+            val am = getSystemService(AlarmManager::class.java) ?: return
+            am.cancel(keepAlivePendingIntent())
         }
     }
 
@@ -633,6 +737,10 @@ class PresenceService : Service() {
     companion object {
         const val EXTRA_WAIT_FOR_CONNECTION = "wait_for_connection"
         const val ACTION_DISCONNECT_AND_EXIT = "com.ninemroom.app.action.DISCONNECT_AND_EXIT"
+        const val ACTION_KEEP_ALIVE_TICK = "com.ninemroom.app.action.KEEP_ALIVE_TICK"
+        private const val KEEP_ALIVE_REQ_CODE = 9042
+        private const val KEEP_ALIVE_INTERVAL_MS = 55_000L
+        private const val WAKE_LOCK_TIMEOUT_MS = 10 * 60_000L
 
         fun intent(context: Context): Intent = Intent(context, PresenceService::class.java)
 

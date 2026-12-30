@@ -154,9 +154,11 @@
                         <DataTemplate>
                           <controls:M3Button Style="{StaticResource M3OutlinedButton}"
                                              Content="{Binding}" Tag="{Binding}"
+                                             ToolTip="点击填入，右键删除"
                                              Height="26" MinWidth="60" Padding="10,0" FontSize="11.5"
                                              Margin="0,0,6,4"
-                                             Click="RecentServer_Click" />
+                                             Click="RecentServer_Click"
+                                             MouseRightButtonUp="RecentServer_RightClick" />
                         </DataTemplate>
                       </ItemsControl.ItemTemplate>
                     </ItemsControl>

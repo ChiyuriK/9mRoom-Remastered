@@ -37,10 +37,30 @@ public partial class JoinRoomView : UserControl
 
     private void RecentRoom_Click(object sender, RoutedEventArgs e)
     {
-        if (ViewModel is not null && sender is FrameworkElement { Tag: string code } && !string.IsNullOrWhiteSpace(code))
+        if (ViewModel is null || sender is not FrameworkElement el)
+        {
+            return;
+        }
+
+        if (el.Tag is MainViewModel.RecentRoomEntry entry && !string.IsNullOrWhiteSpace(entry.Code))
+        {
+            ViewModel.JoinRoomCode = entry.Code;
+        }
+        else if (el.Tag is string code && !string.IsNullOrWhiteSpace(code))
         {
             ViewModel.JoinRoomCode = code;
         }
+    }
+
+    private void RecentRoom_RightClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
+    {
+        if (ViewModel is null || sender is not FrameworkElement { Tag: MainViewModel.RecentRoomEntry entry })
+        {
+            return;
+        }
+
+        ViewModel.RemoveRecentRoom(entry.Code, entry.Server);
+        e.Handled = true;
     }
 
     private void Cancel_Click(object sender, RoutedEventArgs e) => ViewModel?.CloseJoinDialog();
