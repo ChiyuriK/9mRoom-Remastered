@@ -254,15 +254,29 @@ private fun appName(appId: String): String = when (appId.lowercase()) {
 }
 
 private fun mediaProgress(data: JSONObject): String {
-    val duration = data.optLong("durationMs", 0)
-    if (duration <= 0) return ""
-    val position = data.optLong("positionMs", 0)
-    return "${formatDuration(position)}/${formatDuration(duration)}"
+    val duration = data.optLong("durationMs", 0L)
+    if (duration <= 0L) return ""
+    var position = data.optLong("positionMs", 0L)
+    val isPlaying = data.optBoolean("isPlaying", false)
+    val sampledAt = data.optLong("sampledAt", 0L)
+    val now = System.currentTimeMillis()
+    if (isPlaying && sampledAt > 0L && now > sampledAt) {
+        position += now - sampledAt
+    }
+    position = position.coerceIn(0L, duration)
+    return if (isPlaying) {
+        "[${formatDuration(position)}/${formatDuration(duration)}]"
+    } else {
+        "[⏸ ${formatDuration(position)}/${formatDuration(duration)}]"
+    }
 }
 
 private fun formatDuration(milliseconds: Long): String {
     val totalSeconds = max(0, milliseconds / 1000)
-    return "%d:%02d".format(totalSeconds / 60, totalSeconds % 60)
+    val h = totalSeconds / 3600
+    val m = (totalSeconds % 3600) / 60
+    val s = totalSeconds % 60
+    return if (h > 0) "%d:%02d:%02d".format(h, m, s) else "%d:%02d".format(m, s)
 }
 
 private fun timerRemaining(data: JSONObject): String {

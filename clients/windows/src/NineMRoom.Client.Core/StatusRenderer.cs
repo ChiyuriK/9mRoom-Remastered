@@ -223,26 +223,24 @@ public static class StatusRenderer
 
     private static string FormatProgress(JsonElement data, long now)
     {
-        if (!Bool(data, "isPlaying"))
-        {
-            return string.Empty;
-        }
-
         var duration = Long(data, "durationMs");
         if (duration <= 0)
         {
             return string.Empty;
         }
 
+        var isPlaying = Bool(data, "isPlaying");
         var position = Long(data, "positionMs");
         var sampledAt = Long(data, "sampledAt");
-        if (sampledAt > 0 && now > sampledAt)
+        if (isPlaying && sampledAt > 0 && now > sampledAt)
         {
             position += now - sampledAt;
         }
 
         position = Math.Clamp(position, 0, duration);
-        return $"[{FormatClock(position)}/{FormatClock(duration)}]";
+        return isPlaying
+            ? $"[{FormatClock(position)}/{FormatClock(duration)}]"
+            : $"[⏸ {FormatClock(position)}/{FormatClock(duration)}]";
     }
 
     private static string FormatClock(long milliseconds)

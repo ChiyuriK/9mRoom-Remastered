@@ -84,15 +84,40 @@ public sealed class MediaWatcher : IAsyncDisposable
                     var properties = await chosen.TryGetMediaPropertiesAsync();
                     var playback = chosen.GetPlaybackInfo();
                     var timeline = chosen.GetTimelineProperties();
+                    var nowMs = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+                    var isPlaying = playback.PlaybackStatus ==
+                                    GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing;
+                    var durationMs = Math.Max(0, (timeline.EndTime - timeline.StartTime).TotalMilliseconds);
+                    var rawPosMs = Math.Max(0, (timeline.Position - timeline.StartTime).TotalMilliseconds);
+                    var lastUpdatedMs = timeline.LastUpdatedTime.Year >= 2000
+                        ? timeline.LastUpdatedTime.ToUnixTimeMilliseconds()
+                        : 0L;
+                    var playbackRate = playback.PlaybackRate ?? 1.0;
+                    if (playbackRate <= 0 || double.IsNaN(playbackRate) || double.IsInfinity(playbackRate))
+                    {
+                        playbackRate = 1.0;
+                    }
+
+                    // SMTC 的 Position 是 LastUpdatedTime 时刻的快照，播放中需按速率外推到当前采样时刻
+                    var effectivePosMs = rawPosMs;
+                    if (isPlaying && lastUpdatedMs > 0 && nowMs > lastUpdatedMs)
+                    {
+                        effectivePosMs += (nowMs - lastUpdatedMs) * playbackRate;
+                    }
+
+                    if (durationMs > 0)
+                    {
+                        effectivePosMs = Math.Clamp(effectivePosMs, 0, durationMs);
+                    }
 
                     next = new MediaInfo(
                         properties.Title ?? string.Empty,
                         properties.Artist ?? string.Empty,
                         properties.AlbumTitle ?? string.Empty,
-                        playback.PlaybackStatus == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing,
-                        timeline.Position.TotalMilliseconds,
-                        (timeline.EndTime - timeline.StartTime).TotalMilliseconds,
-                        DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
+                        isPlaying,
+                        effectivePosMs,
+                        durationMs,
+                        nowMs,
                         chosen.SourceAppUserModelId ?? string.Empty);
                 }
                 catch
