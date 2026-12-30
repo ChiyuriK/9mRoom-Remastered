@@ -1,9 +1,9 @@
 {
   "platform": "android",
-  "version": "2.0.0",
-  "tag": "v2.0.0",
-  "release": "https://github.com/ChiyuriK/9mRoom-Remastered/releases/tag/v2.0.0",
+  "version": "2.0.1",
+  "tag": "v2.0.1",
+  "release": "https://github.com/ChiyuriK/9mRoom-Remastered/releases/tag/v2.0.1",
   "android": {
-    "asset": "9mRoom-Remastered-2.0.0-android.apk"
+    "asset": "9mRoom-Remastered-2.0.1-android.apk"
   }
 }
